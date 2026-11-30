@@ -64,6 +64,8 @@ mod match_media_type_tests;
 mod measure_encoding;
 #[cfg(test)]
 mod measure_encoding_tests;
+#[cfg(kani)]
+mod model_compiler_barrier;
 #[cfg(any(feature = "native", feature = "wasm"))]
 mod operation_contract;
 #[cfg(any(feature = "native", feature = "wasm"))]

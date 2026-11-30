@@ -21,6 +21,8 @@ compile_error!("reallyme-jose-ffi must be compiled with panic=unwind");
 pub(crate) mod guard;
 /// JNI adapter for the typed Kotlin/JVM facade.
 mod kotlin;
+#[cfg(kani)]
+mod model_compiler_barrier;
 /// Canonical operation-contract exports.
 pub mod operation;
 mod owned_response;

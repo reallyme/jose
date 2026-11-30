@@ -13,6 +13,7 @@ use super::{execute_into_slot, take_owner, view_response, JoseFfiStatus, JOSE_AB
 const CAPACITY: usize = 4;
 
 #[kani::proof]
+#[kani::stub(zeroize::optimization_barrier, crate::model_compiler_barrier::observe)]
 #[kani::unwind(7)]
 fn the_destructor_wipe_clears_initialized_and_spare_response_bytes() {
     let response = kani::any::<[u8; CAPACITY]>();
@@ -52,6 +53,7 @@ fn the_destructor_wipe_clears_initialized_and_spare_response_bytes() {
 }
 
 #[kani::proof]
+#[kani::stub(zeroize::optimization_barrier, crate::model_compiler_barrier::observe)]
 #[kani::unwind(5)]
 fn single_execution_transfers_one_owner_that_release_consumes() {
     let request = kani::any::<[u8; 1]>();
@@ -125,6 +127,7 @@ fn single_execution_transfers_one_owner_that_release_consumes() {
 }
 
 #[kani::proof]
+#[kani::stub(zeroize::optimization_barrier, crate::model_compiler_barrier::observe)]
 #[kani::unwind(5)]
 fn a_rejected_execution_never_publishes_or_overwrites_an_owner() {
     let choice = kani::any::<u8>();
@@ -187,6 +190,7 @@ fn a_rejected_execution_never_publishes_or_overwrites_an_owner() {
 }
 
 #[kani::proof]
+#[kani::stub(zeroize::optimization_barrier, crate::model_compiler_barrier::observe)]
 #[kani::unwind(5)]
 fn rejected_views_and_releases_preserve_the_outputs_and_live_owner() {
     let choice = kani::any::<u8>();

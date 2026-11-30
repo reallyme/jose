@@ -222,6 +222,10 @@ omit_fixture_drops!(
 kani::stub_set!(
     operation_adapters,
     stub(
+        zeroize::optimization_barrier,
+        crate::model_compiler_barrier::observe
+    ),
+    stub(
         <JoseOperationRequest as buffa::Message>::compute_size,
         bounded_request_size
     ),

@@ -315,6 +315,7 @@ fn check_result(result: &Result<Zeroizing<Vec<u8>>, JwtError>, expected: Option<
 }
 
 #[kani::proof]
+#[kani::stub(zeroize::optimization_barrier, crate::model_compiler_barrier::observe)]
 #[kani::unwind(5)]
 #[kani::stub(super::super::parse_compact_jwt, parse_compact)]
 #[kani::stub(super::super::authorize_jwt_header, authorize_header)]
@@ -384,6 +385,7 @@ fn the_claims_entry_point_requires_authentication_and_decoding_before_policy() {
 }
 
 #[kani::proof]
+#[kani::stub(zeroize::optimization_barrier, crate::model_compiler_barrier::observe)]
 #[kani::unwind(8)]
 #[kani::stub(super::super::decode_verify_jwt_payload_bytes, authenticated_payload)]
 #[kani::stub(super::super::reject_duplicate_object_members, check_unique_claims)]

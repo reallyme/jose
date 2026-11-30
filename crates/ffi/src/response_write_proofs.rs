@@ -38,6 +38,7 @@ unsafe fn observe_output_borrow<'a>(
 }
 
 #[kani::proof]
+#[kani::stub(zeroize::optimization_barrier, crate::model_compiler_barrier::observe)]
 #[kani::stub(super::write_uninit_slice, observe_output_borrow)]
 fn arbitrary_lengths_report_exact_size_and_borrow_only_a_fitting_prefix() {
     let response_len = kani::any::<usize>();
@@ -106,6 +107,7 @@ fn arbitrary_lengths_report_exact_size_and_borrow_only_a_fitting_prefix() {
 }
 
 #[kani::proof]
+#[kani::stub(zeroize::optimization_barrier, crate::model_compiler_barrier::observe)]
 #[kani::unwind(9)]
 fn response_copy_preserves_every_byte_outside_the_reported_prefix() {
     // Small live allocations exercise the real slice constructor and copy.

@@ -119,6 +119,7 @@ fn unexpected_execute(
 }
 
 #[kani::proof]
+#[kani::stub(zeroize::optimization_barrier, crate::model_compiler_barrier::observe)]
 fn pointer_validator_matches_nonempty_address_intervals() {
     let ranges = kani::any::<CallerRanges>();
     let result = validate_operation_ranges(
@@ -191,6 +192,7 @@ fn pointer_validator_matches_nonempty_address_intervals() {
 }
 
 #[kani::proof]
+#[kani::stub(zeroize::optimization_barrier, crate::model_compiler_barrier::observe)]
 #[kani::stub(super::ffi_guard, execute_guarded)]
 #[kani::stub(super::read_slice, unexpected_request_read)]
 #[kani::stub(super::write_len, unexpected_length_write)]
@@ -269,6 +271,7 @@ fn invalid_operation_metadata_reaches_no_caller_memory_access() {
 }
 
 #[kani::proof]
+#[kani::stub(zeroize::optimization_barrier, crate::model_compiler_barrier::observe)]
 #[kani::stub(super::ffi_guard, execute_guarded)]
 #[kani::stub(super::write_uninit_slice, unexpected_output_borrow)]
 fn invalid_cleanup_metadata_reaches_no_caller_memory_access() {
