@@ -64,7 +64,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: reallyme/release-readiness
-          ref: 16aab5287de498e858ff3b85d9e66d7c9f7ebb74
+          ref: f1bfe27f6a732adb9e8dc65252dd4070f34470da
           path: .release-readiness
           persist-credentials: false
 
@@ -134,7 +134,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: reallyme/release-readiness
-          ref: 16aab5287de498e858ff3b85d9e66d7c9f7ebb74
+          ref: f1bfe27f6a732adb9e8dc65252dd4070f34470da
           path: .release-readiness
           persist-credentials: false
 
@@ -230,10 +230,8 @@ jobs:
             git push origin "refs/tags/v${RELEASE_VERSION}"
           fi
           gh release create "v${RELEASE_VERSION}" build/swift/ReallyMeJOSEFFI.xcframework.zip --verify-tag --title "ReallyMe JOSE v${RELEASE_VERSION}" --notes-file - <<'RELEASE_NOTES'
-          - add unauthenticated compact-JWS framing and verbatim forwarding with explicit admission policies and byte budgets
-          - map transport errors exhaustively to distinct JOSE stack reason codes
-          - generate Rust protobuf memory cleanup and redaction with ReallyMe Buffa 0.1.3
-          - use ReallyMe Codec 0.4.6 for the shared native and WASM runtime
-          - use ReallyMe Crypto 0.4.6 for the shared cryptographic operations
-          - preserve strict verification limits and zeroize owned transport buffers
+          - use ReallyMe Crypto 0.4.8 for the shared cryptographic operations
+          - use curve25519-dalek 5.1.0 to resolve RUSTSEC-2026-0620
+          - retain ReallyMe Codec 0.4.6 and ReallyMe Buffa 0.1.3 across native and WASM runtimes
+          - preserve protobuf operations, strict verification limits, and transport admission policies
           RELEASE_NOTES

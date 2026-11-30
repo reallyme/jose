@@ -60,7 +60,7 @@ const assertRawContains = (path, needle, description) => {
   }
 };
 
-assertReallyMeReleasePackagePolicy({ version: "0.9.9" });
+assertReallyMeReleasePackagePolicy({ version: "0.9.10" });
 assertWorkflowActionsPinned();
 for (const [workflow, job] of [
   [".github/workflows/fuzz-ci.yml", "build"],
@@ -84,15 +84,15 @@ runNodeCheck("scripts/generate-swift-cleanup.test.mjs");
 runNodeCheck("scripts/maven_central_bundle.test.mjs");
 runNodeCheck("scripts/release_crate_archives.test.mjs");
 
-const crateVersion = "0.7.0";
+const crateVersion = "0.7.1";
 const protoCrateVersion = crateVersion;
 const buffaVersion = "0.1.3";
-const cryptoVersion = "0.4.6";
+const cryptoVersion = "0.4.8";
 const codecVersion = "0.4.6";
 const npmPackageVersion = crateVersion;
 run(process.execPath, ["scripts/verify_sdk_release_version.mjs", crateVersion]);
 const rustSemverBaselineCommit = "5bef20507fb65b19ef8969b5795ddf01620ed668";
-const releaseReadinessCommit = "16aab5287de498e858ff3b85d9e66d7c9f7ebb74";
+const releaseReadinessCommit = "f1bfe27f6a732adb9e8dc65252dd4070f34470da";
 const releaseReadinessCommand = "node .release-readiness/scripts/run-consumer-check.mjs";
 const releaseRust = "1.100.0";
 const minimumRust = "1.100.0";
@@ -1477,25 +1477,14 @@ assertContains(swiftReleaseWorkflow, "gh release create");
 assertContains(swiftReleaseWorkflow, "--notes-file -");
 assertContains(
   swiftReleaseWorkflow,
-  "- add unauthenticated compact-JWS framing and verbatim forwarding with explicit admission policies and byte budgets",
-);
-assertContains(
-  swiftReleaseWorkflow,
-  "- map transport errors exhaustively to distinct JOSE stack reason codes",
-);
-assertContains(
-  swiftReleaseWorkflow,
-  `- generate Rust protobuf memory cleanup and redaction with ReallyMe Buffa ${buffaVersion}`,
-);
-assertContains(
-  swiftReleaseWorkflow,
-  `- use ReallyMe Codec ${codecVersion} for the shared native and WASM runtime`,
-);
-assertContains(
-  swiftReleaseWorkflow,
   `- use ReallyMe Crypto ${cryptoVersion} for the shared cryptographic operations`,
 );
-assertContains(swiftReleaseWorkflow, "- preserve strict verification limits and zeroize owned transport buffers");
+assertContains(swiftReleaseWorkflow, "- use curve25519-dalek 5.1.0 to resolve RUSTSEC-2026-0620");
+assertContains(
+  swiftReleaseWorkflow,
+  `- retain ReallyMe Codec ${codecVersion} and ReallyMe Buffa ${buffaVersion} across native and WASM runtimes`,
+);
+assertContains(swiftReleaseWorkflow, "- preserve protobuf operations, strict verification limits, and transport admission policies");
 assertContains(swiftReleaseWorkflow, 'git tag "v${RELEASE_VERSION}" "${tag_target}"');
 assertContains(swiftReleaseWorkflow, "--verify-tag");
 assertContains(

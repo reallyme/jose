@@ -113,9 +113,9 @@ node .release-readiness/scripts/run-consumer-check.mjs
 ```
 
 The `.release-readiness` checkout is pinned to commit
-`16aab5287de498e858ff3b85d9e66d7c9f7ebb74` (release v0.9.9) before execution.
+`f1bfe27f6a732adb9e8dc65252dd4070f34470da` (release v0.9.10) before execution.
 Package preflight also checks dependency freshness, security advisories, and
-CI action and tool pins. With cargo-audit 0.23.0 and cargo-outdated 0.19.0
+CI action and tool pins. With cargo-audit 0.23.0 and cargo-outdated 0.20.0
 installed, run it locally before preparing a candidate:
 
 ```sh
@@ -127,7 +127,7 @@ generated bindings locally:
 
 ```sh
 RELEASE_READINESS_PUBLIC_REPO=true node ../release-readiness/scripts/run-consumer-check.mjs --check-workflows
-RELEASE_READINESS_PUBLIC_REPO=true RELEASE_VERSION=0.7.0 \
+RELEASE_READINESS_PUBLIC_REPO=true RELEASE_VERSION=0.7.1 \
   node ../release-readiness/scripts/run-consumer-check.mjs \
   --generated-freshness --release-packages --policy-only
 ```
@@ -147,11 +147,11 @@ service-discovery model. Those concerns belong to the embedding application.
 
 ```toml
 [dependencies]
-reallyme-jose = "0.7.0"
+reallyme-jose = "0.7.1"
 ```
 
 ```sh
-npm install @reallyme/jose@0.7.0
+npm install @reallyme/jose@0.7.1
 ```
 
 ## Supported JOSE Surface
@@ -325,6 +325,11 @@ protocol context binding.
 Owned wire output buffers use `Zeroizing<Vec<u8>>`. Responses can carry claims
 JSON or decrypted plaintext, so adapters must treat returned bytes as sensitive
 until they are handed to the next owner or destroyed.
+
+Private EC operations reserve cleanup stack space beyond live caller frames:
+64 KiB for native P-256 and 192 KiB for native P-384/P-521 or WASM P-256.
+Cleanup does not cover caller-owned buffers, ABI-preserved registers, WASM host
+registers, or aborted executions; those remain the caller's responsibility.
 
 Compact JOSE tokens are limited to 1 MiB. Binary operation requests, including
 protobuf overhead, are also limited to 1 MiB, so usable payload space depends
