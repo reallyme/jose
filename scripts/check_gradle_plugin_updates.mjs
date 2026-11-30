@@ -1,0 +1,151 @@
+#!/usr/bin/env node
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+//
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+import { execFileSync } from "node:child_process";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+
+const root = fileURLToPath(new URL("../", import.meta.url));
+const maximumMetadataBytes = 1_048_576;
+const stableVersion = /^(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)$/u;
+const agpMetadata = "https://dl.google.com/dl/android/maven2/com/android/tools/build/gradle/maven-metadata.xml";
+const registries = new Map([
+  ["com.android.library", agpMetadata],
+  ["com.android.application", agpMetadata],
+  ["org.jetbrains.kotlin.jvm", "https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-gradle-plugin/maven-metadata.xml"],
+]);
+
+export const GradleUpdateReason = Object.freeze({
+  INVALID_INVENTORY: "invalid-plugin-inventory",
+  UNSUPPORTED_DECLARATION: "unsupported-plugin-declaration",
+  INVALID_METADATA: "invalid-version-metadata",
+  REGISTRY_UNAVAILABLE: "version-registry-unavailable",
+  REGISTRY_BEHIND: "version-registry-behind-declaration",
+  OUTDATED: "gradle-plugin-update-required",
+});
+
+export class GradleUpdateError extends Error {
+  constructor(reason) {
+    super(reason);
+    this.name = "GradleUpdateError";
+    this.reason = reason;
+  }
+}
+
+const fail = (reason) => { throw new GradleUpdateError(reason); };
+const compare = (left, right) => {
+  const first = left.split(".").map(BigInt);
+  const second = right.split(".").map(BigInt);
+  for (let index = 0; index < first.length; index += 1) {
+    if (first[index] !== second[index]) return first[index] > second[index] ? 1 : -1;
+  }
+  return 0;
+};
+
+export function pluginInventory(files) {
+  if (!Array.isArray(files)) fail(GradleUpdateReason.INVALID_INVENTORY);
+  const inventory = [];
+  for (const file of files) {
+    if (file === null || typeof file !== "object" || typeof file.path !== "string" ||
+        typeof file.source !== "string" || !/^(?:[A-Za-z0-9_.-]+\/)*build\.gradle\.kts$/u.test(file.path) ||
+        file.path.split("/").some((part) => part === "." || part === "..")) {
+      fail(GradleUpdateReason.INVALID_INVENTORY);
+    }
+    for (const line of file.source.split(/\r?\n/u)) {
+      if (/^\s*(?:alias\s*\(|version\s+["'])/u.test(line)) fail(GradleUpdateReason.UNSUPPORTED_DECLARATION);
+      if (!/^\s*(?:id|kotlin)\s*\(/u.test(line) || !/\bversion\b/u.test(line)) continue;
+      const match = /^\s*(id|kotlin)\s*\("([A-Za-z0-9_.-]+)"\)\s+version\s+"([^"]+)"(?:\s+apply\s+(?:false|true))?\s*(?:\/\/.*)?$/u.exec(line);
+      if (match === null || match[3].length > 256 || !stableVersion.test(match[3])) {
+        fail(GradleUpdateReason.UNSUPPORTED_DECLARATION);
+      }
+      const plugin = match[1] === "kotlin" ? `org.jetbrains.kotlin.${match[2]}` : match[2];
+      const url = registries.get(plugin);
+      if (url === undefined) fail(GradleUpdateReason.UNSUPPORTED_DECLARATION);
+      inventory.push({ path: file.path, plugin, current: match[3], url });
+    }
+  }
+  if (inventory.length === 0) fail(GradleUpdateReason.INVALID_INVENTORY);
+  return inventory;
+}
+
+export function latestStableVersion(text) {
+  if (typeof text !== "string" || Buffer.byteLength(text, "utf8") > maximumMetadataBytes ||
+      /<!DOCTYPE|<!ENTITY/iu.test(text) ||
+      !/^(?:<\?xml [^?]*\?>\s*)?<metadata(?:\s+modelVersion="[^"]+")?>[\s\S]*<\/metadata>\s*$/u.test(text)) {
+    fail(GradleUpdateReason.INVALID_METADATA);
+  }
+  const opening = "<versions>";
+  const closing = "</versions>";
+  const start = text.indexOf(opening);
+  const end = text.indexOf(closing);
+  if (start < 0 || end < start || text.indexOf(opening, start + opening.length) !== -1 ||
+      text.indexOf(closing, end + closing.length) !== -1) fail(GradleUpdateReason.INVALID_METADATA);
+  const list = text.slice(start + opening.length, end);
+  const entries = [...list.matchAll(/<version>([^<>]*)<\/version>/gu)].map((entry) => entry[1]);
+  if (entries.length === 0 || list.replace(/<version>[^<>]*<\/version>/gu, "").trim() !== "" ||
+      entries.some((entry) => entry.length > 256 || !/^[0-9][A-Za-z0-9.+_-]*$/u.test(entry))) {
+    fail(GradleUpdateReason.INVALID_METADATA);
+  }
+  // Maven's latest/release fields may point at an alpha. Only stable versions
+  // from the complete published inventory can advance a release dependency.
+  const stable = entries.filter((entry) => stableVersion.test(entry));
+  if (stable.length === 0) fail(GradleUpdateReason.INVALID_METADATA);
+  return stable.reduce((best, version) => compare(version, best) > 0 ? version : best);
+}
+
+async function publishedVersion(url, fetchImpl) {
+  try {
+    const response = await fetchImpl(url, { redirect: "error", signal: AbortSignal.timeout(30_000) });
+    if (!response.ok || response.body === null) fail(GradleUpdateReason.REGISTRY_UNAVAILABLE);
+    const chunks = [];
+    let total = 0;
+    for await (const chunk of response.body) {
+      if (!(chunk instanceof Uint8Array) || chunk.byteLength > maximumMetadataBytes - total) {
+        fail(GradleUpdateReason.INVALID_METADATA);
+      }
+      total += chunk.byteLength;
+      chunks.push(chunk);
+    }
+    let text;
+    try { text = new TextDecoder("utf-8", { fatal: true }).decode(Buffer.concat(chunks)); }
+    catch { fail(GradleUpdateReason.INVALID_METADATA); }
+    return latestStableVersion(text);
+  } catch (error) {
+    if (error instanceof GradleUpdateError) throw error;
+    fail(GradleUpdateReason.REGISTRY_UNAVAILABLE);
+  }
+}
+
+export async function checkGradlePluginUpdates(files, { fetchImpl = fetch } = {}) {
+  const inventory = pluginInventory(files);
+  const published = new Map();
+  for (const { url } of inventory) {
+    if (!published.has(url)) published.set(url, await publishedVersion(url, fetchImpl));
+  }
+  return inventory.flatMap(({ path, plugin, current, url }) => {
+    const latest = published.get(url);
+    if (compare(current, latest) > 0) fail(GradleUpdateReason.REGISTRY_BEHIND);
+    return current === latest ? [] : [{ path, plugin, current, latest }];
+  });
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+  try {
+    const paths = execFileSync("git", ["ls-files", "-z"], { cwd: root, encoding: "utf8", maxBuffer: 16_777_216 })
+      .split("\0").filter((path) => path.endsWith("build.gradle.kts"));
+    const files = paths.map((path) => ({ path, source: readFileSync(resolve(root, path), "utf8") }));
+    const updates = await checkGradlePluginUpdates(files);
+    if (updates.length !== 0) {
+      for (const update of updates) console.error(JSON.stringify(update));
+      fail(GradleUpdateReason.OUTDATED);
+    }
+    console.log("Gradle plugin versions match their latest stable releases");
+  } catch (error) {
+    const reason = error instanceof GradleUpdateError ? error.reason : GradleUpdateReason.INVALID_INVENTORY;
+    console.error(`Gradle plugin update check failed: ${reason}`);
+    process.exitCode = 1;
+  }
+}
