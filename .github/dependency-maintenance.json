@@ -574,7 +574,7 @@
       "name": "windows-sys",
       "current": "0.61.2",
       "latest": "0.101.0",
-      "reason": "Required by nu-ansi-term 0.50.3 and winapi-util 0.1.11 within the Windows-sys 0.61 line. The latest stable release is outside those upstream constraints; replacing it requires compatible upstream releases.",
+      "reason": "Required by winapi-util 0.1.11 (>=0.48.0, <=0.61.*). The latest stable release is outside that upstream constraint; replacing it requires a compatible upstream release.",
       "expires": "2026-12-21"
     }
   ]
