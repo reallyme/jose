@@ -6,8 +6,8 @@
 import Foundation
 import PackageDescription
 
-let ffiArtifactChecksum = "b05957017cf58659b108a8aa87ae29afa7d90a07b0f9e72c2b7da5984a3d219b"
-let ffiArtifactVersion = "0.7.0"
+let ffiArtifactChecksum = "cf91f23eafef52d3b6e75a3189cc9d103e3269cd24d19c561a80511cbaedc196"
+let ffiArtifactVersion = "0.7.1"
 // Release preparation binds the candidate XCFramework's checksum and artifact version.
 let ffiReleaseVersion = "0.7.1"
 let ffiArtifactLocalPathOverride = ""
