@@ -131,6 +131,15 @@ const generatedFreshnessMode = process.argv.includes("--generated-freshness");
 const policyOnlyMode = process.argv.includes("--policy-only");
 const releasePackagesMode = process.argv.includes("--release-packages");
 
+runNodeCheck("scripts/check_gradle_plugin_updates.test.mjs");
+for (const workflow of ["crates", "swift", "npm", "kotlin-android"]) {
+  assertWorkflowRunStep(`.github/workflows/${workflow}-package-preflight.yml`,
+    "Check Gradle plugin updates", "node scripts/check_gradle_plugin_updates.mjs");
+}
+if (!policyOnlyMode && !generatedFreshnessMode) {
+  runNodeCheck("scripts/check_gradle_plugin_updates.mjs");
+}
+
 // Policy-only jobs prove the shared structural rules without rerunning every
 // platform-native suite. The default readiness job executes these commands on
 // macOS, while the dedicated language workflows retain their own full matrix.
@@ -1661,7 +1670,7 @@ assertContains("scripts/verify_maven_release_repository.mjs", "native manifest i
 assertContains(".github/workflows/android-ci.yml", '"cmdline-tools;23.0"');
 assertContains("scripts/prepare-android-runtime.sh", "cmdline-tools/23.0/bin/avdmanager");
 assertContains("scripts/prepare-android-runtime.sh", "target=android-37.0");
-assertContains("packages/kotlin-android/build.gradle.kts", 'id("com.android.library") version "9.5.2"');
+assertContains("packages/kotlin-android/build.gradle.kts", 'id("com.android.library") version "9.5.3"');
 assertContains("packages/kotlin-android/gradle.lockfile", "org.bouncycastle:bcprov-jdk18on:1.87=androidLintTool");
 assertContains("packages/kotlin-android/gradle.lockfile", "org.apache.commons:commons-lang3:3.22.0=androidLintTool");
 assertContains("packages/kotlin-android/gradle.lockfile", "org.apache.httpcomponents:httpclient:4.5.14=androidLintTool");
