@@ -142,7 +142,16 @@ class ReleaseInspector:
             try:
                 relative = absolute.relative_to(self.root).as_posix()
             except ValueError:
-                relative = "/".join(absolute.parts[1:])
+                prefix = Path(*absolute.parts[:len(self.root.parts)])
+                # Case aliases of the checkout need filesystem identity, not
+                # case-folding alone. Preserve descendant spelling and inspect
+                # both source paths so ignored symlink aliases remain rejected.
+                if (tuple(part.casefold() for part in prefix.parts)
+                        == tuple(part.casefold() for part in self.root.parts)
+                        and prefix.samefile(self.root)):
+                    relative = absolute.relative_to(prefix).as_posix()
+                else:
+                    relative = "/".join(absolute.parts[1:])
             if relative != ".":
                 self.paths([relative + ("/" if directory else "")])
 

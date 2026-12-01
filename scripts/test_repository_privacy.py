@@ -357,6 +357,61 @@ class PrivacyTests(unittest.TestCase):
             check.directory(repository)
             self.assertIn("build/maven-central-upload/bundle-root/private.txt", check.findings)
 
+    def checkout_case_alias(self) -> Path:
+        alias = self.root.with_name(self.root.name.swapcase())
+        if not alias.exists() or not alias.samefile(self.root):
+            self.skipTest("requires a case-insensitive filesystem")
+        return alias
+
+    def test_maven_publication_accepts_a_case_alias_of_the_same_checkout(self) -> None:
+        alias = self.checkout_case_alias()
+        self.write(".gitignore", POLICY + b"build/\n")
+        relative = "build/maven-central-upload/bundle-root/me/really/jose/1.2.3/jose-1.2.3.pom"
+        self.write(relative, b"fixture")
+        with self.subTest(boundary="directory"), Inspector() as inspector:
+            check = ReleaseInspector(self.root, inspector, ReleasePayload.MAVEN)
+            check.directory(alias / "build/maven-central-upload/bundle-root")
+            self.assertEqual(check.findings, set())
+        with self.subTest(boundary="upload"):
+            self.assertEqual(check_upload(self.root, str(alias / relative), ReleasePayload.MAVEN), set())
+
+    def test_checkout_case_alias_preserves_private_and_specific_ignore_rules(self) -> None:
+        alias = self.checkout_case_alias()
+        relative = "build/maven-central-upload/bundle-root/me/really/jose/1.2.3/jose-1.2.3.pom"
+        private = "build/maven-central-upload/bundle-root/AGENTS.md"
+        self.write(".gitignore", POLICY + b"build/\n" + relative.encode("utf-8") + b"\n")
+        self.write(relative, b"fixture")
+        self.write(private, b"synthetic private fixture")
+        with Inspector() as inspector:
+            check = ReleaseInspector(self.root, inspector, ReleasePayload.MAVEN)
+            check.directory(alias / "build/maven-central-upload/bundle-root")
+            self.assertIn(relative, check.findings)
+            self.assertIn(private, check.findings)
+        self.assertTrue(check_upload(self.root, str(alias / relative), ReleasePayload.MAVEN))
+
+    def test_checkout_case_alias_requires_filesystem_identity(self) -> None:
+        alias = self.checkout_case_alias()
+        self.write(".gitignore", POLICY + b"build/\n")
+        self.write("build/maven-central-upload/bundle-root/me/really/jose/1.2.3/jose-1.2.3.pom", b"fixture")
+        with Inspector() as inspector, patch.object(Path, "samefile", return_value=False):
+            check = ReleaseInspector(self.root, inspector, ReleasePayload.MAVEN)
+            check.directory(alias / "build/maven-central-upload/bundle-root")
+            self.assertTrue(check.findings)
+
+    def test_private_symlink_alias_cannot_authorize_reviewed_maven_output(self) -> None:
+        self.write(".gitignore", POLICY + b"build/\n")
+        self.write("build/maven-central-upload/bundle-root/me/really/jose/1.2.3/jose-1.2.3.pom", b"fixture")
+        private = self.root / ".local"
+        private.mkdir()
+        alias = private / "checkout"
+        alias.symlink_to(self.root, target_is_directory=True)
+        with Inspector() as inspector:
+            check = ReleaseInspector(self.root, inspector, ReleasePayload.MAVEN)
+            check.directory(alias / "build/maven-central-upload/bundle-root")
+            self.assertTrue(any(path.startswith(".local/") for path in check.findings))
+        with self.assertRaises(PrivacyError):
+            check_upload(self.root, str(alias / "build/maven-central-upload/bundle-root"), ReleasePayload.MAVEN)
+
     def test_maven_capability_admits_only_the_required_aar_build_descriptor(self) -> None:
         self.write(".gitignore", POLICY + b"build/\n")
         metadata = "META-INF/com/android/build/gradle/aar-metadata.properties"

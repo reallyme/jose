@@ -64,13 +64,7 @@ def check_upload(root: Path, value: str, payload: ReleasePayload | None = None) 
             # artifact namespace; flattening an ignored directory is no escape.
             if any(parent.is_symlink() for parent in path.parents):
                 raise PrivacyError(Reason.INPUT)
-            try:
-                relative = path.relative_to(root).as_posix()
-            except ValueError:
-                # Absolute runner-temporary uploads still retain their full
-                # path components for protected-name and ignore checks.
-                relative = "/".join(path.parts[1:])
-            check.paths([relative])
+            check.source(path)
             if path.is_symlink():
                 raise PrivacyError(Reason.INPUT)
             if check.findings:
