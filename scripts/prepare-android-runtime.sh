@@ -23,7 +23,7 @@ node scripts/verify_maven_release_repository.mjs "$repository" "$version" --andr
 
 # Build against the staged Maven coordinates so R8 loads the consumer rules
 # shipped in the distributed AAR and uses the same JNI bytes as preflight.
-packages/kotlin-android/gradlew --no-daemon --dependency-verification strict -p packages/kotlin-android \
+bash scripts/with_maven_download_retries.sh packages/kotlin-android/gradlew --no-daemon --dependency-verification strict -p packages/kotlin-android \
     :consumer-r8-runtime:assembleRelease \
     -Preallyme.jose.androidConsumerRepository="$repository"
 cp packages/kotlin-android/consumer-r8-runtime/build/outputs/apk/release/consumer-r8-runtime-release.apk "$apk"

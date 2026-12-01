@@ -32,13 +32,15 @@ test("invalid target and input/output aliases fail before running build tools", 
 
 const run = (tool, args, options = {}) => execFileSync(tool, args, { stdio: "pipe", ...options });
 const target = process.arch === "arm64" ? "aarch64-apple-darwin" : "x86_64-apple-darwin";
+const licenseHeader = readFileSync(fileURLToPath(import.meta.url), "utf8").split("\n").slice(0, 3).join("\n");
 
 const fixture = (root) => {
-  writeFileSync(join(root, "implementation.c"), "int rust_eh_personality(void) { return 7; }\n");
+  writeFileSync(join(root, "implementation.c"), "int private_common = 0;\n"
+    + "int rust_eh_personality(void) { private_common = 7; return private_common; }\n");
   writeFileSync(join(root, "api.c"), "extern int rust_eh_personality(void); extern int platform_value(void);\n"
     + swiftAbiSymbols.map((symbol) => `int ${symbol}(void) { return rust_eh_personality() + platform_value(); }`).join("\n"));
   for (const source of ["implementation", "api"]) {
-    run("xcrun", ["clang", "-mmacosx-version-min=13.0", "-c", join(root, `${source}.c`), "-o", join(root, `${source}.o`)]);
+    run("xcrun", ["clang", "-fcommon", "-mmacosx-version-min=13.0", "-c", join(root, `${source}.c`), "-o", join(root, `${source}.o`)]);
   }
   const input = join(root, "input.a");
   run("xcrun", ["libtool", "-static", "-D", "-o", input, join(root, "implementation.o"), join(root, "api.o")]);
@@ -50,12 +52,13 @@ test("isolated archives link with conflicting Rust runtime names without interpo
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const input = fixture(root);
   const original = readFileSync(input);
-  writeFileSync(join(root, "other.c"), "int rust_eh_personality(void) { return 11; }\n"
+  writeFileSync(join(root, "other.c"), "int private_common = 0;\n"
+    + "int rust_eh_personality(void) { private_common = 11; return private_common; }\n"
     + "int other(void) { return rust_eh_personality(); }\n");
   writeFileSync(join(root, "main.c"), "extern int rm_jose_abi_version(void); extern int other(void);\n"
     + "int platform_value(void) { return 3; }\n"
     + "int main(void) { return rm_jose_abi_version() == 10 && other() == 11 ? 0 : 1; }\n");
-  run("xcrun", ["clang", "-mmacosx-version-min=13.0", "-c", join(root, "other.c"), "-o", join(root, "other.o")]);
+  run("xcrun", ["clang", "-fcommon", "-mmacosx-version-min=13.0", "-c", join(root, "other.c"), "-o", join(root, "other.o")]);
   run("xcrun", ["libtool", "-static", "-D", "-o", join(root, "other.a"), join(root, "other.o")]);
   const link = (library, executable) => ["clang", "-mmacosx-version-min=13.0", join(root, "main.c"),
     library, join(root, "other.a"), "-o", executable];
@@ -96,6 +99,10 @@ test("bad archives, missing ABI, aliases and existing output fail without replac
   run("xcrun", ["clang", "-mmacosx-version-min=13.0", "-c", join(root, "extra.c"), "-o", join(root, "extra.o")]);
   run("xcrun", ["libtool", "-static", "-D", "-o", join(root, "extra.a"), input, join(root, "extra.o")]);
   assert.throws(() => isolateSwiftArchive(join(root, "extra.a"), join(root, "new.a"), target), { code: "unexpected-abi" });
+  writeFileSync(join(root, "tentative.c"), "int tentative_data;\n");
+  run("xcrun", ["clang", "-fcommon", "-mmacosx-version-min=13.0", "-c", join(root, "tentative.c"), "-o", join(root, "tentative.o")]);
+  run("xcrun", ["libtool", "-static", "-D", "-o", join(root, "tentative.a"), input, join(root, "tentative.o")]);
+  assert.throws(() => isolateSwiftArchive(join(root, "tentative.a"), join(root, "new.a"), target), { code: "unexpected-exports" });
   writeFileSync(join(root, "bad.a"), "invalid archive");
   assert.throws(() => isolateSwiftArchive(join(root, "bad.a"), join(root, "new.a"), target), { code: "archive-isolation-failed" });
   assert.equal(readdirSync(root).some((name) => name.startsWith("swift-isolation-")), false);
@@ -105,7 +112,7 @@ test("Rust panic cleanup survives isolation even with a conflicting executable p
   const root = mkdtempSync(join(tmpdir(), "swift-unwind-test-"));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const source = join(root, "fixture.rs");
-  writeFileSync(source, `// SPDX-License-Identifier: MIT OR Apache-2.0
+  writeFileSync(source, `${licenseHeader}
 use std::sync::atomic::{AtomicBool, Ordering};
 static WIPED: AtomicBool = AtomicBool::new(false);
 struct Owner([u8; 32]);

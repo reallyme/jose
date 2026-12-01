@@ -83,6 +83,7 @@ runNodeCheck("scripts/generate-jose-proto.test.mjs");
 runNodeCheck("scripts/generate-swift-cleanup.test.mjs");
 runNodeCheck("scripts/maven_central_bundle.test.mjs");
 runNodeCheck("scripts/release_crate_archives.test.mjs");
+runNodeCheck("scripts/with_maven_download_retries.test.mjs");
 
 const crateVersion = "0.8.0";
 const protoCrateVersion = crateVersion;
@@ -842,7 +843,7 @@ const protobufFirstPolicy = {
         workflow: ".github/workflows/kotlin-ci.yml",
         job: "kotlin-jvm",
         step: "Test typed JVM facade and native JAR",
-        run: "packages/kotlin/gradlew -p packages/kotlin --no-daemon test verifyJarContainsNativeResources",
+        run: "bash scripts/with_maven_download_retries.sh packages/kotlin/gradlew -p packages/kotlin --no-daemon test verifyJarContainsNativeResources",
       },
       {
         sdk: "android",

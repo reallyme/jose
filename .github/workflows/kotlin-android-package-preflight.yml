@@ -265,7 +265,7 @@ jobs:
           cp -R "$repository/." build/maven-release/
       - name: Test and stage JVM publication
         run: >-
-          packages/kotlin/gradlew --dependency-verification strict -p packages/kotlin
+          bash scripts/with_maven_download_retries.sh packages/kotlin/gradlew --dependency-verification strict -p packages/kotlin
           test verifyJarContainsNativeResources publishMavenPublicationToLocalReleaseRepository
           -Preallyme.jose.nativeResourcesDir=${{ github.workspace }}/build/kotlin-native-resources
           -Preallyme.jose.requireFullNativeResources=true

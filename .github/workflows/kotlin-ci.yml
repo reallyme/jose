@@ -42,9 +42,12 @@ jobs:
       - name: Verify generated JVM hardening
         shell: bash
         run: node scripts/harden-generated-jose-jvm.mjs --check-idempotent
+      - name: Test Maven download retries
+        shell: bash
+        run: node --test scripts/with_maven_download_retries.test.mjs
       - name: Test typed JVM facade and native JAR
         shell: bash
-        run: packages/kotlin/gradlew -p packages/kotlin --no-daemon test verifyJarContainsNativeResources
+        run: bash scripts/with_maven_download_retries.sh packages/kotlin/gradlew -p packages/kotlin --no-daemon test verifyJarContainsNativeResources
 
   verify:
     name: Verify all JVM targets

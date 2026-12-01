@@ -78,8 +78,10 @@ export function isolateSwiftArchive(inputArgument, outputArgument, target) {
     const llvm = resolve(rustLibrary, "..", "bin");
     const nm = join(llvm, "llvm-nm");
     const ar = join(llvm, "llvm-ar");
+    const objcopy = join(llvm, "llvm-objcopy");
     boundedFile(nm, 134_217_728);
     boundedFile(ar, 134_217_728);
+    boundedFile(objcopy, 134_217_728);
     const original = definedGlobalSymbols(run(nm, ["--defined-only", "--extern-only", "--format=just-symbols", input]));
     const expected = new Set(swiftAbiSymbols.map((symbol) => `_${symbol}`));
     if ([...expected].some((symbol) => !original.has(symbol))) fail("missing-abi");
@@ -87,19 +89,25 @@ export function isolateSwiftArchive(inputArgument, outputArgument, target) {
     mkdirSync(dirname(output), { recursive: true });
     temporary = mkdtempSync(join(dirname(output), "swift-isolation-"));
     const object = join(temporary, "implementation.o");
+    const native = join(temporary, "native.a");
     const allowlist = join(temporary, "exports.txt");
     const archive = join(temporary, "isolated.a");
     writeFileSync(allowlist, `${[...expected].sort().join("\n")}\n`, { mode: 0o600 });
     const [architecture, platform, minimum] = targets.get(target);
-    // Resolve cross-member references before localizing symbols. This also
-    // materializes Rust bitcode; renaming Mach-O tables alone can miss its symbols.
+    // Rust ships native code alongside embedded IR. Older Apple linkers retain
+    // that IR during relocatable linking, beyond nmedit's symbol-table edits.
+    // Retain the compiled code and unwind data, discarding only redundant IR
+    // and compiler command-line metadata before resolving cross-member references.
+    run(objcopy, ["--remove-section=__LLVM,__bitcode", "--remove-section=__LLVM,__cmdline", input, native]);
     run("xcrun", ["ld", "-r", "-S", "-arch", architecture, "-platform_version", platform,
-      minimum, minimum, "-all_load", input, "-o", object]);
+      minimum, minimum, "-all_load", native, "-o", object]);
     boundedFile(object, maximumArchiveBytes);
     run("xcrun", ["nmedit", "-s", allowlist, object]);
     run(ar, ["rcsD", archive, object]);
     boundedFile(archive, maximumArchiveBytes);
     const isolated = definedGlobalSymbols(run(nm, ["--defined-only", "--extern-only", "--format=just-symbols", archive]));
+    // Tentative C definitions cannot be localized by nmedit. Reject any such
+    // unsupported input instead of exposing implementation data across SDKs.
     if (isolated.size !== expected.size || [...isolated].some((symbol) => !expected.has(symbol))) fail("unexpected-exports");
     // Publish without replacing an output created by another build after the
     // initial check. The temporary directory shares the destination filesystem.
