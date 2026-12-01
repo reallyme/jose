@@ -240,7 +240,9 @@ for (const target of ["android-37.0", "android-0", "android-37"]) {
       mkdirSync(join(sdk, "cmdline-tools/23.0/bin"), { recursive: true });
       mkdirSync(bin);
       mkdirSync(join(root, "repository"));
-      copyFileSync(join(scripts, "prepare-android-runtime.sh"), join(checkout, "scripts/prepare-android-runtime.sh"));
+      for (const script of ["prepare-android-runtime.sh", "with_maven_download_retries.sh"]) {
+        copyFileSync(join(scripts, script), join(checkout, "scripts", script));
+      }
       writeFileSync(join(checkout, "packages/kotlin-android/build.gradle.kts"), 'version = "0.6.0"\n');
       writeFileSync(join(checkout, "packages/kotlin-android/consumer-r8-runtime/build/outputs/apk/release/consumer-r8-runtime-release.apk"), "fixture");
       executable(join(checkout, "packages/kotlin-android/gradlew"), "#!/bin/sh\nexit 0\n");
