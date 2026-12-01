@@ -59,6 +59,8 @@ public  final class JoseOperationRequest extends
         || (hasJweEncryptWithProvider() && getJweEncryptWithProvider().reallyMeHasUnknownFieldsForValidation())
         || (hasJweDecryptWithProvider() && getJweDecryptWithProvider().reallyMeHasUnknownFieldsForValidation())
         || (hasJwkThumbprintSha256() && getJwkThumbprintSha256().reallyMeHasUnknownFieldsForValidation())
+        || (hasExternalSignaturePrepare() && getExternalSignaturePrepare().reallyMeHasUnknownFieldsForValidation())
+        || (hasExternalSignatureComplete() && getExternalSignatureComplete().reallyMeHasUnknownFieldsForValidation())
         || (hasContractInfo() && getContractInfo().reallyMeHasUnknownFieldsForValidation());
   }
 
@@ -100,6 +102,8 @@ public  final class JoseOperationRequest extends
     JWE_ENCRYPT_WITH_PROVIDER(3011),
     JWE_DECRYPT_WITH_PROVIDER(3012),
     JWK_THUMBPRINT_SHA256(4000),
+    EXTERNAL_SIGNATURE_PREPARE(5000),
+    EXTERNAL_SIGNATURE_COMPLETE(5001),
     CONTRACT_INFO(7000),
     OPERATION_NOT_SET(0);
     private final int value;
@@ -138,6 +142,8 @@ public  final class JoseOperationRequest extends
         case 3011: return JWE_ENCRYPT_WITH_PROVIDER;
         case 3012: return JWE_DECRYPT_WITH_PROVIDER;
         case 4000: return JWK_THUMBPRINT_SHA256;
+        case 5000: return EXTERNAL_SIGNATURE_PREPARE;
+        case 5001: return EXTERNAL_SIGNATURE_COMPLETE;
         case 7000: return CONTRACT_INFO;
         case 0: return OPERATION_NOT_SET;
         default: return null;
@@ -1670,6 +1676,106 @@ public  final class JoseOperationRequest extends
    */
   private void clearJwkThumbprintSha256() {
     if (operationCase_ == 4000) {
+      operationCase_ = 0;
+      operation_ = null;
+    }
+  }
+
+  public static final int EXTERNAL_SIGNATURE_PREPARE_FIELD_NUMBER = 5000;
+  /**
+   * <code>.reallyme.jose.v1.JoseExternalSignaturePrepareRequest external_signature_prepare = 5000 [json_name = "externalSignaturePrepare"];</code>
+   */
+  @java.lang.Override
+  public boolean hasExternalSignaturePrepare() {
+    return operationCase_ == 5000;
+  }
+  /**
+   * <code>.reallyme.jose.v1.JoseExternalSignaturePrepareRequest external_signature_prepare = 5000 [json_name = "externalSignaturePrepare"];</code>
+   */
+  @java.lang.Override
+  public me.really.jose.v1.JoseExternalSignaturePrepareRequest getExternalSignaturePrepare() {
+    if (operationCase_ == 5000) {
+       return (me.really.jose.v1.JoseExternalSignaturePrepareRequest) operation_;
+    }
+    return me.really.jose.v1.JoseExternalSignaturePrepareRequest.getDefaultInstance();
+  }
+  /**
+   * <code>.reallyme.jose.v1.JoseExternalSignaturePrepareRequest external_signature_prepare = 5000 [json_name = "externalSignaturePrepare"];</code>
+   */
+  private void setExternalSignaturePrepare(me.really.jose.v1.JoseExternalSignaturePrepareRequest value) {
+    java.util.Objects.requireNonNull(value);
+    operation_ = value;
+    operationCase_ = 5000;
+  }
+  /**
+   * <code>.reallyme.jose.v1.JoseExternalSignaturePrepareRequest external_signature_prepare = 5000 [json_name = "externalSignaturePrepare"];</code>
+   */
+  private void mergeExternalSignaturePrepare(me.really.jose.v1.JoseExternalSignaturePrepareRequest value) {
+    java.util.Objects.requireNonNull(value);
+    if (operationCase_ == 5000 &&
+        operation_ != me.really.jose.v1.JoseExternalSignaturePrepareRequest.getDefaultInstance()) {
+      operation_ = me.really.jose.v1.JoseExternalSignaturePrepareRequest.newBuilder((me.really.jose.v1.JoseExternalSignaturePrepareRequest) operation_)
+          .mergeFrom(value).buildPartial();
+    } else {
+      operation_ = value;
+    }
+    operationCase_ = 5000;
+  }
+  /**
+   * <code>.reallyme.jose.v1.JoseExternalSignaturePrepareRequest external_signature_prepare = 5000 [json_name = "externalSignaturePrepare"];</code>
+   */
+  private void clearExternalSignaturePrepare() {
+    if (operationCase_ == 5000) {
+      operationCase_ = 0;
+      operation_ = null;
+    }
+  }
+
+  public static final int EXTERNAL_SIGNATURE_COMPLETE_FIELD_NUMBER = 5001;
+  /**
+   * <code>.reallyme.jose.v1.JoseExternalSignatureCompleteRequest external_signature_complete = 5001 [json_name = "externalSignatureComplete"];</code>
+   */
+  @java.lang.Override
+  public boolean hasExternalSignatureComplete() {
+    return operationCase_ == 5001;
+  }
+  /**
+   * <code>.reallyme.jose.v1.JoseExternalSignatureCompleteRequest external_signature_complete = 5001 [json_name = "externalSignatureComplete"];</code>
+   */
+  @java.lang.Override
+  public me.really.jose.v1.JoseExternalSignatureCompleteRequest getExternalSignatureComplete() {
+    if (operationCase_ == 5001) {
+       return (me.really.jose.v1.JoseExternalSignatureCompleteRequest) operation_;
+    }
+    return me.really.jose.v1.JoseExternalSignatureCompleteRequest.getDefaultInstance();
+  }
+  /**
+   * <code>.reallyme.jose.v1.JoseExternalSignatureCompleteRequest external_signature_complete = 5001 [json_name = "externalSignatureComplete"];</code>
+   */
+  private void setExternalSignatureComplete(me.really.jose.v1.JoseExternalSignatureCompleteRequest value) {
+    java.util.Objects.requireNonNull(value);
+    operation_ = value;
+    operationCase_ = 5001;
+  }
+  /**
+   * <code>.reallyme.jose.v1.JoseExternalSignatureCompleteRequest external_signature_complete = 5001 [json_name = "externalSignatureComplete"];</code>
+   */
+  private void mergeExternalSignatureComplete(me.really.jose.v1.JoseExternalSignatureCompleteRequest value) {
+    java.util.Objects.requireNonNull(value);
+    if (operationCase_ == 5001 &&
+        operation_ != me.really.jose.v1.JoseExternalSignatureCompleteRequest.getDefaultInstance()) {
+      operation_ = me.really.jose.v1.JoseExternalSignatureCompleteRequest.newBuilder((me.really.jose.v1.JoseExternalSignatureCompleteRequest) operation_)
+          .mergeFrom(value).buildPartial();
+    } else {
+      operation_ = value;
+    }
+    operationCase_ = 5001;
+  }
+  /**
+   * <code>.reallyme.jose.v1.JoseExternalSignatureCompleteRequest external_signature_complete = 5001 [json_name = "externalSignatureComplete"];</code>
+   */
+  private void clearExternalSignatureComplete() {
+    if (operationCase_ == 5001) {
       operationCase_ = 0;
       operation_ = null;
     }
@@ -3408,6 +3514,102 @@ public  final class JoseOperationRequest extends
     }
 
     /**
+     * <code>.reallyme.jose.v1.JoseExternalSignaturePrepareRequest external_signature_prepare = 5000 [json_name = "externalSignaturePrepare"];</code>
+     */
+    @java.lang.Override
+    public boolean hasExternalSignaturePrepare() {
+      return instance.hasExternalSignaturePrepare();
+    }
+    /**
+     * <code>.reallyme.jose.v1.JoseExternalSignaturePrepareRequest external_signature_prepare = 5000 [json_name = "externalSignaturePrepare"];</code>
+     */
+    @java.lang.Override
+    public me.really.jose.v1.JoseExternalSignaturePrepareRequest getExternalSignaturePrepare() {
+      return instance.getExternalSignaturePrepare();
+    }
+    /**
+     * <code>.reallyme.jose.v1.JoseExternalSignaturePrepareRequest external_signature_prepare = 5000 [json_name = "externalSignaturePrepare"];</code>
+     */
+    public Builder setExternalSignaturePrepare(me.really.jose.v1.JoseExternalSignaturePrepareRequest value) {
+      copyOnWrite();
+      instance.setExternalSignaturePrepare(value);
+      return this;
+    }
+    /**
+     * <code>.reallyme.jose.v1.JoseExternalSignaturePrepareRequest external_signature_prepare = 5000 [json_name = "externalSignaturePrepare"];</code>
+     */
+    public Builder setExternalSignaturePrepare(
+        me.really.jose.v1.JoseExternalSignaturePrepareRequest.Builder builderForValue) {
+      copyOnWrite();
+      instance.setExternalSignaturePrepare(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.reallyme.jose.v1.JoseExternalSignaturePrepareRequest external_signature_prepare = 5000 [json_name = "externalSignaturePrepare"];</code>
+     */
+    public Builder mergeExternalSignaturePrepare(me.really.jose.v1.JoseExternalSignaturePrepareRequest value) {
+      copyOnWrite();
+      instance.mergeExternalSignaturePrepare(value);
+      return this;
+    }
+    /**
+     * <code>.reallyme.jose.v1.JoseExternalSignaturePrepareRequest external_signature_prepare = 5000 [json_name = "externalSignaturePrepare"];</code>
+     */
+    public Builder clearExternalSignaturePrepare() {
+      copyOnWrite();
+      instance.clearExternalSignaturePrepare();
+      return this;
+    }
+
+    /**
+     * <code>.reallyme.jose.v1.JoseExternalSignatureCompleteRequest external_signature_complete = 5001 [json_name = "externalSignatureComplete"];</code>
+     */
+    @java.lang.Override
+    public boolean hasExternalSignatureComplete() {
+      return instance.hasExternalSignatureComplete();
+    }
+    /**
+     * <code>.reallyme.jose.v1.JoseExternalSignatureCompleteRequest external_signature_complete = 5001 [json_name = "externalSignatureComplete"];</code>
+     */
+    @java.lang.Override
+    public me.really.jose.v1.JoseExternalSignatureCompleteRequest getExternalSignatureComplete() {
+      return instance.getExternalSignatureComplete();
+    }
+    /**
+     * <code>.reallyme.jose.v1.JoseExternalSignatureCompleteRequest external_signature_complete = 5001 [json_name = "externalSignatureComplete"];</code>
+     */
+    public Builder setExternalSignatureComplete(me.really.jose.v1.JoseExternalSignatureCompleteRequest value) {
+      copyOnWrite();
+      instance.setExternalSignatureComplete(value);
+      return this;
+    }
+    /**
+     * <code>.reallyme.jose.v1.JoseExternalSignatureCompleteRequest external_signature_complete = 5001 [json_name = "externalSignatureComplete"];</code>
+     */
+    public Builder setExternalSignatureComplete(
+        me.really.jose.v1.JoseExternalSignatureCompleteRequest.Builder builderForValue) {
+      copyOnWrite();
+      instance.setExternalSignatureComplete(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.reallyme.jose.v1.JoseExternalSignatureCompleteRequest external_signature_complete = 5001 [json_name = "externalSignatureComplete"];</code>
+     */
+    public Builder mergeExternalSignatureComplete(me.really.jose.v1.JoseExternalSignatureCompleteRequest value) {
+      copyOnWrite();
+      instance.mergeExternalSignatureComplete(value);
+      return this;
+    }
+    /**
+     * <code>.reallyme.jose.v1.JoseExternalSignatureCompleteRequest external_signature_complete = 5001 [json_name = "externalSignatureComplete"];</code>
+     */
+    public Builder clearExternalSignatureComplete() {
+      copyOnWrite();
+      instance.clearExternalSignatureComplete();
+      return this;
+    }
+
+    /**
      * <code>.reallyme.jose.v1.JoseContractInfoRequest contract_info = 7000 [json_name = "contractInfo"];</code>
      */
     @java.lang.Override
@@ -3495,14 +3697,16 @@ public  final class JoseOperationRequest extends
             me.really.jose.v1.JoseJweEncryptWithProviderRequest.class,
             me.really.jose.v1.JoseJweDecryptWithProviderRequest.class,
             me.really.jose.v1.JoseJwkThumbprintSha256Request.class,
+            me.really.jose.v1.JoseExternalSignaturePrepareRequest.class,
+            me.really.jose.v1.JoseExternalSignatureCompleteRequest.class,
             me.really.jose.v1.JoseContractInfoRequest.class,
           };
           java.lang.String info =
-              "\u0000\u0017\u0001\u0000\u03e8\u1b58\u0017\u0000\u0000\u0000\u03e8<\u0000\u03e9<" +
+              "\u0000\u0019\u0001\u0000\u03e8\u1b58\u0019\u0000\u0000\u0000\u03e8<\u0000\u03e9<" +
               "\u0000\u03f2<\u0000\u03f3<\u0000\u03f4<\u0000\u03f5<\u0000\u03f6<\u0000\u03f7<\u0000" +
               "\u03f8<\u0000\u03f9<\u0000\u07d0<\u0000\u07d1<\u0000\u07d2<\u0000\u07d3<\u0000\u07da" +
               "<\u0000\u07db<\u0000\u0bb8<\u0000\u0bb9<\u0000\u0bc2<\u0000\u0bc3<\u0000\u0bc4<\u0000" +
-              "\u0fa0<\u0000\u1b58<\u0000";
+              "\u0fa0<\u0000\u1388<\u0000\u1389<\u0000\u1b58<\u0000";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

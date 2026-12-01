@@ -84,6 +84,41 @@ func clearSensitiveFields(_ message: inout ReallyMeProtoJoseSignatureSuiteInfoRe
   message = ReallyMeProtoJoseSignatureSuiteInfoResult()
 }
 
+func clearSensitiveFields(_ message: inout ReallyMeProtoJoseExternalSignatureInput) {
+  ReallyMeJOSEMemory.clearOwned(&message.publicKey)
+  switch message.operation {
+  case .jws: clearSensitiveFields(&message.jws)
+  case .jwt: clearSensitiveFields(&message.jwt)
+  case nil: break
+  }
+  message = ReallyMeProtoJoseExternalSignatureInput()
+}
+
+func clearSensitiveFields(_ message: inout ReallyMeProtoJoseExternalSignaturePrepareRequest) {
+  if message.hasInput { clearSensitiveFields(&message.input) }
+  message = ReallyMeProtoJoseExternalSignaturePrepareRequest()
+}
+
+func clearSensitiveFields(_ message: inout ReallyMeProtoJoseExternalSignaturePrepareResult) {
+  ReallyMeJOSEMemory.clearOwned(&message.signingInput)
+  message = ReallyMeProtoJoseExternalSignaturePrepareResult()
+}
+
+func clearSensitiveFields(_ message: inout ReallyMeProtoJoseExternalSignaturePrepareResponse) {
+  switch message.outcome {
+  case .result: clearSensitiveFields(&message.result)
+  case .error: clearSensitiveFields(&message.error)
+  case nil: break
+  }
+  message = ReallyMeProtoJoseExternalSignaturePrepareResponse()
+}
+
+func clearSensitiveFields(_ message: inout ReallyMeProtoJoseExternalSignatureCompleteRequest) {
+  if message.hasInput { clearSensitiveFields(&message.input) }
+  ReallyMeJOSEMemory.clearOwned(&message.signature)
+  message = ReallyMeProtoJoseExternalSignatureCompleteRequest()
+}
+
 func clearSensitiveFields(_ message: inout ReallyMeProtoJoseSecretBytes) {
   ReallyMeJOSEMemory.clearOwned(&message.value)
   message = ReallyMeProtoJoseSecretBytes()

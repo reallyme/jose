@@ -4,7 +4,7 @@
 
 //! Canonical versioned protobuf responses for executable JOSE operations.
 
-use crate::operation_contract::protobuf::{capabilities, extended, jwk};
+use crate::operation_contract::protobuf::{capabilities, extended, external_signature, jwk};
 use crate::operation_contract::providers::{BuiltinProviders, OperationProviders};
 use buffa::EnumValue;
 use reallyme_jose_proto::generated::proto::reallyme::jose::v1::{
@@ -69,6 +69,12 @@ pub fn execute_operation_request_with_providers<R: SecureRandom + ?Sized>(
     };
 
     match &mut operation {
+        RequestOperation::ExternalSignaturePrepare(request) => {
+            external_signature_prepare_response(external_signature::prepare(request))
+        }
+        RequestOperation::ExternalSignatureComplete(request) => {
+            external_signature_complete_response(external_signature::complete(request))
+        }
         RequestOperation::JwkThumbprintSha256(request) => {
             jwk_thumbprint_sha256_response(jwk::thumbprint(request))
         }
@@ -199,6 +205,23 @@ fn validate_response(
         return Err(backend_output_error());
     };
     match response {
+        Response::ExternalSignaturePrepare(response) => {
+            validate_response_policy::validate_external_signature_prepare(
+                response,
+                expected_operation,
+            )
+        }
+        Response::ExternalSignatureComplete(response) => {
+            require_operation(
+                expected_operation,
+                JoseOperationKind::ExternalSignatureComplete,
+            )?;
+            match &response.outcome {
+                Some(JwsSignOutcome::Result(result)) if !result.compact.is_empty() => Ok(()),
+                Some(JwsSignOutcome::Error(error)) => validate_response_error(error),
+                Some(JwsSignOutcome::Result(_)) | None => Err(backend_output_error()),
+            }
+        }
         Response::JwsFrameUnauthenticated(response) => {
             validate_frame_transport_response(response, expected_operation)
         }
@@ -411,36 +434,6 @@ fn encode_response_or_error(response: JoseOperationResponse) -> Zeroizing<Vec<u8
     }
 }
 
-fn operation_scoped_backend_error(mut response: JoseOperationResponse) -> JoseOperationResponse {
-    let error = backend_output_error();
-    match response.response.take() {
-        Some(Response::JwsFrameUnauthenticated(_)) => jws_frame_backend_response(),
-        Some(Response::JwsComposeUnauthenticated(_)) => jws_compose_backend_response(),
-        Some(Response::JwkThumbprintSha256(_)) => jwk_thumbprint_sha256_response(Err(error)),
-        Some(Response::JwsSign(_)) => jws_sign_response(Err(error)),
-        Some(Response::JwsVerify(_)) => jws_verify_response(Err(error)),
-        Some(Response::JwsSignWithProvider(_)) => jws_sign_with_provider_response(Err(error)),
-        Some(Response::JwsVerifyWithProvider(_)) => jws_verify_with_provider_response(Err(error)),
-        Some(Response::JwsInspect(_)) => jws_inspect_response(Err(error)),
-        Some(Response::JwtEncodeUnsigned(_)) => jwt_encode_unsigned_response(Err(error)),
-        Some(Response::JwtDecodeUnsigned(_)) => jwt_decode_unsigned_response(Err(error)),
-        Some(Response::JwtSign(_)) => jwt_sign_response(Err(error)),
-        Some(Response::JwtVerify(_)) => jwt_verify_response(Err(error)),
-        Some(Response::JweEncrypt(_)) => jwe_encrypt_response(Err(error)),
-        Some(Response::JweDecrypt(_)) => jwe_decrypt_response(Err(error)),
-        Some(Response::BoundaryError(_)) | None => boundary_response(error),
-        Some(Response::SignatureSign(_)) => signature_sign_response(Err(error)),
-        Some(Response::SignatureVerify(_)) => signature_verify_response(Err(error)),
-        Some(Response::SignatureSuiteInfo(_)) => signature_suite_info_response(Err(error)),
-        Some(Response::JwtSignWithProvider(_)) => jwt_sign_with_provider_response(Err(error)),
-        Some(Response::JweDeriveKey(_)) => jwe_derive_key_response(Err(error)),
-        Some(Response::JweEncryptWithProvider(_)) => jwe_encrypt_with_provider_response(Err(error)),
-        Some(Response::JweDecryptWithProvider(_)) => jwe_decrypt_with_provider_response(Err(error)),
-        Some(Response::ContractInfo(_)) => contract_info_response(Err(error)),
-        Some(Response::JwtClaimsParse(_)) => jwt_claims_parse_response(Err(error)),
-    }
-}
-
 fn canonical_response(response: Response) -> JoseOperationResponse {
     JoseOperationResponse {
         contract_version: EnumValue::from(
@@ -473,11 +466,12 @@ use crate::api::contract::__buffa::oneof::{
 };
 
 mod build_response;
+use build_response::operation_scoped_backend_error;
 use build_response::{
-    contract_info_response, jwe_decrypt_response, jwe_decrypt_with_provider_response,
+    contract_info_response, external_signature_complete_response,
+    external_signature_prepare_response, jwe_decrypt_response, jwe_decrypt_with_provider_response,
     jwe_derive_key_response, jwe_encrypt_response, jwe_encrypt_with_provider_response,
-    jwk_thumbprint_sha256_response, jws_compose_backend_response,
-    jws_compose_unauthenticated_response, jws_frame_backend_response,
+    jwk_thumbprint_sha256_response, jws_compose_unauthenticated_response,
     jws_frame_unauthenticated_response, jws_inspect_response, jws_sign_response,
     jws_sign_with_provider_response, jws_verify_response, jws_verify_with_provider_response,
     jwt_claims_parse_response, jwt_decode_unsigned_response, jwt_encode_unsigned_response,

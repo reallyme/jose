@@ -3443,6 +3443,12 @@ impl<'a> ::buffa::sensitive::Zeroize for JoseOperationResponseView<'a> {
             super::super::__buffa::view::JoseJwkThumbprintSha256ResponseView<'a>,
         >();
         __requires_view_wipe_owner::<
+            super::super::__buffa::view::JoseExternalSignaturePrepareResponseView<'a>,
+        >();
+        __requires_view_wipe_owner::<
+            super::super::__buffa::view::JoseJwsSignResponseView<'a>,
+        >();
+        __requires_view_wipe_owner::<
             super::super::__buffa::view::JoseContractInfoResponseView<'a>,
         >();
         ::buffa::sensitive::Zeroize::zeroize(&mut self.contract_version);
@@ -4207,6 +4213,68 @@ impl<'a> ::buffa::MessageView<'a> for JoseOperationResponseView<'a> {
                     );
                 }
             }
+            5000u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                let __sub_ctx = ctx.descend()?;
+                let sub = ::buffa::types::borrow_bytes(&mut cur)?;
+                if let ::core::option::Option::Some(
+                    super::super::__buffa::view::oneof::jose_operation_response::Response::ExternalSignaturePrepare(
+                        ref mut existing,
+                    ),
+                ) = view.response
+                {
+                    ::buffa::MessageView::merge_into_view(
+                        &mut **existing,
+                        sub,
+                        __sub_ctx,
+                    )?;
+                } else {
+                    view.response = ::core::option::Option::Some(
+                        super::super::__buffa::view::oneof::jose_operation_response::Response::ExternalSignaturePrepare(
+                            ::buffa::alloc::boxed::Box::new(
+                                <super::super::__buffa::view::JoseExternalSignaturePrepareResponseView as ::buffa::MessageView>::decode_view_ctx(
+                                    sub,
+                                    __sub_ctx,
+                                )?,
+                            ),
+                        ),
+                    );
+                }
+            }
+            5001u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                let __sub_ctx = ctx.descend()?;
+                let sub = ::buffa::types::borrow_bytes(&mut cur)?;
+                if let ::core::option::Option::Some(
+                    super::super::__buffa::view::oneof::jose_operation_response::Response::ExternalSignatureComplete(
+                        ref mut existing,
+                    ),
+                ) = view.response
+                {
+                    ::buffa::MessageView::merge_into_view(
+                        &mut **existing,
+                        sub,
+                        __sub_ctx,
+                    )?;
+                } else {
+                    view.response = ::core::option::Option::Some(
+                        super::super::__buffa::view::oneof::jose_operation_response::Response::ExternalSignatureComplete(
+                            ::buffa::alloc::boxed::Box::new(
+                                <super::super::__buffa::view::JoseJwsSignResponseView as ::buffa::MessageView>::decode_view_ctx(
+                                    sub,
+                                    __sub_ctx,
+                                )?,
+                            ),
+                        ),
+                    );
+                }
+            }
             7000u32 => {
                 ::buffa::encoding::check_wire_type(
                     tag,
@@ -4480,6 +4548,24 @@ impl<'a> ::buffa::MessageView<'a> for JoseOperationResponseView<'a> {
                                 ),
                             )
                         }
+                        super::super::__buffa::view::oneof::jose_operation_response::Response::ExternalSignaturePrepare(
+                            v,
+                        ) => {
+                            super::super::__buffa::oneof::jose_operation_response::Response::ExternalSignaturePrepare(
+                                ::buffa::alloc::boxed::Box::new(
+                                    v.to_owned_from_source(__buffa_src)?,
+                                ),
+                            )
+                        }
+                        super::super::__buffa::view::oneof::jose_operation_response::Response::ExternalSignatureComplete(
+                            v,
+                        ) => {
+                            super::super::__buffa::oneof::jose_operation_response::Response::ExternalSignatureComplete(
+                                ::buffa::alloc::boxed::Box::new(
+                                    v.to_owned_from_source(__buffa_src)?,
+                                ),
+                            )
+                        }
                         super::super::__buffa::view::oneof::jose_operation_response::Response::ContractInfo(
                             v,
                         ) => {
@@ -4732,6 +4818,26 @@ impl<'a> ::buffa::ViewEncode<'a> for JoseOperationResponseView<'a> {
                             + inner as u64;
                 }
                 super::super::__buffa::view::oneof::jose_operation_response::Response::JwkThumbprintSha256(
+                    x,
+                ) => {
+                    let __slot = __cache.reserve();
+                    let inner = x.compute_size(__cache);
+                    __cache.set(__slot, inner);
+                    size
+                        += 3u64 + ::buffa::encoding::varint_len(inner as u64) as u64
+                            + inner as u64;
+                }
+                super::super::__buffa::view::oneof::jose_operation_response::Response::ExternalSignaturePrepare(
+                    x,
+                ) => {
+                    let __slot = __cache.reserve();
+                    let inner = x.compute_size(__cache);
+                    __cache.set(__slot, inner);
+                    size
+                        += 3u64 + ::buffa::encoding::varint_len(inner as u64) as u64
+                            + inner as u64;
+                }
+                super::super::__buffa::view::oneof::jose_operation_response::Response::ExternalSignatureComplete(
                     x,
                 ) => {
                     let __slot = __cache.reserve();
@@ -5001,6 +5107,26 @@ impl<'a> ::buffa::ViewEncode<'a> for JoseOperationResponseView<'a> {
                     );
                     x.write_to(__cache, buf);
                 }
+                super::super::__buffa::view::oneof::jose_operation_response::Response::ExternalSignaturePrepare(
+                    x,
+                ) => {
+                    ::buffa::types::put_len_delimited_header(
+                        5000u32,
+                        u64::from(__cache.consume_next()),
+                        buf,
+                    );
+                    x.write_to(__cache, buf);
+                }
+                super::super::__buffa::view::oneof::jose_operation_response::Response::ExternalSignatureComplete(
+                    x,
+                ) => {
+                    ::buffa::types::put_len_delimited_header(
+                        5001u32,
+                        u64::from(__cache.consume_next()),
+                        buf,
+                    );
+                    x.write_to(__cache, buf);
+                }
                 super::super::__buffa::view::oneof::jose_operation_response::Response::ContractInfo(
                     x,
                 ) => {
@@ -5155,6 +5281,16 @@ impl<'__a> ::serde::Serialize for JoseOperationResponseView<'__a> {
                 ) => {
                     __map.serialize_entry("jwkThumbprintSha256", v)?;
                 }
+                super::super::__buffa::view::oneof::jose_operation_response::Response::ExternalSignaturePrepare(
+                    v,
+                ) => {
+                    __map.serialize_entry("externalSignaturePrepare", v)?;
+                }
+                super::super::__buffa::view::oneof::jose_operation_response::Response::ExternalSignatureComplete(
+                    v,
+                ) => {
+                    __map.serialize_entry("externalSignatureComplete", v)?;
+                }
                 super::super::__buffa::view::oneof::jose_operation_response::Response::ContractInfo(
                     v,
                 ) => {
@@ -5275,6 +5411,12 @@ impl<'a> ::buffa::sensitive::Zeroize for JoseOperationRequestView<'a> {
         >();
         __requires_view_wipe_owner::<
             super::super::__buffa::view::JoseJwkThumbprintSha256RequestView<'a>,
+        >();
+        __requires_view_wipe_owner::<
+            super::super::__buffa::view::JoseExternalSignaturePrepareRequestView<'a>,
+        >();
+        __requires_view_wipe_owner::<
+            super::super::__buffa::view::JoseExternalSignatureCompleteRequestView<'a>,
         >();
         __requires_view_wipe_owner::<
             super::super::__buffa::view::JoseContractInfoRequestView<'a>,
@@ -6000,6 +6142,68 @@ impl<'a> ::buffa::MessageView<'a> for JoseOperationRequestView<'a> {
                     );
                 }
             }
+            5000u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                let __sub_ctx = ctx.descend()?;
+                let sub = ::buffa::types::borrow_bytes(&mut cur)?;
+                if let ::core::option::Option::Some(
+                    super::super::__buffa::view::oneof::jose_operation_request::Operation::ExternalSignaturePrepare(
+                        ref mut existing,
+                    ),
+                ) = view.operation
+                {
+                    ::buffa::MessageView::merge_into_view(
+                        &mut **existing,
+                        sub,
+                        __sub_ctx,
+                    )?;
+                } else {
+                    view.operation = ::core::option::Option::Some(
+                        super::super::__buffa::view::oneof::jose_operation_request::Operation::ExternalSignaturePrepare(
+                            ::buffa::alloc::boxed::Box::new(
+                                <super::super::__buffa::view::JoseExternalSignaturePrepareRequestView as ::buffa::MessageView>::decode_view_ctx(
+                                    sub,
+                                    __sub_ctx,
+                                )?,
+                            ),
+                        ),
+                    );
+                }
+            }
+            5001u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                let __sub_ctx = ctx.descend()?;
+                let sub = ::buffa::types::borrow_bytes(&mut cur)?;
+                if let ::core::option::Option::Some(
+                    super::super::__buffa::view::oneof::jose_operation_request::Operation::ExternalSignatureComplete(
+                        ref mut existing,
+                    ),
+                ) = view.operation
+                {
+                    ::buffa::MessageView::merge_into_view(
+                        &mut **existing,
+                        sub,
+                        __sub_ctx,
+                    )?;
+                } else {
+                    view.operation = ::core::option::Option::Some(
+                        super::super::__buffa::view::oneof::jose_operation_request::Operation::ExternalSignatureComplete(
+                            ::buffa::alloc::boxed::Box::new(
+                                <super::super::__buffa::view::JoseExternalSignatureCompleteRequestView as ::buffa::MessageView>::decode_view_ctx(
+                                    sub,
+                                    __sub_ctx,
+                                )?,
+                            ),
+                        ),
+                    );
+                }
+            }
             7000u32 => {
                 ::buffa::encoding::check_wire_type(
                     tag,
@@ -6263,6 +6467,24 @@ impl<'a> ::buffa::MessageView<'a> for JoseOperationRequestView<'a> {
                                 ),
                             )
                         }
+                        super::super::__buffa::view::oneof::jose_operation_request::Operation::ExternalSignaturePrepare(
+                            v,
+                        ) => {
+                            super::super::__buffa::oneof::jose_operation_request::Operation::ExternalSignaturePrepare(
+                                ::buffa::alloc::boxed::Box::new(
+                                    v.to_owned_from_source(__buffa_src)?,
+                                ),
+                            )
+                        }
+                        super::super::__buffa::view::oneof::jose_operation_request::Operation::ExternalSignatureComplete(
+                            v,
+                        ) => {
+                            super::super::__buffa::oneof::jose_operation_request::Operation::ExternalSignatureComplete(
+                                ::buffa::alloc::boxed::Box::new(
+                                    v.to_owned_from_source(__buffa_src)?,
+                                ),
+                            )
+                        }
                         super::super::__buffa::view::oneof::jose_operation_request::Operation::ContractInfo(
                             v,
                         ) => {
@@ -6499,6 +6721,26 @@ impl<'a> ::buffa::ViewEncode<'a> for JoseOperationRequestView<'a> {
                             + inner as u64;
                 }
                 super::super::__buffa::view::oneof::jose_operation_request::Operation::JwkThumbprintSha256(
+                    x,
+                ) => {
+                    let __slot = __cache.reserve();
+                    let inner = x.compute_size(__cache);
+                    __cache.set(__slot, inner);
+                    size
+                        += 3u64 + ::buffa::encoding::varint_len(inner as u64) as u64
+                            + inner as u64;
+                }
+                super::super::__buffa::view::oneof::jose_operation_request::Operation::ExternalSignaturePrepare(
+                    x,
+                ) => {
+                    let __slot = __cache.reserve();
+                    let inner = x.compute_size(__cache);
+                    __cache.set(__slot, inner);
+                    size
+                        += 3u64 + ::buffa::encoding::varint_len(inner as u64) as u64
+                            + inner as u64;
+                }
+                super::super::__buffa::view::oneof::jose_operation_request::Operation::ExternalSignatureComplete(
                     x,
                 ) => {
                     let __slot = __cache.reserve();
@@ -6752,6 +6994,26 @@ impl<'a> ::buffa::ViewEncode<'a> for JoseOperationRequestView<'a> {
                     );
                     x.write_to(__cache, buf);
                 }
+                super::super::__buffa::view::oneof::jose_operation_request::Operation::ExternalSignaturePrepare(
+                    x,
+                ) => {
+                    ::buffa::types::put_len_delimited_header(
+                        5000u32,
+                        u64::from(__cache.consume_next()),
+                        buf,
+                    );
+                    x.write_to(__cache, buf);
+                }
+                super::super::__buffa::view::oneof::jose_operation_request::Operation::ExternalSignatureComplete(
+                    x,
+                ) => {
+                    ::buffa::types::put_len_delimited_header(
+                        5001u32,
+                        u64::from(__cache.consume_next()),
+                        buf,
+                    );
+                    x.write_to(__cache, buf);
+                }
                 super::super::__buffa::view::oneof::jose_operation_request::Operation::ContractInfo(
                     x,
                 ) => {
@@ -6895,6 +7157,16 @@ impl<'__a> ::serde::Serialize for JoseOperationRequestView<'__a> {
                     v,
                 ) => {
                     __map.serialize_entry("jwkThumbprintSha256", v)?;
+                }
+                super::super::__buffa::view::oneof::jose_operation_request::Operation::ExternalSignaturePrepare(
+                    v,
+                ) => {
+                    __map.serialize_entry("externalSignaturePrepare", v)?;
+                }
+                super::super::__buffa::view::oneof::jose_operation_request::Operation::ExternalSignatureComplete(
+                    v,
+                ) => {
+                    __map.serialize_entry("externalSignatureComplete", v)?;
                 }
                 super::super::__buffa::view::oneof::jose_operation_request::Operation::ContractInfo(
                     v,
@@ -17510,6 +17782,1280 @@ impl<'a> ::buffa::MessageName for JoseJwtSignWithProviderRequestView<'a> {
 ::buffa::impl_default_view_instance!(JoseJwtSignWithProviderRequestView);
 ::buffa::impl_view_reborrow!(JoseJwtSignWithProviderRequestView);
 ::buffa::unsafe_impl_view_lifetime_parametric!(JoseJwtSignWithProviderRequestView);
+/// Shared signing preparation for SDK-owned or hardware-held keys. Neither
+/// operation carries a private key or creates a global capability registry.
+/// Only EdDSA, ES256 and ES256K are admitted. Input signer_handle fields must
+/// be absent: the calling SDK retains its provider until completion.
+/// Swift capability: CryptoSignatureProvider.swift#ReallyMeJOSESignatureProvider
+/// Kotlin capability: SignatureProvider.kt#ReallyMeJoseSignatureProvider
+/// TypeScript capability: signature-provider.ts#ReallyMeJoseSignatureProvider
+#[derive(Clone, Default)]
+pub struct JoseExternalSignatureInputView<'a> {
+    /// SENSITIVE: trusted provider public key; compressed SEC1 for EC, raw Ed25519.
+    /// JWT input must bind the same key through its public JWK.
+    ///
+    /// Field 3: `public_key`
+    pub public_key: &'a [u8],
+    pub operation: ::core::option::Option<
+        super::super::__buffa::view::oneof::jose_external_signature_input::Operation<'a>,
+    >,
+}
+impl<'a> ::core::fmt::Debug for JoseExternalSignatureInputView<'a> {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+        f.debug_struct("JoseExternalSignatureInputView")
+            .field("public_key", &::core::format_args!("[REDACTED]"))
+            .field("operation", &::core::format_args!("[REDACTED]"))
+            .finish()
+    }
+}
+impl<'a> ::buffa::sensitive::Zeroize for JoseExternalSignatureInputView<'a> {
+    fn zeroize(&mut self) {
+        fn __requires_view_wipe_owner<
+            T: ::buffa::sensitive::Zeroize + ::buffa::sensitive::ZeroizeOnDrop,
+        >() {}
+        __requires_view_wipe_owner::<
+            super::super::__buffa::view::JoseJwsSignWithProviderRequestView<'a>,
+        >();
+        __requires_view_wipe_owner::<
+            super::super::__buffa::view::JoseJwtSignWithProviderRequestView<'a>,
+        >();
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.operation);
+    }
+}
+impl<'a> ::buffa::sensitive::ZeroizeOnDrop for JoseExternalSignatureInputView<'a> {}
+impl<'a> ::core::ops::Drop for JoseExternalSignatureInputView<'a> {
+    fn drop(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
+    }
+}
+impl<'a> ::buffa::MessageView<'a> for JoseExternalSignatureInputView<'a> {
+    type Owned = super::super::JoseExternalSignatureInput;
+    fn decode_view(buf: &'a [u8]) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+        let __limit = ::core::cell::Cell::new(::buffa::DEFAULT_UNKNOWN_FIELD_LIMIT);
+        let __elem = ::core::cell::Cell::new(::buffa::DEFAULT_ELEMENT_MEMORY_LIMIT);
+        <Self as ::buffa::MessageView>::decode_view_ctx(
+            buf,
+            ::buffa::DecodeContext::new(::buffa::RECURSION_LIMIT, &__limit)
+                .with_element_memory(&__elem),
+        )
+    }
+    fn decode_view_with_ctx(
+        buf: &'a [u8],
+        ctx: ::buffa::DecodeContext<'_>,
+    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+        <Self as ::buffa::MessageView>::decode_view_ctx(buf, ctx)
+    }
+    #[inline]
+    fn merge_view_field(
+        &mut self,
+        tag: ::buffa::encoding::Tag,
+        cur: &'a [u8],
+        _before_tag: &'a [u8],
+        ctx: ::buffa::DecodeContext<'_>,
+    ) -> ::core::result::Result<&'a [u8], ::buffa::DecodeError> {
+        let _ = ctx;
+        #[allow(unused_variables)]
+        let view = self;
+        let mut cur = cur;
+        match tag.field_number() {
+            3u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                view.public_key = ::buffa::types::borrow_bytes(&mut cur)?;
+            }
+            1u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                let __sub_ctx = ctx.descend()?;
+                let sub = ::buffa::types::borrow_bytes(&mut cur)?;
+                if let ::core::option::Option::Some(
+                    super::super::__buffa::view::oneof::jose_external_signature_input::Operation::Jws(
+                        ref mut existing,
+                    ),
+                ) = view.operation
+                {
+                    ::buffa::MessageView::merge_into_view(
+                        &mut **existing,
+                        sub,
+                        __sub_ctx,
+                    )?;
+                } else {
+                    view.operation = ::core::option::Option::Some(
+                        super::super::__buffa::view::oneof::jose_external_signature_input::Operation::Jws(
+                            ::buffa::alloc::boxed::Box::new(
+                                <super::super::__buffa::view::JoseJwsSignWithProviderRequestView as ::buffa::MessageView>::decode_view_ctx(
+                                    sub,
+                                    __sub_ctx,
+                                )?,
+                            ),
+                        ),
+                    );
+                }
+            }
+            2u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                let __sub_ctx = ctx.descend()?;
+                let sub = ::buffa::types::borrow_bytes(&mut cur)?;
+                if let ::core::option::Option::Some(
+                    super::super::__buffa::view::oneof::jose_external_signature_input::Operation::Jwt(
+                        ref mut existing,
+                    ),
+                ) = view.operation
+                {
+                    ::buffa::MessageView::merge_into_view(
+                        &mut **existing,
+                        sub,
+                        __sub_ctx,
+                    )?;
+                } else {
+                    view.operation = ::core::option::Option::Some(
+                        super::super::__buffa::view::oneof::jose_external_signature_input::Operation::Jwt(
+                            ::buffa::alloc::boxed::Box::new(
+                                <super::super::__buffa::view::JoseJwtSignWithProviderRequestView as ::buffa::MessageView>::decode_view_ctx(
+                                    sub,
+                                    __sub_ctx,
+                                )?,
+                            ),
+                        ),
+                    );
+                }
+            }
+            _ => {
+                ::buffa::encoding::skip_unknown_field(tag, &mut cur, ctx)?;
+            }
+        }
+        ::core::result::Result::Ok(cur)
+    }
+    fn to_owned_message(
+        &self,
+    ) -> ::core::result::Result<
+        super::super::JoseExternalSignatureInput,
+        ::buffa::DecodeError,
+    > {
+        self.to_owned_from_source(None)
+    }
+    #[allow(
+        clippy::useless_conversion,
+        clippy::needless_update,
+        clippy::field_reassign_with_default
+    )]
+    fn to_owned_from_source(
+        &self,
+        __buffa_src: ::core::option::Option<&::buffa::bytes::Bytes>,
+    ) -> ::core::result::Result<
+        super::super::JoseExternalSignatureInput,
+        ::buffa::DecodeError,
+    > {
+        #[allow(unused_imports)]
+        use ::buffa::alloc::string::ToString as _;
+        let _ = __buffa_src;
+        let mut __owned = <super::super::JoseExternalSignatureInput as ::core::default::Default>::default();
+        __owned.public_key = ::core::convert::Into::into((self.public_key).to_vec());
+        __owned.operation = match self.operation.as_ref() {
+            ::core::option::Option::Some(v) => {
+                ::core::option::Option::Some(
+                    match v {
+                        super::super::__buffa::view::oneof::jose_external_signature_input::Operation::Jws(
+                            v,
+                        ) => {
+                            super::super::__buffa::oneof::jose_external_signature_input::Operation::Jws(
+                                ::buffa::alloc::boxed::Box::new(
+                                    v.to_owned_from_source(__buffa_src)?,
+                                ),
+                            )
+                        }
+                        super::super::__buffa::view::oneof::jose_external_signature_input::Operation::Jwt(
+                            v,
+                        ) => {
+                            super::super::__buffa::oneof::jose_external_signature_input::Operation::Jwt(
+                                ::buffa::alloc::boxed::Box::new(
+                                    v.to_owned_from_source(__buffa_src)?,
+                                ),
+                            )
+                        }
+                    },
+                )
+            }
+            ::core::option::Option::None => ::core::option::Option::None,
+        };
+        ::core::result::Result::Ok(__owned)
+    }
+}
+impl<'a> ::buffa::ViewEncode<'a> for JoseExternalSignatureInputView<'a> {
+    #[allow(clippy::needless_borrow, clippy::let_and_return)]
+    fn compute_size(&self, __cache: &mut ::buffa::SizeCache) -> u32 {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        let mut size = 0u64;
+        if let ::core::option::Option::Some(ref v) = self.operation {
+            match v {
+                super::super::__buffa::view::oneof::jose_external_signature_input::Operation::Jws(
+                    x,
+                ) => {
+                    let __slot = __cache.reserve();
+                    let inner = x.compute_size(__cache);
+                    __cache.set(__slot, inner);
+                    size
+                        += 1u64 + ::buffa::encoding::varint_len(inner as u64) as u64
+                            + inner as u64;
+                }
+                super::super::__buffa::view::oneof::jose_external_signature_input::Operation::Jwt(
+                    x,
+                ) => {
+                    let __slot = __cache.reserve();
+                    let inner = x.compute_size(__cache);
+                    __cache.set(__slot, inner);
+                    size
+                        += 1u64 + ::buffa::encoding::varint_len(inner as u64) as u64
+                            + inner as u64;
+                }
+            }
+        }
+        if !self.public_key.is_empty() {
+            size += 1u64 + ::buffa::types::bytes_encoded_len(&self.public_key) as u64;
+        }
+        ::buffa::saturate_size(size)
+    }
+    #[allow(clippy::needless_borrow)]
+    fn write_to(
+        &self,
+        __cache: &mut ::buffa::SizeCache,
+        buf: &mut impl ::buffa::EncodeSink,
+    ) {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        if let ::core::option::Option::Some(ref v) = self.operation {
+            match v {
+                super::super::__buffa::view::oneof::jose_external_signature_input::Operation::Jws(
+                    x,
+                ) => {
+                    ::buffa::types::put_len_delimited_header(
+                        1u32,
+                        u64::from(__cache.consume_next()),
+                        buf,
+                    );
+                    x.write_to(__cache, buf);
+                }
+                super::super::__buffa::view::oneof::jose_external_signature_input::Operation::Jwt(
+                    x,
+                ) => {
+                    ::buffa::types::put_len_delimited_header(
+                        2u32,
+                        u64::from(__cache.consume_next()),
+                        buf,
+                    );
+                    x.write_to(__cache, buf);
+                }
+            }
+        }
+        if !self.public_key.is_empty() {
+            ::buffa::types::put_shared_bytes_field(3u32, &self.public_key, buf);
+        }
+    }
+}
+/// Serializes this view as protobuf JSON.
+///
+/// Implicit-presence fields with default values are omitted, `required`
+/// fields are always emitted, explicit-presence (`optional`) fields are
+/// emitted only when set, bytes fields are base64-encoded, and enum
+/// values are their proto name strings.
+///
+/// This impl uses `serialize_map(None)` because the number of emitted
+/// fields depends on default-omission rules; serializers that require
+/// known map lengths (e.g. `bincode`) will return a runtime error.
+/// Use the owned message type for those formats.
+impl<'__a> ::serde::Serialize for JoseExternalSignatureInputView<'__a> {
+    fn serialize<__S: ::serde::Serializer>(
+        &self,
+        __s: __S,
+    ) -> ::core::result::Result<__S::Ok, __S::Error> {
+        use ::serde::ser::SerializeMap as _;
+        let mut __map = __s.serialize_map(::core::option::Option::None)?;
+        if !::buffa::json_helpers::skip_if::is_empty_bytes(self.public_key) {
+            __map
+                .serialize_entry(
+                    "publicKey",
+                    &::buffa::json_helpers::BytesPolicyJson::<
+                        crate::SecretBytes,
+                    >::new(self.public_key),
+                )?;
+        }
+        if let ::core::option::Option::Some(ref __ov) = self.operation {
+            match __ov {
+                super::super::__buffa::view::oneof::jose_external_signature_input::Operation::Jws(
+                    v,
+                ) => {
+                    __map.serialize_entry("jws", v)?;
+                }
+                super::super::__buffa::view::oneof::jose_external_signature_input::Operation::Jwt(
+                    v,
+                ) => {
+                    __map.serialize_entry("jwt", v)?;
+                }
+            }
+        }
+        __map.end()
+    }
+}
+impl<'a> ::buffa::MessageName for JoseExternalSignatureInputView<'a> {
+    const PACKAGE: &'static str = "reallyme.jose.v1";
+    const NAME: &'static str = "JoseExternalSignatureInput";
+    const FULL_NAME: &'static str = "reallyme.jose.v1.JoseExternalSignatureInput";
+    const TYPE_URL: &'static str = "type.googleapis.com/reallyme.jose.v1.JoseExternalSignatureInput";
+}
+::buffa::impl_default_view_instance!(JoseExternalSignatureInputView);
+::buffa::impl_view_reborrow!(JoseExternalSignatureInputView);
+::buffa::unsafe_impl_view_lifetime_parametric!(JoseExternalSignatureInputView);
+#[derive(Clone, Default)]
+pub struct JoseExternalSignaturePrepareRequestView<'a> {
+    /// Field 1: `input`
+    pub input: ::buffa::MessageFieldView<
+        super::super::__buffa::view::JoseExternalSignatureInputView<'a>,
+    >,
+    #[doc(hidden)]
+    pub __buffa_phantom: ::core::marker::PhantomData<&'a ()>,
+}
+impl<'a> ::core::fmt::Debug for JoseExternalSignaturePrepareRequestView<'a> {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+        f.debug_struct("JoseExternalSignaturePrepareRequestView")
+            .field("input", &::core::format_args!("[REDACTED]"))
+            .finish()
+    }
+}
+impl<'a> ::buffa::sensitive::Zeroize for JoseExternalSignaturePrepareRequestView<'a> {
+    fn zeroize(&mut self) {
+        fn __requires_view_wipe_owner<
+            T: ::buffa::sensitive::Zeroize + ::buffa::sensitive::ZeroizeOnDrop,
+        >() {}
+        __requires_view_wipe_owner::<
+            super::super::__buffa::view::JoseExternalSignatureInputView<'a>,
+        >();
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.input);
+    }
+}
+impl<'a> ::buffa::sensitive::ZeroizeOnDrop
+for JoseExternalSignaturePrepareRequestView<'a> {}
+impl<'a> ::core::ops::Drop for JoseExternalSignaturePrepareRequestView<'a> {
+    fn drop(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
+    }
+}
+impl<'a> ::buffa::MessageView<'a> for JoseExternalSignaturePrepareRequestView<'a> {
+    type Owned = super::super::JoseExternalSignaturePrepareRequest;
+    fn decode_view(buf: &'a [u8]) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+        let __limit = ::core::cell::Cell::new(::buffa::DEFAULT_UNKNOWN_FIELD_LIMIT);
+        let __elem = ::core::cell::Cell::new(::buffa::DEFAULT_ELEMENT_MEMORY_LIMIT);
+        <Self as ::buffa::MessageView>::decode_view_ctx(
+            buf,
+            ::buffa::DecodeContext::new(::buffa::RECURSION_LIMIT, &__limit)
+                .with_element_memory(&__elem),
+        )
+    }
+    fn decode_view_with_ctx(
+        buf: &'a [u8],
+        ctx: ::buffa::DecodeContext<'_>,
+    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+        <Self as ::buffa::MessageView>::decode_view_ctx(buf, ctx)
+    }
+    #[inline]
+    fn merge_view_field(
+        &mut self,
+        tag: ::buffa::encoding::Tag,
+        cur: &'a [u8],
+        _before_tag: &'a [u8],
+        ctx: ::buffa::DecodeContext<'_>,
+    ) -> ::core::result::Result<&'a [u8], ::buffa::DecodeError> {
+        let _ = ctx;
+        #[allow(unused_variables)]
+        let view = self;
+        let mut cur = cur;
+        match tag.field_number() {
+            1u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                let __sub_ctx = ctx.descend()?;
+                let sub = ::buffa::types::borrow_bytes(&mut cur)?;
+                match view.input.as_mut() {
+                    ::core::option::Option::Some(existing) => {
+                        ::buffa::MessageView::merge_into_view(existing, sub, __sub_ctx)?
+                    }
+                    None => {
+                        view.input = ::buffa::MessageFieldView::set(
+                            <super::super::__buffa::view::JoseExternalSignatureInputView as ::buffa::MessageView>::decode_view_ctx(
+                                sub,
+                                __sub_ctx,
+                            )?,
+                        );
+                    }
+                }
+            }
+            _ => {
+                ::buffa::encoding::skip_unknown_field(tag, &mut cur, ctx)?;
+            }
+        }
+        ::core::result::Result::Ok(cur)
+    }
+    fn to_owned_message(
+        &self,
+    ) -> ::core::result::Result<
+        super::super::JoseExternalSignaturePrepareRequest,
+        ::buffa::DecodeError,
+    > {
+        self.to_owned_from_source(None)
+    }
+    #[allow(
+        clippy::useless_conversion,
+        clippy::needless_update,
+        clippy::field_reassign_with_default
+    )]
+    fn to_owned_from_source(
+        &self,
+        __buffa_src: ::core::option::Option<&::buffa::bytes::Bytes>,
+    ) -> ::core::result::Result<
+        super::super::JoseExternalSignaturePrepareRequest,
+        ::buffa::DecodeError,
+    > {
+        #[allow(unused_imports)]
+        use ::buffa::alloc::string::ToString as _;
+        let _ = __buffa_src;
+        let mut __owned = <super::super::JoseExternalSignaturePrepareRequest as ::core::default::Default>::default();
+        __owned.input = match self.input.as_option() {
+            Some(v) => {
+                ::buffa::MessageField::<
+                    super::super::JoseExternalSignatureInput,
+                    ::buffa::Inline<super::super::JoseExternalSignatureInput>,
+                >::some(v.to_owned_from_source(__buffa_src)?)
+            }
+            None => ::buffa::MessageField::none(),
+        };
+        ::core::result::Result::Ok(__owned)
+    }
+}
+impl<'a> ::buffa::ViewEncode<'a> for JoseExternalSignaturePrepareRequestView<'a> {
+    #[allow(clippy::needless_borrow, clippy::let_and_return)]
+    fn compute_size(&self, __cache: &mut ::buffa::SizeCache) -> u32 {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        let mut size = 0u64;
+        if let ::core::option::Option::Some(__v) = self.input.as_option() {
+            let __slot = __cache.reserve();
+            let inner_size = __v.compute_size(__cache);
+            __cache.set(__slot, inner_size);
+            size
+                += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
+                    + inner_size as u64;
+        }
+        ::buffa::saturate_size(size)
+    }
+    #[allow(clippy::needless_borrow)]
+    fn write_to(
+        &self,
+        __cache: &mut ::buffa::SizeCache,
+        buf: &mut impl ::buffa::EncodeSink,
+    ) {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        if let ::core::option::Option::Some(__v) = self.input.as_option() {
+            ::buffa::types::put_len_delimited_header(
+                1u32,
+                u64::from(__cache.consume_next()),
+                buf,
+            );
+            __v.write_to(__cache, buf);
+        }
+    }
+}
+/// Serializes this view as protobuf JSON.
+///
+/// Implicit-presence fields with default values are omitted, `required`
+/// fields are always emitted, explicit-presence (`optional`) fields are
+/// emitted only when set, bytes fields are base64-encoded, and enum
+/// values are their proto name strings.
+///
+/// This impl uses `serialize_map(None)` because the number of emitted
+/// fields depends on default-omission rules; serializers that require
+/// known map lengths (e.g. `bincode`) will return a runtime error.
+/// Use the owned message type for those formats.
+impl<'__a> ::serde::Serialize for JoseExternalSignaturePrepareRequestView<'__a> {
+    fn serialize<__S: ::serde::Serializer>(
+        &self,
+        __s: __S,
+    ) -> ::core::result::Result<__S::Ok, __S::Error> {
+        use ::serde::ser::SerializeMap as _;
+        let mut __map = __s.serialize_map(::core::option::Option::None)?;
+        {
+            if let ::core::option::Option::Some(__v) = self.input.as_option() {
+                __map.serialize_entry("input", __v)?;
+            }
+        }
+        __map.end()
+    }
+}
+impl<'a> ::buffa::MessageName for JoseExternalSignaturePrepareRequestView<'a> {
+    const PACKAGE: &'static str = "reallyme.jose.v1";
+    const NAME: &'static str = "JoseExternalSignaturePrepareRequest";
+    const FULL_NAME: &'static str = "reallyme.jose.v1.JoseExternalSignaturePrepareRequest";
+    const TYPE_URL: &'static str = "type.googleapis.com/reallyme.jose.v1.JoseExternalSignaturePrepareRequest";
+}
+::buffa::impl_default_view_instance!(JoseExternalSignaturePrepareRequestView);
+::buffa::impl_view_reborrow!(JoseExternalSignaturePrepareRequestView);
+::buffa::unsafe_impl_view_lifetime_parametric!(JoseExternalSignaturePrepareRequestView);
+/// Unauthenticated bytes to give to the caller-owned signer. Preparation
+/// neither signs nor authorizes a key. SDK owners must clear these bytes after
+/// signing, including cancellation, provider failure and asynchronous rejection.
+#[derive(Clone, Default)]
+pub struct JoseExternalSignaturePrepareResultView<'a> {
+    /// Field 1: `algorithm`
+    pub algorithm: ::buffa::EnumValue<super::super::JoseSignatureAlgorithm>,
+    /// SENSITIVE: exact JOSE signing input, including encoded private claims.
+    ///
+    /// Field 2: `signing_input`
+    pub signing_input: &'a [u8],
+}
+impl<'a> ::core::fmt::Debug for JoseExternalSignaturePrepareResultView<'a> {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+        f.debug_struct("JoseExternalSignaturePrepareResultView")
+            .field("algorithm", &::core::format_args!("[REDACTED]"))
+            .field("signing_input", &::core::format_args!("[REDACTED]"))
+            .finish()
+    }
+}
+impl<'a> ::buffa::sensitive::Zeroize for JoseExternalSignaturePrepareResultView<'a> {
+    fn zeroize(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.algorithm);
+    }
+}
+impl<'a> ::buffa::sensitive::ZeroizeOnDrop
+for JoseExternalSignaturePrepareResultView<'a> {}
+impl<'a> ::core::ops::Drop for JoseExternalSignaturePrepareResultView<'a> {
+    fn drop(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
+    }
+}
+impl<'a> ::buffa::MessageView<'a> for JoseExternalSignaturePrepareResultView<'a> {
+    type Owned = super::super::JoseExternalSignaturePrepareResult;
+    fn decode_view(buf: &'a [u8]) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+        let __limit = ::core::cell::Cell::new(::buffa::DEFAULT_UNKNOWN_FIELD_LIMIT);
+        let __elem = ::core::cell::Cell::new(::buffa::DEFAULT_ELEMENT_MEMORY_LIMIT);
+        <Self as ::buffa::MessageView>::decode_view_ctx(
+            buf,
+            ::buffa::DecodeContext::new(::buffa::RECURSION_LIMIT, &__limit)
+                .with_element_memory(&__elem),
+        )
+    }
+    fn decode_view_with_ctx(
+        buf: &'a [u8],
+        ctx: ::buffa::DecodeContext<'_>,
+    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+        <Self as ::buffa::MessageView>::decode_view_ctx(buf, ctx)
+    }
+    #[inline]
+    fn merge_view_field(
+        &mut self,
+        tag: ::buffa::encoding::Tag,
+        cur: &'a [u8],
+        _before_tag: &'a [u8],
+        ctx: ::buffa::DecodeContext<'_>,
+    ) -> ::core::result::Result<&'a [u8], ::buffa::DecodeError> {
+        let _ = ctx;
+        #[allow(unused_variables)]
+        let view = self;
+        let mut cur = cur;
+        match tag.field_number() {
+            1u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                view.algorithm = ::buffa::EnumValue::from(
+                    ::buffa::types::decode_int32(&mut cur)?,
+                );
+            }
+            2u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                view.signing_input = ::buffa::types::borrow_bytes(&mut cur)?;
+            }
+            _ => {
+                ::buffa::encoding::skip_unknown_field(tag, &mut cur, ctx)?;
+            }
+        }
+        ::core::result::Result::Ok(cur)
+    }
+    fn to_owned_message(
+        &self,
+    ) -> ::core::result::Result<
+        super::super::JoseExternalSignaturePrepareResult,
+        ::buffa::DecodeError,
+    > {
+        self.to_owned_from_source(None)
+    }
+    #[allow(
+        clippy::useless_conversion,
+        clippy::needless_update,
+        clippy::field_reassign_with_default
+    )]
+    fn to_owned_from_source(
+        &self,
+        __buffa_src: ::core::option::Option<&::buffa::bytes::Bytes>,
+    ) -> ::core::result::Result<
+        super::super::JoseExternalSignaturePrepareResult,
+        ::buffa::DecodeError,
+    > {
+        #[allow(unused_imports)]
+        use ::buffa::alloc::string::ToString as _;
+        let _ = __buffa_src;
+        let mut __owned = <super::super::JoseExternalSignaturePrepareResult as ::core::default::Default>::default();
+        __owned.algorithm = self.algorithm;
+        __owned.signing_input = ::core::convert::Into::into(
+            (self.signing_input).to_vec(),
+        );
+        ::core::result::Result::Ok(__owned)
+    }
+}
+impl<'a> ::buffa::ViewEncode<'a> for JoseExternalSignaturePrepareResultView<'a> {
+    #[allow(clippy::needless_borrow, clippy::let_and_return)]
+    fn compute_size(&self, _cache: &mut ::buffa::SizeCache) -> u32 {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        let mut size = 0u64;
+        {
+            let val = self.algorithm.to_i32();
+            if val != 0 {
+                size += 1u64 + ::buffa::types::int32_encoded_len(val) as u64;
+            }
+        }
+        if !self.signing_input.is_empty() {
+            size += 1u64 + ::buffa::types::bytes_encoded_len(&self.signing_input) as u64;
+        }
+        ::buffa::saturate_size(size)
+    }
+    #[allow(clippy::needless_borrow)]
+    fn write_to(
+        &self,
+        _cache: &mut ::buffa::SizeCache,
+        buf: &mut impl ::buffa::EncodeSink,
+    ) {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        {
+            let val = self.algorithm.to_i32();
+            if val != 0 {
+                ::buffa::types::put_int32_field(1u32, val, buf);
+            }
+        }
+        if !self.signing_input.is_empty() {
+            ::buffa::types::put_shared_bytes_field(2u32, &self.signing_input, buf);
+        }
+    }
+}
+/// Serializes this view as protobuf JSON.
+///
+/// Implicit-presence fields with default values are omitted, `required`
+/// fields are always emitted, explicit-presence (`optional`) fields are
+/// emitted only when set, bytes fields are base64-encoded, and enum
+/// values are their proto name strings.
+///
+/// This impl uses `serialize_map(None)` because the number of emitted
+/// fields depends on default-omission rules; serializers that require
+/// known map lengths (e.g. `bincode`) will return a runtime error.
+/// Use the owned message type for those formats.
+impl<'__a> ::serde::Serialize for JoseExternalSignaturePrepareResultView<'__a> {
+    fn serialize<__S: ::serde::Serializer>(
+        &self,
+        __s: __S,
+    ) -> ::core::result::Result<__S::Ok, __S::Error> {
+        use ::serde::ser::SerializeMap as _;
+        let mut __map = __s.serialize_map(::core::option::Option::None)?;
+        if !::buffa::json_helpers::skip_if::is_default_enum_value(&self.algorithm) {
+            __map.serialize_entry("algorithm", &self.algorithm)?;
+        }
+        if !::buffa::json_helpers::skip_if::is_empty_bytes(self.signing_input) {
+            __map
+                .serialize_entry(
+                    "signingInput",
+                    &::buffa::json_helpers::BytesPolicyJson::<
+                        crate::SecretBytes,
+                    >::new(self.signing_input),
+                )?;
+        }
+        __map.end()
+    }
+}
+impl<'a> ::buffa::MessageName for JoseExternalSignaturePrepareResultView<'a> {
+    const PACKAGE: &'static str = "reallyme.jose.v1";
+    const NAME: &'static str = "JoseExternalSignaturePrepareResult";
+    const FULL_NAME: &'static str = "reallyme.jose.v1.JoseExternalSignaturePrepareResult";
+    const TYPE_URL: &'static str = "type.googleapis.com/reallyme.jose.v1.JoseExternalSignaturePrepareResult";
+}
+::buffa::impl_default_view_instance!(JoseExternalSignaturePrepareResultView);
+::buffa::impl_view_reborrow!(JoseExternalSignaturePrepareResultView);
+::buffa::unsafe_impl_view_lifetime_parametric!(JoseExternalSignaturePrepareResultView);
+#[derive(Clone, Default)]
+pub struct JoseExternalSignaturePrepareResponseView<'a> {
+    pub outcome: ::core::option::Option<
+        super::super::__buffa::view::oneof::jose_external_signature_prepare_response::Outcome<
+            'a,
+        >,
+    >,
+    #[doc(hidden)]
+    pub __buffa_phantom: ::core::marker::PhantomData<&'a ()>,
+}
+impl<'a> ::core::fmt::Debug for JoseExternalSignaturePrepareResponseView<'a> {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+        f.debug_struct("JoseExternalSignaturePrepareResponseView")
+            .field("outcome", &::core::format_args!("[REDACTED]"))
+            .finish()
+    }
+}
+impl<'a> ::buffa::sensitive::Zeroize for JoseExternalSignaturePrepareResponseView<'a> {
+    fn zeroize(&mut self) {
+        fn __requires_view_wipe_owner<
+            T: ::buffa::sensitive::Zeroize + ::buffa::sensitive::ZeroizeOnDrop,
+        >() {}
+        __requires_view_wipe_owner::<
+            super::super::__buffa::view::JoseExternalSignaturePrepareResultView<'a>,
+        >();
+        __requires_view_wipe_owner::<super::super::__buffa::view::JoseErrorView<'a>>();
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.outcome);
+    }
+}
+impl<'a> ::buffa::sensitive::ZeroizeOnDrop
+for JoseExternalSignaturePrepareResponseView<'a> {}
+impl<'a> ::core::ops::Drop for JoseExternalSignaturePrepareResponseView<'a> {
+    fn drop(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
+    }
+}
+impl<'a> ::buffa::MessageView<'a> for JoseExternalSignaturePrepareResponseView<'a> {
+    type Owned = super::super::JoseExternalSignaturePrepareResponse;
+    fn decode_view(buf: &'a [u8]) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+        let __limit = ::core::cell::Cell::new(::buffa::DEFAULT_UNKNOWN_FIELD_LIMIT);
+        let __elem = ::core::cell::Cell::new(::buffa::DEFAULT_ELEMENT_MEMORY_LIMIT);
+        <Self as ::buffa::MessageView>::decode_view_ctx(
+            buf,
+            ::buffa::DecodeContext::new(::buffa::RECURSION_LIMIT, &__limit)
+                .with_element_memory(&__elem),
+        )
+    }
+    fn decode_view_with_ctx(
+        buf: &'a [u8],
+        ctx: ::buffa::DecodeContext<'_>,
+    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+        <Self as ::buffa::MessageView>::decode_view_ctx(buf, ctx)
+    }
+    #[inline]
+    fn merge_view_field(
+        &mut self,
+        tag: ::buffa::encoding::Tag,
+        cur: &'a [u8],
+        _before_tag: &'a [u8],
+        ctx: ::buffa::DecodeContext<'_>,
+    ) -> ::core::result::Result<&'a [u8], ::buffa::DecodeError> {
+        let _ = ctx;
+        #[allow(unused_variables)]
+        let view = self;
+        let mut cur = cur;
+        match tag.field_number() {
+            1u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                let __sub_ctx = ctx.descend()?;
+                let sub = ::buffa::types::borrow_bytes(&mut cur)?;
+                if let ::core::option::Option::Some(
+                    super::super::__buffa::view::oneof::jose_external_signature_prepare_response::Outcome::Result(
+                        ref mut existing,
+                    ),
+                ) = view.outcome
+                {
+                    ::buffa::MessageView::merge_into_view(
+                        &mut **existing,
+                        sub,
+                        __sub_ctx,
+                    )?;
+                } else {
+                    view.outcome = ::core::option::Option::Some(
+                        super::super::__buffa::view::oneof::jose_external_signature_prepare_response::Outcome::Result(
+                            ::buffa::alloc::boxed::Box::new(
+                                <super::super::__buffa::view::JoseExternalSignaturePrepareResultView as ::buffa::MessageView>::decode_view_ctx(
+                                    sub,
+                                    __sub_ctx,
+                                )?,
+                            ),
+                        ),
+                    );
+                }
+            }
+            2u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                let __sub_ctx = ctx.descend()?;
+                let sub = ::buffa::types::borrow_bytes(&mut cur)?;
+                if let ::core::option::Option::Some(
+                    super::super::__buffa::view::oneof::jose_external_signature_prepare_response::Outcome::Error(
+                        ref mut existing,
+                    ),
+                ) = view.outcome
+                {
+                    ::buffa::MessageView::merge_into_view(
+                        &mut **existing,
+                        sub,
+                        __sub_ctx,
+                    )?;
+                } else {
+                    view.outcome = ::core::option::Option::Some(
+                        super::super::__buffa::view::oneof::jose_external_signature_prepare_response::Outcome::Error(
+                            ::buffa::alloc::boxed::Box::new(
+                                <super::super::__buffa::view::JoseErrorView as ::buffa::MessageView>::decode_view_ctx(
+                                    sub,
+                                    __sub_ctx,
+                                )?,
+                            ),
+                        ),
+                    );
+                }
+            }
+            _ => {
+                ::buffa::encoding::skip_unknown_field(tag, &mut cur, ctx)?;
+            }
+        }
+        ::core::result::Result::Ok(cur)
+    }
+    fn to_owned_message(
+        &self,
+    ) -> ::core::result::Result<
+        super::super::JoseExternalSignaturePrepareResponse,
+        ::buffa::DecodeError,
+    > {
+        self.to_owned_from_source(None)
+    }
+    #[allow(
+        clippy::useless_conversion,
+        clippy::needless_update,
+        clippy::field_reassign_with_default
+    )]
+    fn to_owned_from_source(
+        &self,
+        __buffa_src: ::core::option::Option<&::buffa::bytes::Bytes>,
+    ) -> ::core::result::Result<
+        super::super::JoseExternalSignaturePrepareResponse,
+        ::buffa::DecodeError,
+    > {
+        #[allow(unused_imports)]
+        use ::buffa::alloc::string::ToString as _;
+        let _ = __buffa_src;
+        let mut __owned = <super::super::JoseExternalSignaturePrepareResponse as ::core::default::Default>::default();
+        __owned.outcome = match self.outcome.as_ref() {
+            ::core::option::Option::Some(v) => {
+                ::core::option::Option::Some(
+                    match v {
+                        super::super::__buffa::view::oneof::jose_external_signature_prepare_response::Outcome::Result(
+                            v,
+                        ) => {
+                            super::super::__buffa::oneof::jose_external_signature_prepare_response::Outcome::Result(
+                                ::buffa::alloc::boxed::Box::new(
+                                    v.to_owned_from_source(__buffa_src)?,
+                                ),
+                            )
+                        }
+                        super::super::__buffa::view::oneof::jose_external_signature_prepare_response::Outcome::Error(
+                            v,
+                        ) => {
+                            super::super::__buffa::oneof::jose_external_signature_prepare_response::Outcome::Error(
+                                ::buffa::alloc::boxed::Box::new(
+                                    v.to_owned_from_source(__buffa_src)?,
+                                ),
+                            )
+                        }
+                    },
+                )
+            }
+            ::core::option::Option::None => ::core::option::Option::None,
+        };
+        ::core::result::Result::Ok(__owned)
+    }
+}
+impl<'a> ::buffa::ViewEncode<'a> for JoseExternalSignaturePrepareResponseView<'a> {
+    #[allow(clippy::needless_borrow, clippy::let_and_return)]
+    fn compute_size(&self, __cache: &mut ::buffa::SizeCache) -> u32 {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        let mut size = 0u64;
+        if let ::core::option::Option::Some(ref v) = self.outcome {
+            match v {
+                super::super::__buffa::view::oneof::jose_external_signature_prepare_response::Outcome::Result(
+                    x,
+                ) => {
+                    let __slot = __cache.reserve();
+                    let inner = x.compute_size(__cache);
+                    __cache.set(__slot, inner);
+                    size
+                        += 1u64 + ::buffa::encoding::varint_len(inner as u64) as u64
+                            + inner as u64;
+                }
+                super::super::__buffa::view::oneof::jose_external_signature_prepare_response::Outcome::Error(
+                    x,
+                ) => {
+                    let __slot = __cache.reserve();
+                    let inner = x.compute_size(__cache);
+                    __cache.set(__slot, inner);
+                    size
+                        += 1u64 + ::buffa::encoding::varint_len(inner as u64) as u64
+                            + inner as u64;
+                }
+            }
+        }
+        ::buffa::saturate_size(size)
+    }
+    #[allow(clippy::needless_borrow)]
+    fn write_to(
+        &self,
+        __cache: &mut ::buffa::SizeCache,
+        buf: &mut impl ::buffa::EncodeSink,
+    ) {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        if let ::core::option::Option::Some(ref v) = self.outcome {
+            match v {
+                super::super::__buffa::view::oneof::jose_external_signature_prepare_response::Outcome::Result(
+                    x,
+                ) => {
+                    ::buffa::types::put_len_delimited_header(
+                        1u32,
+                        u64::from(__cache.consume_next()),
+                        buf,
+                    );
+                    x.write_to(__cache, buf);
+                }
+                super::super::__buffa::view::oneof::jose_external_signature_prepare_response::Outcome::Error(
+                    x,
+                ) => {
+                    ::buffa::types::put_len_delimited_header(
+                        2u32,
+                        u64::from(__cache.consume_next()),
+                        buf,
+                    );
+                    x.write_to(__cache, buf);
+                }
+            }
+        }
+    }
+}
+/// Serializes this view as protobuf JSON.
+///
+/// Implicit-presence fields with default values are omitted, `required`
+/// fields are always emitted, explicit-presence (`optional`) fields are
+/// emitted only when set, bytes fields are base64-encoded, and enum
+/// values are their proto name strings.
+///
+/// This impl uses `serialize_map(None)` because the number of emitted
+/// fields depends on default-omission rules; serializers that require
+/// known map lengths (e.g. `bincode`) will return a runtime error.
+/// Use the owned message type for those formats.
+impl<'__a> ::serde::Serialize for JoseExternalSignaturePrepareResponseView<'__a> {
+    fn serialize<__S: ::serde::Serializer>(
+        &self,
+        __s: __S,
+    ) -> ::core::result::Result<__S::Ok, __S::Error> {
+        use ::serde::ser::SerializeMap as _;
+        let mut __map = __s.serialize_map(::core::option::Option::None)?;
+        if let ::core::option::Option::Some(ref __ov) = self.outcome {
+            match __ov {
+                super::super::__buffa::view::oneof::jose_external_signature_prepare_response::Outcome::Result(
+                    v,
+                ) => {
+                    __map.serialize_entry("result", v)?;
+                }
+                super::super::__buffa::view::oneof::jose_external_signature_prepare_response::Outcome::Error(
+                    v,
+                ) => {
+                    __map.serialize_entry("error", v)?;
+                }
+            }
+        }
+        __map.end()
+    }
+}
+impl<'a> ::buffa::MessageName for JoseExternalSignaturePrepareResponseView<'a> {
+    const PACKAGE: &'static str = "reallyme.jose.v1";
+    const NAME: &'static str = "JoseExternalSignaturePrepareResponse";
+    const FULL_NAME: &'static str = "reallyme.jose.v1.JoseExternalSignaturePrepareResponse";
+    const TYPE_URL: &'static str = "type.googleapis.com/reallyme.jose.v1.JoseExternalSignaturePrepareResponse";
+}
+::buffa::impl_default_view_instance!(JoseExternalSignaturePrepareResponseView);
+::buffa::impl_view_reborrow!(JoseExternalSignaturePrepareResponseView);
+::buffa::unsafe_impl_view_lifetime_parametric!(JoseExternalSignaturePrepareResponseView);
+/// Revalidates the original input, reconstructs its signing bytes and verifies
+/// the returned signature against public_key before assembling a compact token.
+/// No caller-supplied preparation result is trusted. Native ECDSA signers may
+/// return canonical DER for ES256; fixed-width r||s is accepted for ES256 and
+/// ES256K, and EdDSA requires its fixed-width RFC 8032 signature.
+#[derive(Clone, Default)]
+pub struct JoseExternalSignatureCompleteRequestView<'a> {
+    /// Field 1: `input`
+    pub input: ::buffa::MessageFieldView<
+        super::super::__buffa::view::JoseExternalSignatureInputView<'a>,
+    >,
+    /// SENSITIVE: signature returned by the bound provider.
+    ///
+    /// Field 2: `signature`
+    pub signature: &'a [u8],
+    /// Field 3: `encoding`
+    pub encoding: ::buffa::EnumValue<super::super::JoseSignatureEncoding>,
+}
+impl<'a> ::core::fmt::Debug for JoseExternalSignatureCompleteRequestView<'a> {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+        f.debug_struct("JoseExternalSignatureCompleteRequestView")
+            .field("input", &::core::format_args!("[REDACTED]"))
+            .field("signature", &::core::format_args!("[REDACTED]"))
+            .field("encoding", &::core::format_args!("[REDACTED]"))
+            .finish()
+    }
+}
+impl<'a> ::buffa::sensitive::Zeroize for JoseExternalSignatureCompleteRequestView<'a> {
+    fn zeroize(&mut self) {
+        fn __requires_view_wipe_owner<
+            T: ::buffa::sensitive::Zeroize + ::buffa::sensitive::ZeroizeOnDrop,
+        >() {}
+        __requires_view_wipe_owner::<
+            super::super::__buffa::view::JoseExternalSignatureInputView<'a>,
+        >();
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.input);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.encoding);
+    }
+}
+impl<'a> ::buffa::sensitive::ZeroizeOnDrop
+for JoseExternalSignatureCompleteRequestView<'a> {}
+impl<'a> ::core::ops::Drop for JoseExternalSignatureCompleteRequestView<'a> {
+    fn drop(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
+    }
+}
+impl<'a> ::buffa::MessageView<'a> for JoseExternalSignatureCompleteRequestView<'a> {
+    type Owned = super::super::JoseExternalSignatureCompleteRequest;
+    fn decode_view(buf: &'a [u8]) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+        let __limit = ::core::cell::Cell::new(::buffa::DEFAULT_UNKNOWN_FIELD_LIMIT);
+        let __elem = ::core::cell::Cell::new(::buffa::DEFAULT_ELEMENT_MEMORY_LIMIT);
+        <Self as ::buffa::MessageView>::decode_view_ctx(
+            buf,
+            ::buffa::DecodeContext::new(::buffa::RECURSION_LIMIT, &__limit)
+                .with_element_memory(&__elem),
+        )
+    }
+    fn decode_view_with_ctx(
+        buf: &'a [u8],
+        ctx: ::buffa::DecodeContext<'_>,
+    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+        <Self as ::buffa::MessageView>::decode_view_ctx(buf, ctx)
+    }
+    #[inline]
+    fn merge_view_field(
+        &mut self,
+        tag: ::buffa::encoding::Tag,
+        cur: &'a [u8],
+        _before_tag: &'a [u8],
+        ctx: ::buffa::DecodeContext<'_>,
+    ) -> ::core::result::Result<&'a [u8], ::buffa::DecodeError> {
+        let _ = ctx;
+        #[allow(unused_variables)]
+        let view = self;
+        let mut cur = cur;
+        match tag.field_number() {
+            1u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                let __sub_ctx = ctx.descend()?;
+                let sub = ::buffa::types::borrow_bytes(&mut cur)?;
+                match view.input.as_mut() {
+                    ::core::option::Option::Some(existing) => {
+                        ::buffa::MessageView::merge_into_view(existing, sub, __sub_ctx)?
+                    }
+                    None => {
+                        view.input = ::buffa::MessageFieldView::set(
+                            <super::super::__buffa::view::JoseExternalSignatureInputView as ::buffa::MessageView>::decode_view_ctx(
+                                sub,
+                                __sub_ctx,
+                            )?,
+                        );
+                    }
+                }
+            }
+            2u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                view.signature = ::buffa::types::borrow_bytes(&mut cur)?;
+            }
+            3u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                view.encoding = ::buffa::EnumValue::from(
+                    ::buffa::types::decode_int32(&mut cur)?,
+                );
+            }
+            _ => {
+                ::buffa::encoding::skip_unknown_field(tag, &mut cur, ctx)?;
+            }
+        }
+        ::core::result::Result::Ok(cur)
+    }
+    fn to_owned_message(
+        &self,
+    ) -> ::core::result::Result<
+        super::super::JoseExternalSignatureCompleteRequest,
+        ::buffa::DecodeError,
+    > {
+        self.to_owned_from_source(None)
+    }
+    #[allow(
+        clippy::useless_conversion,
+        clippy::needless_update,
+        clippy::field_reassign_with_default
+    )]
+    fn to_owned_from_source(
+        &self,
+        __buffa_src: ::core::option::Option<&::buffa::bytes::Bytes>,
+    ) -> ::core::result::Result<
+        super::super::JoseExternalSignatureCompleteRequest,
+        ::buffa::DecodeError,
+    > {
+        #[allow(unused_imports)]
+        use ::buffa::alloc::string::ToString as _;
+        let _ = __buffa_src;
+        let mut __owned = <super::super::JoseExternalSignatureCompleteRequest as ::core::default::Default>::default();
+        __owned.input = match self.input.as_option() {
+            Some(v) => {
+                ::buffa::MessageField::<
+                    super::super::JoseExternalSignatureInput,
+                    ::buffa::Inline<super::super::JoseExternalSignatureInput>,
+                >::some(v.to_owned_from_source(__buffa_src)?)
+            }
+            None => ::buffa::MessageField::none(),
+        };
+        __owned.signature = ::core::convert::Into::into((self.signature).to_vec());
+        __owned.encoding = self.encoding;
+        ::core::result::Result::Ok(__owned)
+    }
+}
+impl<'a> ::buffa::ViewEncode<'a> for JoseExternalSignatureCompleteRequestView<'a> {
+    #[allow(clippy::needless_borrow, clippy::let_and_return)]
+    fn compute_size(&self, __cache: &mut ::buffa::SizeCache) -> u32 {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        let mut size = 0u64;
+        if let ::core::option::Option::Some(__v) = self.input.as_option() {
+            let __slot = __cache.reserve();
+            let inner_size = __v.compute_size(__cache);
+            __cache.set(__slot, inner_size);
+            size
+                += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
+                    + inner_size as u64;
+        }
+        if !self.signature.is_empty() {
+            size += 1u64 + ::buffa::types::bytes_encoded_len(&self.signature) as u64;
+        }
+        {
+            let val = self.encoding.to_i32();
+            if val != 0 {
+                size += 1u64 + ::buffa::types::int32_encoded_len(val) as u64;
+            }
+        }
+        ::buffa::saturate_size(size)
+    }
+    #[allow(clippy::needless_borrow)]
+    fn write_to(
+        &self,
+        __cache: &mut ::buffa::SizeCache,
+        buf: &mut impl ::buffa::EncodeSink,
+    ) {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        if let ::core::option::Option::Some(__v) = self.input.as_option() {
+            ::buffa::types::put_len_delimited_header(
+                1u32,
+                u64::from(__cache.consume_next()),
+                buf,
+            );
+            __v.write_to(__cache, buf);
+        }
+        if !self.signature.is_empty() {
+            ::buffa::types::put_shared_bytes_field(2u32, &self.signature, buf);
+        }
+        {
+            let val = self.encoding.to_i32();
+            if val != 0 {
+                ::buffa::types::put_int32_field(3u32, val, buf);
+            }
+        }
+    }
+}
+/// Serializes this view as protobuf JSON.
+///
+/// Implicit-presence fields with default values are omitted, `required`
+/// fields are always emitted, explicit-presence (`optional`) fields are
+/// emitted only when set, bytes fields are base64-encoded, and enum
+/// values are their proto name strings.
+///
+/// This impl uses `serialize_map(None)` because the number of emitted
+/// fields depends on default-omission rules; serializers that require
+/// known map lengths (e.g. `bincode`) will return a runtime error.
+/// Use the owned message type for those formats.
+impl<'__a> ::serde::Serialize for JoseExternalSignatureCompleteRequestView<'__a> {
+    fn serialize<__S: ::serde::Serializer>(
+        &self,
+        __s: __S,
+    ) -> ::core::result::Result<__S::Ok, __S::Error> {
+        use ::serde::ser::SerializeMap as _;
+        let mut __map = __s.serialize_map(::core::option::Option::None)?;
+        {
+            if let ::core::option::Option::Some(__v) = self.input.as_option() {
+                __map.serialize_entry("input", __v)?;
+            }
+        }
+        if !::buffa::json_helpers::skip_if::is_empty_bytes(self.signature) {
+            __map
+                .serialize_entry(
+                    "signature",
+                    &::buffa::json_helpers::BytesPolicyJson::<
+                        crate::SecretBytes,
+                    >::new(self.signature),
+                )?;
+        }
+        if !::buffa::json_helpers::skip_if::is_default_enum_value(&self.encoding) {
+            __map.serialize_entry("encoding", &self.encoding)?;
+        }
+        __map.end()
+    }
+}
+impl<'a> ::buffa::MessageName for JoseExternalSignatureCompleteRequestView<'a> {
+    const PACKAGE: &'static str = "reallyme.jose.v1";
+    const NAME: &'static str = "JoseExternalSignatureCompleteRequest";
+    const FULL_NAME: &'static str = "reallyme.jose.v1.JoseExternalSignatureCompleteRequest";
+    const TYPE_URL: &'static str = "type.googleapis.com/reallyme.jose.v1.JoseExternalSignatureCompleteRequest";
+}
+::buffa::impl_default_view_instance!(JoseExternalSignatureCompleteRequestView);
+::buffa::impl_view_reborrow!(JoseExternalSignatureCompleteRequestView);
+::buffa::unsafe_impl_view_lifetime_parametric!(JoseExternalSignatureCompleteRequestView);
 /// Native CompactJweProtectedHeader is a borrowed/owned view of these fields.
 /// Party information is decoded bytes here and Base64URL in JOSE JSON.
 /// Rust view: jwe/validate_header.rs#CompactJweProtectedHeader

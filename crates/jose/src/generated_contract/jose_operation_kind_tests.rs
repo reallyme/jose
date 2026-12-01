@@ -102,6 +102,14 @@ fn schema_parity_and_invalid_values() {
             Contract::JOSE_OPERATION_KIND_JWS_COMPOSE_UNAUTHENTICATED,
             JoseOperationKind::JwsComposeUnauthenticated,
         ),
+        (
+            Contract::JOSE_OPERATION_KIND_EXTERNAL_SIGNATURE_PREPARE,
+            JoseOperationKind::ExternalSignaturePrepare,
+        ),
+        (
+            Contract::JOSE_OPERATION_KIND_EXTERNAL_SIGNATURE_COMPLETE,
+            JoseOperationKind::ExternalSignatureComplete,
+        ),
     ];
     for (contract, native) in cases {
         assert_eq!(

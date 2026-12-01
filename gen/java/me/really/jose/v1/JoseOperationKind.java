@@ -205,6 +205,22 @@ public enum JoseOperationKind
    * <code>JOSE_OPERATION_KIND_JWS_COMPOSE_UNAUTHENTICATED = 1017;</code>
    */
   JOSE_OPERATION_KIND_JWS_COMPOSE_UNAUTHENTICATED(1017),
+  /**
+   * <pre>
+   * Rust variant: JoseOperationKind.ExternalSignaturePrepare
+   * </pre>
+   *
+   * <code>JOSE_OPERATION_KIND_EXTERNAL_SIGNATURE_PREPARE = 5000;</code>
+   */
+  JOSE_OPERATION_KIND_EXTERNAL_SIGNATURE_PREPARE(5000),
+  /**
+   * <pre>
+   * Rust variant: JoseOperationKind.ExternalSignatureComplete
+   * </pre>
+   *
+   * <code>JOSE_OPERATION_KIND_EXTERNAL_SIGNATURE_COMPLETE = 5001;</code>
+   */
+  JOSE_OPERATION_KIND_EXTERNAL_SIGNATURE_COMPLETE(5001),
   UNRECOGNIZED(-1),
   ;
 
@@ -397,6 +413,22 @@ public enum JoseOperationKind
    * <code>JOSE_OPERATION_KIND_JWS_COMPOSE_UNAUTHENTICATED = 1017;</code>
    */
   public static final int JOSE_OPERATION_KIND_JWS_COMPOSE_UNAUTHENTICATED_VALUE = 1017;
+  /**
+   * <pre>
+   * Rust variant: JoseOperationKind.ExternalSignaturePrepare
+   * </pre>
+   *
+   * <code>JOSE_OPERATION_KIND_EXTERNAL_SIGNATURE_PREPARE = 5000;</code>
+   */
+  public static final int JOSE_OPERATION_KIND_EXTERNAL_SIGNATURE_PREPARE_VALUE = 5000;
+  /**
+   * <pre>
+   * Rust variant: JoseOperationKind.ExternalSignatureComplete
+   * </pre>
+   *
+   * <code>JOSE_OPERATION_KIND_EXTERNAL_SIGNATURE_COMPLETE = 5001;</code>
+   */
+  public static final int JOSE_OPERATION_KIND_EXTERNAL_SIGNATURE_COMPLETE_VALUE = 5001;
 
 
   @java.lang.Override
@@ -443,6 +475,8 @@ public enum JoseOperationKind
       case 4000: return JOSE_OPERATION_KIND_JWK_THUMBPRINT_SHA256;
       case 1016: return JOSE_OPERATION_KIND_JWS_FRAME_UNAUTHENTICATED;
       case 1017: return JOSE_OPERATION_KIND_JWS_COMPOSE_UNAUTHENTICATED;
+      case 5000: return JOSE_OPERATION_KIND_EXTERNAL_SIGNATURE_PREPARE;
+      case 5001: return JOSE_OPERATION_KIND_EXTERNAL_SIGNATURE_COMPLETE;
       default: return null;
     }
   }

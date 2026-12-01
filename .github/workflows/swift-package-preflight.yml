@@ -16,7 +16,7 @@ on:
         description: Release version without leading v
         required: true
         type: string
-        default: '0.7.1'
+        default: '0.8.0'
 
 permissions:
   contents: read
@@ -46,7 +46,7 @@ jobs:
       - name: Install release Rust toolchain
         uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master
         with:
-          toolchain: 1.100.0
+          toolchain: 1.100.1
 
       - name: Install dependency maintenance tools
         uses: taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83 # v2.90.11
@@ -56,7 +56,7 @@ jobs:
 
       - name: Install pinned dependency update checker
         # The current installer catalog does not yet include this release.
-        run: cargo +1.100.0 install cargo-outdated --version '=0.20.0' --locked
+        run: cargo +1.100.1 install cargo-outdated --version '=0.20.0' --locked
 
       - name: Install Node
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -68,7 +68,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: reallyme/release-readiness
-          ref: f1bfe27f6a732adb9e8dc65252dd4070f34470da
+          ref: 6846528ed9ada3f1d2a0d34004b01e9a8dcf053d
           path: .release-readiness
           persist-credentials: false
 
@@ -120,7 +120,7 @@ jobs:
           persist-credentials: false
       - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master
         with:
-          toolchain: 1.100.0
+          toolchain: 1.100.1
           components: llvm-tools-preview
           targets: aarch64-apple-darwin,x86_64-apple-darwin,aarch64-apple-ios,aarch64-apple-ios-sim,x86_64-apple-ios
       - name: Install Node
@@ -133,7 +133,7 @@ jobs:
           sudo xcode-select -s /Applications/Xcode_26.6.app
           swift --version
       - name: Build JOSE FFI dylib
-        run: cargo +1.100.0 build --locked -p reallyme-jose-ffi
+        run: cargo +1.100.1 build --locked -p reallyme-jose-ffi
       - name: Enable source-tree Swift runtime FFI
         run: touch .reallyme-jose-runtime-ffi
       - name: Test Swift package through runtime FFI
@@ -152,7 +152,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: reallyme/release-readiness
-          ref: f1bfe27f6a732adb9e8dc65252dd4070f34470da
+          ref: 6846528ed9ada3f1d2a0d34004b01e9a8dcf053d
           path: .release-readiness
           persist-credentials: false
       - name: Bind manifest to Swift release candidate

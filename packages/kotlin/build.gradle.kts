@@ -34,7 +34,7 @@ plugins {
 }
 
 group = "me.really"
-version = "0.7.1"
+version = "0.8.0"
 
 dependencyLocking {
     lockAllConfigurations()
@@ -317,6 +317,7 @@ val writeHostNativeDigest = tasks.register("writeHostNativeDigest") {
 }
 
 dependencies {
+    implementation("me.really:crypto:0.5.0")
     api("com.google.protobuf:protobuf-javalite:4.36.2")
     api("com.google.protobuf:protobuf-kotlin-lite:4.36.2")
     testImplementation("com.google.code.gson:gson:2.15.0")

@@ -46,6 +46,54 @@ pub fn sign_compact_jws_with_provider<E: From<JoseWireError>>(
     request: &JoseJwsSignWithProviderRequest,
     signer: impl FnOnce(JoseExternalJwsAlgorithm, &[u8]) -> Result<Zeroizing<Vec<u8>>, E>,
 ) -> Result<JoseCompactResult, E> {
+    let prepared = prepare_compact_jws(request)?;
+    let signature = signer(prepared.algorithm(), prepared.signing_input())?;
+    prepared.complete(&signature).map_err(E::from)
+}
+
+/// Owns exact encoded members while a caller-owned signing capability runs.
+pub(crate) struct PreparedCompactJws {
+    algorithm: ExternalJwsAlgorithm,
+    protected: Zeroizing<String>,
+    attached: Zeroizing<String>,
+    signing_input: Zeroizing<Vec<u8>>,
+    limit: usize,
+}
+
+impl PreparedCompactJws {
+    pub(crate) fn algorithm(&self) -> JoseExternalJwsAlgorithm {
+        self.algorithm.into()
+    }
+
+    pub(crate) fn signing_input(&self) -> &[u8] {
+        &self.signing_input
+    }
+
+    pub(crate) fn validate_signature_length(&self, length: usize) -> JoseWireResult<()> {
+        check_signed_length(self.signing_input.len(), length, self.limit).map(|_| ())
+    }
+
+    pub(crate) fn complete(self, signature: &[u8]) -> JoseWireResult<JoseCompactResult> {
+        if signature.is_empty()
+            || (self.algorithm == ExternalJwsAlgorithm::Hs256 && signature.len() != HS256_TAG_BYTES)
+        {
+            return Err(primitive(Reason::JwsBadRawSignature));
+        }
+        let len = check_signed_length(self.signing_input.len(), signature.len(), self.limit)?;
+        let signature = Zeroizing::new(bytes_to_base64url(signature));
+        let mut compact = Zeroizing::new(String::with_capacity(len));
+        compact.push_str(&self.protected);
+        compact.push('.');
+        compact.push_str(&self.attached);
+        compact.push('.');
+        compact.push_str(&signature);
+        Ok(JoseCompactResult::default().with_compact(core::mem::take(&mut *compact)))
+    }
+}
+
+pub(crate) fn prepare_compact_jws(
+    request: &JoseJwsSignWithProviderRequest,
+) -> JoseWireResult<PreparedCompactJws> {
     let limit = compact_limit(request.max_compact_bytes)?;
     let header = request.protected_header_json.as_slice();
     let payload = request.payload.as_slice();
@@ -55,31 +103,23 @@ pub fn sign_compact_jws_with_provider<E: From<JoseWireError>>(
         .ok_or_else(length_overflow)?;
     check_signed_length(encoded_prefix, 1, limit)?;
     if payload.is_empty() {
-        return Err(invalid_compact().into());
+        return Err(invalid_compact());
     }
     let expected = ExternalJwsAlgorithm::try_from(request.algorithm)?;
     if validate_header(header, request.allow_embedded_jwk)? != expected {
-        return Err(primitive(Reason::JwsHeaderMismatch).into());
+        return Err(primitive(Reason::JwsHeaderMismatch));
     }
 
     let protected = Zeroizing::new(bytes_to_base64url(header));
     let attached = Zeroizing::new(bytes_to_base64url(payload));
     let signing_input = build_sig_structure(&protected, &attached, length_overflow())?;
-    let signature = signer(expected.into(), &signing_input)?;
-    if signature.is_empty()
-        || (expected == ExternalJwsAlgorithm::Hs256 && signature.len() != HS256_TAG_BYTES)
-    {
-        return Err(primitive(Reason::JwsBadRawSignature).into());
-    }
-    let len = check_signed_length(signing_input.len(), signature.len(), limit)?;
-    let signature = Zeroizing::new(bytes_to_base64url(&signature));
-    let mut compact = Zeroizing::new(String::with_capacity(len));
-    compact.push_str(&protected);
-    compact.push('.');
-    compact.push_str(&attached);
-    compact.push('.');
-    compact.push_str(&signature);
-    Ok(JoseCompactResult::default().with_compact(core::mem::take(&mut *compact)))
+    Ok(PreparedCompactJws {
+        algorithm: expected,
+        protected,
+        attached,
+        signing_input,
+        limit,
+    })
 }
 
 /// Borrows the exact JWS signing input and encoded signature from compact framing.

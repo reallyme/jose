@@ -18,19 +18,19 @@ use crate::{
 
 use super::strict_json::{parse_sensitive_json, reject_duplicate_object_members};
 use super::{
-    algorithm_from_jwt_alg,
     parse_compact::MAX_COMPACT_JWT_BYTES,
     validate_header::{select_jwk_algorithm, select_jwk_key_id, JwtHeader, JwtHeaderEncodeOptions},
     validate_registered_claims::validate_claims_for_encoding,
     JwtError,
 };
+use crate::resolve_algorithm::JwtAlgorithm;
 
 const ECDSA_JOSE_SIGNATURE_LEN: usize = 64;
 const ED25519_SIGNATURE_LEN: usize = 64;
 
 #[derive(Zeroize, ZeroizeOnDrop)]
-struct EncodedJwtSigningInput {
-    signing_input: Zeroizing<Vec<u8>>,
+pub(crate) struct EncodedJwtSigningInput {
+    pub(crate) signing_input: Zeroizing<Vec<u8>>,
     protected_header: String,
     payload: String,
 }
@@ -118,17 +118,8 @@ pub(crate) fn encode_signed_jwt_claims_json_core(
     private_key: &[u8],
     header_options: &JwtHeaderEncodeOptions,
 ) -> Result<String, JwtError> {
-    if claims_json.len() > MAX_COMPACT_JWT_BYTES {
-        return Err(JwtError::InputTooLarge);
-    }
-    reject_duplicate_object_members(claims_json)?;
-    let claims = parse_sensitive_json(claims_json).map_err(|_| JwtError::InvalidClaims)?;
-    validate_claims_for_encoding(&claims)?;
-
-    let alg = select_jwk_algorithm(jwk)?;
-    let signing_input =
-        encode_signing_input(claims_json, &alg, select_jwk_key_id(jwk), header_options)?;
-    let crypto_alg = algorithm_from_jwt_alg(&alg)?;
+    let (algorithm, signing_input) = prepare_external_jwt(claims_json, jwk, header_options)?;
+    let crypto_alg = algorithm.backend();
     let signature = sign_jwt_signature(crypto_alg, private_key, &signing_input.signing_input)?;
     validate_signature_key_binding(crypto_alg, jwk, &signing_input.signing_input, &signature)?;
     encode_signed_compact_jwt(signing_input, &signature)
@@ -140,6 +131,27 @@ pub(crate) fn encode_signed_jwt_claims_json_with_signer_core(
     signer: &dyn Signer,
     header_options: &JwtHeaderEncodeOptions,
 ) -> Result<String, JwtError> {
+    let (algorithm, signing_input) = prepare_external_jwt(claims_json, jwk, header_options)?;
+    let crypto_alg = algorithm.backend();
+    if signer.alg() != crypto_alg {
+        return Err(JwtError::AlgorithmMismatch);
+    }
+
+    let backend_signature = Zeroizing::new(
+        signer
+            .sign(&signing_input.signing_input)
+            .map_err(|_| JwtError::Crypto)?,
+    );
+    let signature = encode_signature_for_jwt(crypto_alg, &backend_signature)?;
+    validate_signature_key_binding(crypto_alg, jwk, &signing_input.signing_input, &signature)?;
+    encode_signed_compact_jwt(signing_input, &signature)
+}
+
+pub(crate) fn prepare_external_jwt(
+    claims_json: &[u8],
+    jwk: &Jwk,
+    header_options: &JwtHeaderEncodeOptions,
+) -> Result<(JwtAlgorithm, EncodedJwtSigningInput), JwtError> {
     if claims_json.len() > MAX_COMPACT_JWT_BYTES {
         return Err(JwtError::InputTooLarge);
     }
@@ -150,17 +162,18 @@ pub(crate) fn encode_signed_jwt_claims_json_with_signer_core(
     let alg = select_jwk_algorithm(jwk)?;
     let signing_input =
         encode_signing_input(claims_json, &alg, select_jwk_key_id(jwk), header_options)?;
-    let crypto_alg = algorithm_from_jwt_alg(&alg)?;
-    if signer.alg() != crypto_alg {
-        return Err(JwtError::AlgorithmMismatch);
-    }
+    let algorithm = JwtAlgorithm::from_jose_name(&alg).ok_or(JwtError::UnsupportedAlgorithm)?;
+    Ok((algorithm, signing_input))
+}
 
-    let backend_signature = signer
-        .sign(&signing_input.signing_input)
-        .map_err(|_| JwtError::Crypto)?;
-    let signature = encode_signature_for_jwt(crypto_alg, backend_signature)?;
-    validate_signature_key_binding(crypto_alg, jwk, &signing_input.signing_input, &signature)?;
-    encode_signed_compact_jwt(signing_input, &signature)
+pub(crate) fn complete_external_jwt(
+    signing_input: EncodedJwtSigningInput,
+    algorithm: Algorithm,
+    jwk: &Jwk,
+    signature: &[u8],
+) -> Result<String, JwtError> {
+    validate_signature_key_binding(algorithm, jwk, &signing_input.signing_input, signature)?;
+    encode_signed_compact_jwt(signing_input, signature)
 }
 
 fn encode_signing_input(
@@ -254,13 +267,16 @@ fn validate_signature_key_binding(
     }
 }
 
-fn encode_signature_for_jwt(alg: Algorithm, backend_sig: Vec<u8>) -> Result<Vec<u8>, JwtError> {
+fn encode_signature_for_jwt(
+    alg: Algorithm,
+    backend_sig: &[u8],
+) -> Result<Zeroizing<Vec<u8>>, JwtError> {
     match alg {
         // ES256: crypto dispatch gives DER, JWT needs raw fixed-width r||s.
         Algorithm::P256 => {
-            let sig = reallyme_crypto::p256::p256_ecdsa_der_to_jose_signature(&backend_sig)
+            let sig = reallyme_crypto::p256::p256_ecdsa_der_to_jose_signature(backend_sig)
                 .map_err(|_| JwtError::InvalidSignature)?;
-            Ok(sig.to_vec())
+            Ok(Zeroizing::new(sig.to_vec()))
         }
 
         // ES256K: crypto dispatch already gives raw fixed-width r||s.
@@ -268,7 +284,7 @@ fn encode_signature_for_jwt(alg: Algorithm, backend_sig: Vec<u8>) -> Result<Vec<
             if backend_sig.len() != ECDSA_JOSE_SIGNATURE_LEN {
                 return Err(JwtError::InvalidSignature);
             }
-            Ok(backend_sig)
+            Ok(Zeroizing::new(backend_sig.to_vec()))
         }
 
         // EdDSA: already raw, but still require RFC 8032's fixed width before
@@ -278,7 +294,7 @@ fn encode_signature_for_jwt(alg: Algorithm, backend_sig: Vec<u8>) -> Result<Vec<
             if backend_sig.len() != ED25519_SIGNATURE_LEN {
                 return Err(JwtError::InvalidSignature);
             }
-            Ok(backend_sig)
+            Ok(Zeroizing::new(backend_sig.to_vec()))
         }
 
         _ => Err(JwtError::UnsupportedAlgorithm),
@@ -289,14 +305,16 @@ fn sign_jwt_signature(
     alg: Algorithm,
     private_key: &[u8],
     signing_input: &[u8],
-) -> Result<Vec<u8>, JwtError> {
+) -> Result<Zeroizing<Vec<u8>>, JwtError> {
     match alg {
         Algorithm::P256 => sign_p256_jose_prehash(private_key, signing_input)
-            .map(|signature| signature.to_vec())
+            .map(|signature| Zeroizing::new(signature.to_vec()))
             .map_err(|_| JwtError::Crypto),
         Algorithm::Secp256k1 | Algorithm::Ed25519 => {
-            let signature = sign(alg, private_key, signing_input).map_err(|_| JwtError::Crypto)?;
-            encode_signature_for_jwt(alg, signature)
+            let signature = Zeroizing::new(
+                sign(alg, private_key, signing_input).map_err(|_| JwtError::Crypto)?,
+            );
+            encode_signature_for_jwt(alg, &signature)
         }
         _ => Err(JwtError::UnsupportedAlgorithm),
     }

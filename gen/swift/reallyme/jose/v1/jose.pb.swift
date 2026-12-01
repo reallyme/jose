@@ -1650,6 +1650,12 @@ public nonisolated enum ReallyMeProtoJoseOperationKind: SwiftProtobuf.Enum, Swif
 
   /// Rust variant: JoseOperationKind.JwsComposeUnauthenticated
   case jwsComposeUnauthenticated // = 1017
+
+  /// Rust variant: JoseOperationKind.ExternalSignaturePrepare
+  case externalSignaturePrepare // = 5000
+
+  /// Rust variant: JoseOperationKind.ExternalSignatureComplete
+  case externalSignatureComplete // = 5001
   case UNRECOGNIZED(Int)
 
   public init() {
@@ -1681,6 +1687,8 @@ public nonisolated enum ReallyMeProtoJoseOperationKind: SwiftProtobuf.Enum, Swif
     case 3011: self = .jweEncryptWithProvider
     case 3012: self = .jweDecryptWithProvider
     case 4000: self = .jwkThumbprintSha256
+    case 5000: self = .externalSignaturePrepare
+    case 5001: self = .externalSignatureComplete
     case 7000: self = .contractInfo
     default: self = .UNRECOGNIZED(rawValue)
     }
@@ -1711,6 +1719,8 @@ public nonisolated enum ReallyMeProtoJoseOperationKind: SwiftProtobuf.Enum, Swif
     case .jweEncryptWithProvider: return 3011
     case .jweDecryptWithProvider: return 3012
     case .jwkThumbprintSha256: return 4000
+    case .externalSignaturePrepare: return 5000
+    case .externalSignatureComplete: return 5001
     case .contractInfo: return 7000
     case .UNRECOGNIZED(let i): return i
     }
@@ -1742,6 +1752,8 @@ public nonisolated enum ReallyMeProtoJoseOperationKind: SwiftProtobuf.Enum, Swif
     .jwkThumbprintSha256,
     .jwsFrameUnauthenticated,
     .jwsComposeUnauthenticated,
+    .externalSignaturePrepare,
+    .externalSignatureComplete,
   ]
 
 }
@@ -2485,6 +2497,22 @@ public nonisolated struct ReallyMeProtoJoseOperationResponse: Sendable {
     set {response = .jwkThumbprintSha256(newValue)}
   }
 
+  public var externalSignaturePrepare: ReallyMeProtoJoseExternalSignaturePrepareResponse {
+    get {
+      if case .externalSignaturePrepare(let v)? = response {return v}
+      return ReallyMeProtoJoseExternalSignaturePrepareResponse()
+    }
+    set {response = .externalSignaturePrepare(newValue)}
+  }
+
+  public var externalSignatureComplete: ReallyMeProtoJoseJwsSignResponse {
+    get {
+      if case .externalSignatureComplete(let v)? = response {return v}
+      return ReallyMeProtoJoseJwsSignResponse()
+    }
+    set {response = .externalSignatureComplete(newValue)}
+  }
+
   public var contractInfo: ReallyMeProtoJoseContractInfoResponse {
     get {
       if case .contractInfo(let v)? = response {return v}
@@ -2523,6 +2551,8 @@ public nonisolated struct ReallyMeProtoJoseOperationResponse: Sendable {
     case jweEncryptWithProvider(ReallyMeProtoJoseJweEncryptWithProviderResponse)
     case jweDecryptWithProvider(ReallyMeProtoJoseJweDecryptWithProviderResponse)
     case jwkThumbprintSha256(ReallyMeProtoJoseJwkThumbprintSha256Response)
+    case externalSignaturePrepare(ReallyMeProtoJoseExternalSignaturePrepareResponse)
+    case externalSignatureComplete(ReallyMeProtoJoseJwsSignResponse)
     case contractInfo(ReallyMeProtoJoseContractInfoResponse)
 
   }
@@ -2767,6 +2797,22 @@ public nonisolated struct ReallyMeProtoJoseOperationRequest: Sendable {
     set {operation = .jwkThumbprintSha256(newValue)}
   }
 
+  public var externalSignaturePrepare: ReallyMeProtoJoseExternalSignaturePrepareRequest {
+    get {
+      if case .externalSignaturePrepare(let v)? = operation {return v}
+      return ReallyMeProtoJoseExternalSignaturePrepareRequest()
+    }
+    set {operation = .externalSignaturePrepare(newValue)}
+  }
+
+  public var externalSignatureComplete: ReallyMeProtoJoseExternalSignatureCompleteRequest {
+    get {
+      if case .externalSignatureComplete(let v)? = operation {return v}
+      return ReallyMeProtoJoseExternalSignatureCompleteRequest()
+    }
+    set {operation = .externalSignatureComplete(newValue)}
+  }
+
   public var contractInfo: ReallyMeProtoJoseContractInfoRequest {
     get {
       if case .contractInfo(let v)? = operation {return v}
@@ -2838,6 +2884,8 @@ public nonisolated struct ReallyMeProtoJoseOperationRequest: Sendable {
     /// Rust adapter: jwk/thumbprint_sha256.rs#thumbprint_sha256
     /// Rust adapter: jwk/borrow_json_members.rs#thumbprint_sha256_from_json
     case jwkThumbprintSha256(ReallyMeProtoJoseJwkThumbprintSha256Request)
+    case externalSignaturePrepare(ReallyMeProtoJoseExternalSignaturePrepareRequest)
+    case externalSignatureComplete(ReallyMeProtoJoseExternalSignatureCompleteRequest)
     case contractInfo(ReallyMeProtoJoseContractInfoRequest)
 
   }
@@ -4062,6 +4110,155 @@ public nonisolated struct ReallyMeProtoJoseJwtSignWithProviderRequest: Sendable 
   fileprivate var _headerOptions: ReallyMeProtoJoseJwtHeaderEncodeOptions? = nil
 }
 
+/// Shared signing preparation for SDK-owned or hardware-held keys. Neither
+/// operation carries a private key or creates a global capability registry.
+/// Only EdDSA, ES256 and ES256K are admitted. Input signer_handle fields must
+/// be absent: the calling SDK retains its provider until completion.
+/// Swift capability: CryptoSignatureProvider.swift#ReallyMeJOSESignatureProvider
+/// Kotlin capability: SignatureProvider.kt#ReallyMeJoseSignatureProvider
+/// TypeScript capability: signature-provider.ts#ReallyMeJoseSignatureProvider
+public nonisolated struct ReallyMeProtoJoseExternalSignatureInput: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var operation: ReallyMeProtoJoseExternalSignatureInput.OneOf_Operation? = nil
+
+  public var jws: ReallyMeProtoJoseJwsSignWithProviderRequest {
+    get {
+      if case .jws(let v)? = operation {return v}
+      return ReallyMeProtoJoseJwsSignWithProviderRequest()
+    }
+    set {operation = .jws(newValue)}
+  }
+
+  public var jwt: ReallyMeProtoJoseJwtSignWithProviderRequest {
+    get {
+      if case .jwt(let v)? = operation {return v}
+      return ReallyMeProtoJoseJwtSignWithProviderRequest()
+    }
+    set {operation = .jwt(newValue)}
+  }
+
+  /// SENSITIVE: trusted provider public key; compressed SEC1 for EC, raw Ed25519.
+  /// JWT input must bind the same key through its public JWK.
+  public var publicKey: Data = Data()
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public nonisolated enum OneOf_Operation: Equatable, Sendable {
+    case jws(ReallyMeProtoJoseJwsSignWithProviderRequest)
+    case jwt(ReallyMeProtoJoseJwtSignWithProviderRequest)
+
+  }
+
+  public init() {}
+}
+
+public nonisolated struct ReallyMeProtoJoseExternalSignaturePrepareRequest: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var input: ReallyMeProtoJoseExternalSignatureInput {
+    get {_input ?? ReallyMeProtoJoseExternalSignatureInput()}
+    set {_input = newValue}
+  }
+  /// Returns true if `input` has been explicitly set.
+  public var hasInput: Bool {self._input != nil}
+  /// Clears the value of `input`. Subsequent reads from it will return its default value.
+  public mutating func clearInput() {self._input = nil}
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+
+  fileprivate var _input: ReallyMeProtoJoseExternalSignatureInput? = nil
+}
+
+/// Unauthenticated bytes to give to the caller-owned signer. Preparation
+/// neither signs nor authorizes a key. SDK owners must clear these bytes after
+/// signing, including cancellation, provider failure and asynchronous rejection.
+public nonisolated struct ReallyMeProtoJoseExternalSignaturePrepareResult: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var algorithm: ReallyMeProtoJoseSignatureAlgorithm = .unspecified
+
+  /// SENSITIVE: exact JOSE signing input, including encoded private claims.
+  public var signingInput: Data = Data()
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
+public nonisolated struct ReallyMeProtoJoseExternalSignaturePrepareResponse: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var outcome: ReallyMeProtoJoseExternalSignaturePrepareResponse.OneOf_Outcome? = nil
+
+  public var result: ReallyMeProtoJoseExternalSignaturePrepareResult {
+    get {
+      if case .result(let v)? = outcome {return v}
+      return ReallyMeProtoJoseExternalSignaturePrepareResult()
+    }
+    set {outcome = .result(newValue)}
+  }
+
+  public var error: ReallyMeProtoJoseError {
+    get {
+      if case .error(let v)? = outcome {return v}
+      return ReallyMeProtoJoseError()
+    }
+    set {outcome = .error(newValue)}
+  }
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public nonisolated enum OneOf_Outcome: Equatable, Sendable {
+    case result(ReallyMeProtoJoseExternalSignaturePrepareResult)
+    case error(ReallyMeProtoJoseError)
+
+  }
+
+  public init() {}
+}
+
+/// Revalidates the original input, reconstructs its signing bytes and verifies
+/// the returned signature against public_key before assembling a compact token.
+/// No caller-supplied preparation result is trusted. Native ECDSA signers may
+/// return canonical DER for ES256; fixed-width r||s is accepted for ES256 and
+/// ES256K, and EdDSA requires its fixed-width RFC 8032 signature.
+public nonisolated struct ReallyMeProtoJoseExternalSignatureCompleteRequest: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var input: ReallyMeProtoJoseExternalSignatureInput {
+    get {_input ?? ReallyMeProtoJoseExternalSignatureInput()}
+    set {_input = newValue}
+  }
+  /// Returns true if `input` has been explicitly set.
+  public var hasInput: Bool {self._input != nil}
+  /// Clears the value of `input`. Subsequent reads from it will return its default value.
+  public mutating func clearInput() {self._input = nil}
+
+  /// SENSITIVE: signature returned by the bound provider.
+  public var signature: Data = Data()
+
+  public var encoding: ReallyMeProtoJoseSignatureEncoding = .unspecified
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+
+  fileprivate var _input: ReallyMeProtoJoseExternalSignatureInput? = nil
+}
+
 /// Native CompactJweProtectedHeader is a borrowed/owned view of these fields.
 /// Party information is decoded bytes here and Base64URL in JOSE JSON.
 /// Rust view: jwe/validate_header.rs#CompactJweProtectedHeader
@@ -5032,7 +5229,7 @@ nonisolated extension ReallyMeProtoJoseErrorBranch: SwiftProtobuf._ProtoNameProv
 }
 
 nonisolated extension ReallyMeProtoJoseOperationKind: SwiftProtobuf._ProtoNameProviding {
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0JOSE_OPERATION_KIND_UNSPECIFIED\0\u{2}h\u{f}JOSE_OPERATION_KIND_JWS_SIGN\0\u{1}JOSE_OPERATION_KIND_JWS_VERIFY\0\u{2}\u{9}JOSE_OPERATION_KIND_SIGNATURE_SIGN\0\u{1}JOSE_OPERATION_KIND_SIGNATURE_VERIFY\0\u{1}JOSE_OPERATION_KIND_SIGNATURE_SUITE_INFO\0\u{1}JOSE_OPERATION_KIND_JWS_SIGN_WITH_PROVIDER\0\u{1}JOSE_OPERATION_KIND_JWS_VERIFY_WITH_PROVIDER\0\u{1}JOSE_OPERATION_KIND_JWS_INSPECT\0\u{1}JOSE_OPERATION_KIND_JWS_FRAME_UNAUTHENTICATED\0\u{1}JOSE_OPERATION_KIND_JWS_COMPOSE_UNAUTHENTICATED\0\u{2}W\u{f}JOSE_OPERATION_KIND_JWT_ENCODE_UNSIGNED\0\u{1}JOSE_OPERATION_KIND_JWT_DECODE_UNSIGNED\0\u{1}JOSE_OPERATION_KIND_JWT_SIGN\0\u{1}JOSE_OPERATION_KIND_JWT_VERIFY\0\u{2}\u{7}JOSE_OPERATION_KIND_JWT_SIGN_WITH_PROVIDER\0\u{1}JOSE_OPERATION_KIND_JWT_CLAIMS_PARSE\0\u{2}]\u{f}JOSE_OPERATION_KIND_JWE_ENCRYPT\0\u{1}JOSE_OPERATION_KIND_JWE_DECRYPT\0\u{2}\u{9}JOSE_OPERATION_KIND_JWE_DERIVE_KEY\0\u{1}JOSE_OPERATION_KIND_JWE_ENCRYPT_WITH_PROVIDER\0\u{1}JOSE_OPERATION_KIND_JWE_DECRYPT_WITH_PROVIDER\0\u{2}\\\u{f}JOSE_OPERATION_KIND_JWK_THUMBPRINT_SHA256\0\u{2}x.JOSE_OPERATION_KIND_CONTRACT_INFO\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0JOSE_OPERATION_KIND_UNSPECIFIED\0\u{2}h\u{f}JOSE_OPERATION_KIND_JWS_SIGN\0\u{1}JOSE_OPERATION_KIND_JWS_VERIFY\0\u{2}\u{9}JOSE_OPERATION_KIND_SIGNATURE_SIGN\0\u{1}JOSE_OPERATION_KIND_SIGNATURE_VERIFY\0\u{1}JOSE_OPERATION_KIND_SIGNATURE_SUITE_INFO\0\u{1}JOSE_OPERATION_KIND_JWS_SIGN_WITH_PROVIDER\0\u{1}JOSE_OPERATION_KIND_JWS_VERIFY_WITH_PROVIDER\0\u{1}JOSE_OPERATION_KIND_JWS_INSPECT\0\u{1}JOSE_OPERATION_KIND_JWS_FRAME_UNAUTHENTICATED\0\u{1}JOSE_OPERATION_KIND_JWS_COMPOSE_UNAUTHENTICATED\0\u{2}W\u{f}JOSE_OPERATION_KIND_JWT_ENCODE_UNSIGNED\0\u{1}JOSE_OPERATION_KIND_JWT_DECODE_UNSIGNED\0\u{1}JOSE_OPERATION_KIND_JWT_SIGN\0\u{1}JOSE_OPERATION_KIND_JWT_VERIFY\0\u{2}\u{7}JOSE_OPERATION_KIND_JWT_SIGN_WITH_PROVIDER\0\u{1}JOSE_OPERATION_KIND_JWT_CLAIMS_PARSE\0\u{2}]\u{f}JOSE_OPERATION_KIND_JWE_ENCRYPT\0\u{1}JOSE_OPERATION_KIND_JWE_DECRYPT\0\u{2}\u{9}JOSE_OPERATION_KIND_JWE_DERIVE_KEY\0\u{1}JOSE_OPERATION_KIND_JWE_ENCRYPT_WITH_PROVIDER\0\u{1}JOSE_OPERATION_KIND_JWE_DECRYPT_WITH_PROVIDER\0\u{2}\\\u{f}JOSE_OPERATION_KIND_JWK_THUMBPRINT_SHA256\0\u{2}h\u{f}JOSE_OPERATION_KIND_EXTERNAL_SIGNATURE_PREPARE\0\u{1}JOSE_OPERATION_KIND_EXTERNAL_SIGNATURE_COMPLETE\0\u{2}O\u{1f}JOSE_OPERATION_KIND_CONTRACT_INFO\0")
 }
 
 nonisolated extension ReallyMeProtoJoseTransportStatus: SwiftProtobuf._ProtoNameProviding {
@@ -5683,7 +5880,7 @@ nonisolated extension ReallyMeProtoJoseBackendError: SwiftProtobuf.Message, Swif
 
 nonisolated extension ReallyMeProtoJoseOperationResponse: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".JoseOperationResponse"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{4}\u{a}contract_version\0\u{4}z\u{d}boundary_error\0\u{4}d\u{1}jws_sign\0\u{3}jws_verify\0\u{4}\u{9}signature_sign\0\u{3}signature_verify\0\u{3}signature_suite_info\0\u{3}jws_sign_with_provider\0\u{3}jws_verify_with_provider\0\u{3}jws_inspect\0\u{3}jws_frame_unauthenticated\0\u{3}jws_compose_unauthenticated\0\u{4}W\u{f}jwt_encode_unsigned\0\u{3}jwt_decode_unsigned\0\u{3}jwt_sign\0\u{3}jwt_verify\0\u{4}\u{7}jwt_sign_with_provider\0\u{3}jwt_claims_parse\0\u{4}]\u{f}jwe_encrypt\0\u{3}jwe_decrypt\0\u{4}\u{9}jwe_derive_key\0\u{3}jwe_encrypt_with_provider\0\u{3}jwe_decrypt_with_provider\0\u{4}\\\u{f}jwk_thumbprint_sha256\0\u{4}x.contract_info\0\u{c}\u{1}\u{9}\u{c}\u{b}y\u{d}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{4}\u{a}contract_version\0\u{4}z\u{d}boundary_error\0\u{4}d\u{1}jws_sign\0\u{3}jws_verify\0\u{4}\u{9}signature_sign\0\u{3}signature_verify\0\u{3}signature_suite_info\0\u{3}jws_sign_with_provider\0\u{3}jws_verify_with_provider\0\u{3}jws_inspect\0\u{3}jws_frame_unauthenticated\0\u{3}jws_compose_unauthenticated\0\u{4}W\u{f}jwt_encode_unsigned\0\u{3}jwt_decode_unsigned\0\u{3}jwt_sign\0\u{3}jwt_verify\0\u{4}\u{7}jwt_sign_with_provider\0\u{3}jwt_claims_parse\0\u{4}]\u{f}jwe_encrypt\0\u{3}jwe_decrypt\0\u{4}\u{9}jwe_derive_key\0\u{3}jwe_encrypt_with_provider\0\u{3}jwe_decrypt_with_provider\0\u{4}\\\u{f}jwk_thumbprint_sha256\0\u{4}h\u{f}external_signature_prepare\0\u{3}external_signature_complete\0\u{4}O\u{1f}contract_info\0\u{c}\u{1}\u{9}\u{c}\u{b}y\u{d}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -5991,6 +6188,32 @@ nonisolated extension ReallyMeProtoJoseOperationResponse: SwiftProtobuf.Message,
           self.response = .jwkThumbprintSha256(v)
         }
       }()
+      case 5000: try {
+        var v: ReallyMeProtoJoseExternalSignaturePrepareResponse?
+        var hadOneofValue = false
+        if let current = self.response {
+          hadOneofValue = true
+          if case .externalSignaturePrepare(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.response = .externalSignaturePrepare(v)
+        }
+      }()
+      case 5001: try {
+        var v: ReallyMeProtoJoseJwsSignResponse?
+        var hadOneofValue = false
+        if let current = self.response {
+          hadOneofValue = true
+          if case .externalSignatureComplete(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.response = .externalSignatureComplete(v)
+        }
+      }()
       case 7000: try {
         var v: ReallyMeProtoJoseContractInfoResponse?
         var hadOneofValue = false
@@ -6110,6 +6333,14 @@ nonisolated extension ReallyMeProtoJoseOperationResponse: SwiftProtobuf.Message,
       guard case .jwkThumbprintSha256(let v)? = self.response else { preconditionFailure() }
       try visitor.visitSingularMessageField(value: v, fieldNumber: 4000)
     }()
+    case .externalSignaturePrepare?: try {
+      guard case .externalSignaturePrepare(let v)? = self.response else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 5000)
+    }()
+    case .externalSignatureComplete?: try {
+      guard case .externalSignatureComplete(let v)? = self.response else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 5001)
+    }()
     case .contractInfo?: try {
       guard case .contractInfo(let v)? = self.response else { preconditionFailure() }
       try visitor.visitSingularMessageField(value: v, fieldNumber: 7000)
@@ -6129,7 +6360,7 @@ nonisolated extension ReallyMeProtoJoseOperationResponse: SwiftProtobuf.Message,
 
 nonisolated extension ReallyMeProtoJoseOperationRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".JoseOperationRequest"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{4}h\u{f}jws_sign\0\u{3}jws_verify\0\u{4}\u{9}signature_sign\0\u{3}signature_verify\0\u{3}signature_suite_info\0\u{3}jws_sign_with_provider\0\u{3}jws_verify_with_provider\0\u{3}jws_inspect\0\u{3}jws_frame_unauthenticated\0\u{3}jws_compose_unauthenticated\0\u{4}W\u{f}jwt_encode_unsigned\0\u{3}jwt_decode_unsigned\0\u{3}jwt_sign\0\u{3}jwt_verify\0\u{4}\u{7}jwt_sign_with_provider\0\u{3}jwt_claims_parse\0\u{4}]\u{f}jwe_encrypt\0\u{3}jwe_decrypt\0\u{4}\u{9}jwe_derive_key\0\u{3}jwe_encrypt_with_provider\0\u{3}jwe_decrypt_with_provider\0\u{4}\\\u{f}jwk_thumbprint_sha256\0\u{4}x.contract_info\0\u{c}\u{1}\u{8}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{4}h\u{f}jws_sign\0\u{3}jws_verify\0\u{4}\u{9}signature_sign\0\u{3}signature_verify\0\u{3}signature_suite_info\0\u{3}jws_sign_with_provider\0\u{3}jws_verify_with_provider\0\u{3}jws_inspect\0\u{3}jws_frame_unauthenticated\0\u{3}jws_compose_unauthenticated\0\u{4}W\u{f}jwt_encode_unsigned\0\u{3}jwt_decode_unsigned\0\u{3}jwt_sign\0\u{3}jwt_verify\0\u{4}\u{7}jwt_sign_with_provider\0\u{3}jwt_claims_parse\0\u{4}]\u{f}jwe_encrypt\0\u{3}jwe_decrypt\0\u{4}\u{9}jwe_derive_key\0\u{3}jwe_encrypt_with_provider\0\u{3}jwe_decrypt_with_provider\0\u{4}\\\u{f}jwk_thumbprint_sha256\0\u{4}h\u{f}external_signature_prepare\0\u{3}external_signature_complete\0\u{4}O\u{1f}contract_info\0\u{c}\u{1}\u{8}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -6423,6 +6654,32 @@ nonisolated extension ReallyMeProtoJoseOperationRequest: SwiftProtobuf.Message, 
           self.operation = .jwkThumbprintSha256(v)
         }
       }()
+      case 5000: try {
+        var v: ReallyMeProtoJoseExternalSignaturePrepareRequest?
+        var hadOneofValue = false
+        if let current = self.operation {
+          hadOneofValue = true
+          if case .externalSignaturePrepare(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.operation = .externalSignaturePrepare(v)
+        }
+      }()
+      case 5001: try {
+        var v: ReallyMeProtoJoseExternalSignatureCompleteRequest?
+        var hadOneofValue = false
+        if let current = self.operation {
+          hadOneofValue = true
+          if case .externalSignatureComplete(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.operation = .externalSignatureComplete(v)
+        }
+      }()
       case 7000: try {
         var v: ReallyMeProtoJoseContractInfoRequest?
         var hadOneofValue = false
@@ -6534,6 +6791,14 @@ nonisolated extension ReallyMeProtoJoseOperationRequest: SwiftProtobuf.Message, 
     case .jwkThumbprintSha256?: try {
       guard case .jwkThumbprintSha256(let v)? = self.operation else { preconditionFailure() }
       try visitor.visitSingularMessageField(value: v, fieldNumber: 4000)
+    }()
+    case .externalSignaturePrepare?: try {
+      guard case .externalSignaturePrepare(let v)? = self.operation else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 5000)
+    }()
+    case .externalSignatureComplete?: try {
+      guard case .externalSignatureComplete(let v)? = self.operation else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 5001)
     }()
     case .contractInfo?: try {
       guard case .contractInfo(let v)? = self.operation else { preconditionFailure() }
@@ -8569,6 +8834,258 @@ nonisolated extension ReallyMeProtoJoseJwtSignWithProviderRequest: SwiftProtobuf
   }
 }
 
+nonisolated extension ReallyMeProtoJoseExternalSignatureInput: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".JoseExternalSignatureInput"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}jws\0\u{1}jwt\0\u{3}public_key\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try {
+        var v: ReallyMeProtoJoseJwsSignWithProviderRequest?
+        var hadOneofValue = false
+        if let current = self.operation {
+          hadOneofValue = true
+          if case .jws(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.operation = .jws(v)
+        }
+      }()
+      case 2: try {
+        var v: ReallyMeProtoJoseJwtSignWithProviderRequest?
+        var hadOneofValue = false
+        if let current = self.operation {
+          hadOneofValue = true
+          if case .jwt(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.operation = .jwt(v)
+        }
+      }()
+      case 3: try { try decoder.decodeSingularBytesField(value: &self.publicKey) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    // The use of inline closures is to circumvent an issue where the compiler
+    // allocates stack space for every if/case branch local when no optimizations
+    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+    // https://github.com/apple/swift-protobuf/issues/1182
+    switch self.operation {
+    case .jws?: try {
+      guard case .jws(let v)? = self.operation else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 1)
+    }()
+    case .jwt?: try {
+      guard case .jwt(let v)? = self.operation else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 2)
+    }()
+    case nil: break
+    }
+    if !self.publicKey.isEmpty {
+      try visitor.visitSingularBytesField(value: self.publicKey, fieldNumber: 3)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: ReallyMeProtoJoseExternalSignatureInput, rhs: ReallyMeProtoJoseExternalSignatureInput) -> Bool {
+    if lhs.operation != rhs.operation {return false}
+    if lhs.publicKey != rhs.publicKey {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension ReallyMeProtoJoseExternalSignaturePrepareRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".JoseExternalSignaturePrepareRequest"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}input\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularMessageField(value: &self._input) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    // The use of inline closures is to circumvent an issue where the compiler
+    // allocates stack space for every if/case branch local when no optimizations
+    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+    // https://github.com/apple/swift-protobuf/issues/1182
+    try { if let v = self._input {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 1)
+    } }()
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: ReallyMeProtoJoseExternalSignaturePrepareRequest, rhs: ReallyMeProtoJoseExternalSignaturePrepareRequest) -> Bool {
+    if lhs._input != rhs._input {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension ReallyMeProtoJoseExternalSignaturePrepareResult: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".JoseExternalSignaturePrepareResult"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}algorithm\0\u{3}signing_input\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularEnumField(value: &self.algorithm) }()
+      case 2: try { try decoder.decodeSingularBytesField(value: &self.signingInput) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if self.algorithm != .unspecified {
+      try visitor.visitSingularEnumField(value: self.algorithm, fieldNumber: 1)
+    }
+    if !self.signingInput.isEmpty {
+      try visitor.visitSingularBytesField(value: self.signingInput, fieldNumber: 2)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: ReallyMeProtoJoseExternalSignaturePrepareResult, rhs: ReallyMeProtoJoseExternalSignaturePrepareResult) -> Bool {
+    if lhs.algorithm != rhs.algorithm {return false}
+    if lhs.signingInput != rhs.signingInput {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension ReallyMeProtoJoseExternalSignaturePrepareResponse: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".JoseExternalSignaturePrepareResponse"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}result\0\u{1}error\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try {
+        var v: ReallyMeProtoJoseExternalSignaturePrepareResult?
+        var hadOneofValue = false
+        if let current = self.outcome {
+          hadOneofValue = true
+          if case .result(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.outcome = .result(v)
+        }
+      }()
+      case 2: try {
+        var v: ReallyMeProtoJoseError?
+        var hadOneofValue = false
+        if let current = self.outcome {
+          hadOneofValue = true
+          if case .error(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.outcome = .error(v)
+        }
+      }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    // The use of inline closures is to circumvent an issue where the compiler
+    // allocates stack space for every if/case branch local when no optimizations
+    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+    // https://github.com/apple/swift-protobuf/issues/1182
+    switch self.outcome {
+    case .result?: try {
+      guard case .result(let v)? = self.outcome else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 1)
+    }()
+    case .error?: try {
+      guard case .error(let v)? = self.outcome else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 2)
+    }()
+    case nil: break
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: ReallyMeProtoJoseExternalSignaturePrepareResponse, rhs: ReallyMeProtoJoseExternalSignaturePrepareResponse) -> Bool {
+    if lhs.outcome != rhs.outcome {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension ReallyMeProtoJoseExternalSignatureCompleteRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".JoseExternalSignatureCompleteRequest"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}input\0\u{1}signature\0\u{1}encoding\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularMessageField(value: &self._input) }()
+      case 2: try { try decoder.decodeSingularBytesField(value: &self.signature) }()
+      case 3: try { try decoder.decodeSingularEnumField(value: &self.encoding) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    // The use of inline closures is to circumvent an issue where the compiler
+    // allocates stack space for every if/case branch local when no optimizations
+    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+    // https://github.com/apple/swift-protobuf/issues/1182
+    try { if let v = self._input {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 1)
+    } }()
+    if !self.signature.isEmpty {
+      try visitor.visitSingularBytesField(value: self.signature, fieldNumber: 2)
+    }
+    if self.encoding != .unspecified {
+      try visitor.visitSingularEnumField(value: self.encoding, fieldNumber: 3)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: ReallyMeProtoJoseExternalSignatureCompleteRequest, rhs: ReallyMeProtoJoseExternalSignatureCompleteRequest) -> Bool {
+    if lhs._input != rhs._input {return false}
+    if lhs.signature != rhs.signature {return false}
+    if lhs.encoding != rhs.encoding {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
 nonisolated extension ReallyMeProtoJoseJweProtectedHeader: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".JoseJweProtectedHeader"
   public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}algorithm\0\u{3}content_encryption_algorithm\0\u{3}compression_algorithm\0\u{1}kid\0\u{1}apu\0\u{1}apv\0\u{3}epk_json\0\u{1}typ\0\u{1}cty\0")
@@ -10424,6 +10941,41 @@ nonisolated extension ReallyMeProtoJoseSignatureSuiteInfoResult: Swift.CustomRef
 
 nonisolated extension ReallyMeProtoJoseJwtSignWithProviderRequest: Swift.CustomReflectable {
   public var debugDescription: String { "ReallyMeProtoJoseJwtSignWithProviderRequest(<redacted>)" }
+  public var customMirror: Mirror {
+    Mirror(self, children: [("value", "<redacted>")])
+  }
+}
+
+nonisolated extension ReallyMeProtoJoseExternalSignatureInput: Swift.CustomReflectable {
+  public var debugDescription: String { "ReallyMeProtoJoseExternalSignatureInput(<redacted>)" }
+  public var customMirror: Mirror {
+    Mirror(self, children: [("value", "<redacted>")])
+  }
+}
+
+nonisolated extension ReallyMeProtoJoseExternalSignaturePrepareRequest: Swift.CustomReflectable {
+  public var debugDescription: String { "ReallyMeProtoJoseExternalSignaturePrepareRequest(<redacted>)" }
+  public var customMirror: Mirror {
+    Mirror(self, children: [("value", "<redacted>")])
+  }
+}
+
+nonisolated extension ReallyMeProtoJoseExternalSignaturePrepareResult: Swift.CustomReflectable {
+  public var debugDescription: String { "ReallyMeProtoJoseExternalSignaturePrepareResult(<redacted>)" }
+  public var customMirror: Mirror {
+    Mirror(self, children: [("value", "<redacted>")])
+  }
+}
+
+nonisolated extension ReallyMeProtoJoseExternalSignaturePrepareResponse: Swift.CustomReflectable {
+  public var debugDescription: String { "ReallyMeProtoJoseExternalSignaturePrepareResponse(<redacted>)" }
+  public var customMirror: Mirror {
+    Mirror(self, children: [("value", "<redacted>")])
+  }
+}
+
+nonisolated extension ReallyMeProtoJoseExternalSignatureCompleteRequest: Swift.CustomReflectable {
+  public var debugDescription: String { "ReallyMeProtoJoseExternalSignatureCompleteRequest(<redacted>)" }
   public var customMirror: Mirror {
     Mirror(self, children: [("value", "<redacted>")])
   }

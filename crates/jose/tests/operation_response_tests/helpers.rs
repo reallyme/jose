@@ -83,11 +83,19 @@ fn normalize_response(response: JoseOperationResponse) -> Vec<u8> {
             }
         }
         Response::BoundaryError(error) => normalized_error(error),
-        Response::JwsSign(response) | Response::JwsSignWithProvider(response) => match response.outcome.as_ref() {
+        Response::JwsSign(response) | Response::JwsSignWithProvider(response) | Response::ExternalSignatureComplete(response) => match response.outcome.as_ref() {
             Some(JwsSignOutcome::Result(result)) => normalized_result(result.as_ref()),
             Some(JwsSignOutcome::Error(error)) => normalized_error(error),
             None => panic!("JWS sign response omitted its outcome"),
         },
+        Response::ExternalSignaturePrepare(response) => {
+            use reallyme_jose::api::contract::__buffa::oneof::jose_external_signature_prepare_response::Outcome;
+            match response.outcome.as_ref() {
+                Some(Outcome::Result(result)) => normalized_result(result.as_ref()),
+                Some(Outcome::Error(error)) => normalized_error(error),
+                None => panic!("external preparation omitted its outcome"),
+            }
+        }
         Response::JwsVerify(response) | Response::JwsVerifyWithProvider(response) => match response.outcome.as_ref() {
             Some(JwsVerifyOutcome::Result(result)) => normalized_result(result.as_ref()),
             Some(JwsVerifyOutcome::Error(error)) => normalized_error(error),

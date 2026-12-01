@@ -109,3 +109,20 @@ pub(super) fn validate_compose_transport_response(
         None => Err(backend_output_error()),
     }
 }
+pub(super) fn validate_external_signature_prepare(
+    response: &crate::api::contract::JoseExternalSignaturePrepareResponse,
+    expected: super::JoseOperationKind,
+) -> super::JoseWireResult<()> {
+    use crate::api::contract::__buffa::oneof::jose_external_signature_prepare_response::Outcome;
+    require_operation(expected, super::JoseOperationKind::ExternalSignaturePrepare)?;
+    match &response.outcome {
+        Some(Outcome::Result(result))
+            if crate::generated_contract::JwtAlgorithm::try_from(result.algorithm).is_ok()
+                && !result.signing_input.is_empty() =>
+        {
+            Ok(())
+        }
+        Some(Outcome::Error(error)) => validate_response_error(error),
+        Some(Outcome::Result(_)) | None => Err(super::backend_output_error()),
+    }
+}

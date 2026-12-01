@@ -17,6 +17,11 @@ import me.really.jose.ReallyMeJoseJweContentEncryptionAlgorithm;
 import me.really.jose.ReallyMeJoseJweHeaderPolicy;
 import me.really.jose.ReallyMeJoseJweKeyManagementAlgorithm;
 import me.really.jose.ReallyMeJoseSignatureAlgorithm;
+import me.really.jose.ReallyMeJoseCryptoSignatureProvider;
+import me.really.jose.ReallyMeJoseAndroidSignatureProvider;
+import me.really.crypto.ReallyMeJwk;
+import me.really.crypto.ReallyMeJwkAlgorithm;
+import me.really.jose.ReallyMeJoseJwtVerification;
 import me.really.jose.v1.JoseSdkErrorCode;
 
 /** Release-only consumer fixture proving JNI and generated types survive R8. */
@@ -36,6 +41,7 @@ public final class ConsumerR8RuntimeActivity extends Activity {
     super.onCreate(savedInstanceState);
     try {
       runGate();
+      runSignatureProviderGate();
       AndroidConformanceVectorRunner.run(getAssets());
       Log.i(RESULT_TAG, RESULT_PASS);
     } catch (RuntimeException failure) {
@@ -103,6 +109,54 @@ public final class ConsumerR8RuntimeActivity extends Activity {
           || failure.getReason() != ReallyMeJoseErrorReason.JWS_INVALID_SIGNATURE) {
         throw new IllegalStateException("unexpected typed failure");
       }
+    }
+  }
+
+  private static void runSignatureProviderGate() {
+    byte[] secret = new byte[32];
+    Arrays.fill(secret, (byte) 23);
+    byte[] claims = "{\"sub\":\"synthetic\"}".getBytes(StandardCharsets.UTF_8);
+    ReallyMeJoseSignatureAlgorithm[] algorithms = {
+      ReallyMeJoseSignatureAlgorithm.ED_DSA, ReallyMeJoseSignatureAlgorithm.ES256,
+      ReallyMeJoseSignatureAlgorithm.ES256K
+    };
+    ReallyMeJwkAlgorithm[] curves = {
+      ReallyMeJwkAlgorithm.ED25519, ReallyMeJwkAlgorithm.P256, ReallyMeJwkAlgorithm.SECP256K1
+    };
+    try {
+      for (int index = 0; index < algorithms.length; index++) {
+        try (ReallyMeJoseCryptoSignatureProvider provider =
+            ReallyMeJoseCryptoSignatureProvider.software(algorithms[index], secret)) {
+          byte[] publicKey = provider.getPublicKey();
+          byte[] jwk = ReallyMeJwk.INSTANCE.toJcs(ReallyMeJwk.INSTANCE.toJwk(curves[index], publicKey))
+              .getBytes(StandardCharsets.UTF_8);
+          byte[] verified = null;
+          try {
+            String compact = ReallyMeJose.signJwt(claims, jwk, provider, null);
+            if (!compact.equals(ReallyMeJose.signJwt(claims, jwk, secret))) {
+              throw new IllegalStateException("signature provider parity failed");
+            }
+            verified = ReallyMeJose.verifyJwt(compact, jwk, publicKey, null,
+                ReallyMeJoseJwtVerification.SignatureOnly.INSTANCE);
+            requireArrayEquals("signature provider claims", claims, verified);
+          } finally {
+            Arrays.fill(publicKey, (byte) 0);
+            Arrays.fill(jwk, (byte) 0);
+            if (verified != null) Arrays.fill(verified, (byte) 0);
+          }
+        }
+      }
+      try {
+        ReallyMeJoseAndroidSignatureProvider.fromHandle(new byte[0]);
+        throw new IllegalStateException("invalid platform handle was accepted");
+      } catch (ReallyMeJoseException.JoseFailure failure) {
+        if (failure.getReason() != ReallyMeJoseErrorReason.PROVIDER_UNSUPPORTED) {
+          throw new IllegalStateException("unexpected platform provider failure");
+        }
+      }
+    } finally {
+      Arrays.fill(secret, (byte) 0);
+      Arrays.fill(claims, (byte) 0);
     }
   }
 

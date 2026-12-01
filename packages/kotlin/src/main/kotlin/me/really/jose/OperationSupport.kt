@@ -112,6 +112,8 @@ internal fun malformed(): Nothing = throw ReallyMeJoseException.MalformedProvide
 
 internal fun requireClean(message: com.google.protobuf.MessageLite) {
     val clean = when (message) {
+        is me.really.jose.v1.JoseExternalSignaturePrepareResult -> !message.reallyMeHasUnknownFieldsForValidation()
+        is me.really.jose.v1.JoseExternalSignaturePrepareResponse -> !message.reallyMeHasUnknownFieldsForValidation()
         is JoseCompactResult -> !message.reallyMeHasUnknownFieldsForValidation()
         is me.really.jose.v1.JoseVerifyResult -> !message.reallyMeHasUnknownFieldsForValidation()
         is me.really.jose.v1.JoseJwtClaimsResult -> !message.reallyMeHasUnknownFieldsForValidation()

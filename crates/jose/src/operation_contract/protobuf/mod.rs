@@ -6,6 +6,7 @@
 
 pub(crate) mod capabilities;
 pub(crate) mod extended;
+pub(crate) mod external_signature;
 mod jwe;
 pub(crate) mod jwk;
 pub(crate) mod jws_provider;

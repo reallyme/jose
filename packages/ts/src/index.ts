@@ -6,6 +6,9 @@ export { executeOperation, executeOperationJson } from "./boundary.js";
 export { ReallyMeJoseError, ReallyMeJoseSdkErrorCode } from "./errors.js";
 export type { ReallyMeJoseErrorBranch } from "./errors.js";
 export { ReallyMeJose } from "./facade.js";
+export { createReallyMeCryptoSignatureProvider } from "./signature-provider.js";
+export type { ReallyMeJoseSignatureProvider } from "./signature-provider.js";
+export { signJwsWithProvider, signJwtWithProvider } from "./sign-external.js";
 export type {
   ReallyMeJoseDecryptJweOptions,
   ReallyMeJoseEncryptJweOptions,

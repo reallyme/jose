@@ -9,7 +9,7 @@ import PackageDescription
 let ffiArtifactChecksum = "cf91f23eafef52d3b6e75a3189cc9d103e3269cd24d19c561a80511cbaedc196"
 let ffiArtifactVersion = "0.7.1"
 // Release preparation binds the candidate XCFramework's checksum and artifact version.
-let ffiReleaseVersion = "0.7.1"
+let ffiReleaseVersion = "0.8.0"
 let ffiArtifactLocalPathOverride = ""
 // Source-tree CI exercises runtime loading before testing the linked release
 // artifact. Require a repository-local marker as a second gate so an inherited
@@ -25,6 +25,7 @@ let useRuntimeFfiProvider =
 var joseDependencies: [Target.Dependency] = [
   "ReallyMeJOSEProto",
   .product(name: "SwiftProtobuf", package: "swift-protobuf"),
+  .product(name: "ReallyMeCrypto", package: "crypto"),
 ]
 var joseSettings: [SwiftSetting] = []
 var joseTestSettings: [SwiftSetting] = []
@@ -67,7 +68,10 @@ packageTargets.append(
 packageTargets.append(
   .testTarget(
     name: "ReallyMeJOSETests",
-    dependencies: ["ReallyMeJOSE"],
+    dependencies: [
+      "ReallyMeJOSE", .product(name: "ReallyMeCrypto", package: "crypto"),
+      .product(name: "ReallyMeCodec", package: "codec"),
+    ],
     path: "packages/swift/Tests/ReallyMeJOSETests",
     swiftSettings: joseTestSettings
   )
@@ -81,7 +85,9 @@ let package = Package(
     .library(name: "ReallyMeJOSEProto", targets: ["ReallyMeJOSEProto"]),
   ],
   dependencies: [
-    .package(url: "https://github.com/apple/swift-protobuf.git", exact: "1.41.0")
+    .package(url: "https://github.com/apple/swift-protobuf.git", exact: "1.41.0"),
+    .package(url: "https://github.com/reallyme/crypto.git", exact: "0.5.0"),
+    .package(url: "https://github.com/reallyme/codec", exact: "0.4.6"),
   ],
   targets: packageTargets
 )

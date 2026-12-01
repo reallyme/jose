@@ -8,7 +8,7 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 export CARGO_TARGET_DIR="${ROOT_DIR}/target"
 JNI_LIBS_ROOT="${1:-${ROOT_DIR}/packages/kotlin-android/build/generated/android-jniLibs}"
-ANDROID_API="${ANDROID_API:-24}"
+ANDROID_API="${ANDROID_API:-26}"
 
 # Packaged FFI binaries must be governed only by the reviewed workspace
 # profile; inherited codegen flags could silently change its unwind contract.

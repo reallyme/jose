@@ -31,6 +31,8 @@ func clearSensitiveFields(_ message: inout ReallyMeProtoJoseOperationResponse) {
   case .jweEncryptWithProvider: clearSensitiveFields(&message.jweEncryptWithProvider)
   case .jweDecryptWithProvider: clearSensitiveFields(&message.jweDecryptWithProvider)
   case .jwkThumbprintSha256: clearSensitiveFields(&message.jwkThumbprintSha256)
+  case .externalSignaturePrepare: clearSensitiveFields(&message.externalSignaturePrepare)
+  case .externalSignatureComplete: clearSensitiveFields(&message.externalSignatureComplete)
   case .contractInfo: clearSensitiveFields(&message.contractInfo)
   case nil: break
   }
@@ -61,6 +63,8 @@ func clearSensitiveFields(_ message: inout ReallyMeProtoJoseOperationRequest) {
   case .jweEncryptWithProvider: clearSensitiveFields(&message.jweEncryptWithProvider)
   case .jweDecryptWithProvider: clearSensitiveFields(&message.jweDecryptWithProvider)
   case .jwkThumbprintSha256: clearSensitiveFields(&message.jwkThumbprintSha256)
+  case .externalSignaturePrepare: clearSensitiveFields(&message.externalSignaturePrepare)
+  case .externalSignatureComplete: clearSensitiveFields(&message.externalSignatureComplete)
   case .contractInfo: clearSensitiveFields(&message.contractInfo)
   case nil: break
   }

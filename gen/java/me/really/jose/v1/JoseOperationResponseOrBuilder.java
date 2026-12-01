@@ -307,6 +307,28 @@ public interface JoseOperationResponseOrBuilder extends
   me.really.jose.v1.JoseJwkThumbprintSha256Response getJwkThumbprintSha256();
 
   /**
+   * <code>.reallyme.jose.v1.JoseExternalSignaturePrepareResponse external_signature_prepare = 5000 [json_name = "externalSignaturePrepare"];</code>
+   * @return Whether the externalSignaturePrepare field is set.
+   */
+  boolean hasExternalSignaturePrepare();
+  /**
+   * <code>.reallyme.jose.v1.JoseExternalSignaturePrepareResponse external_signature_prepare = 5000 [json_name = "externalSignaturePrepare"];</code>
+   * @return The externalSignaturePrepare.
+   */
+  me.really.jose.v1.JoseExternalSignaturePrepareResponse getExternalSignaturePrepare();
+
+  /**
+   * <code>.reallyme.jose.v1.JoseJwsSignResponse external_signature_complete = 5001 [json_name = "externalSignatureComplete"];</code>
+   * @return Whether the externalSignatureComplete field is set.
+   */
+  boolean hasExternalSignatureComplete();
+  /**
+   * <code>.reallyme.jose.v1.JoseJwsSignResponse external_signature_complete = 5001 [json_name = "externalSignatureComplete"];</code>
+   * @return The externalSignatureComplete.
+   */
+  me.really.jose.v1.JoseJwsSignResponse getExternalSignatureComplete();
+
+  /**
    * <code>.reallyme.jose.v1.JoseContractInfoResponse contract_info = 7000 [json_name = "contractInfo"];</code>
    * @return Whether the contractInfo field is set.
    */

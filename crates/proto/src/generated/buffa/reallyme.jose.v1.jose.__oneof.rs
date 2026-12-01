@@ -325,6 +325,14 @@ pub mod jose_operation_response {
                 super::super::super::JoseJwkThumbprintSha256Response,
             >,
         ),
+        ExternalSignaturePrepare(
+            ::buffa::alloc::boxed::Box<
+                super::super::super::JoseExternalSignaturePrepareResponse,
+            >,
+        ),
+        ExternalSignatureComplete(
+            ::buffa::alloc::boxed::Box<super::super::super::JoseJwsSignResponse>,
+        ),
         ContractInfo(
             ::buffa::alloc::boxed::Box<super::super::super::JoseContractInfoResponse>,
         ),
@@ -404,6 +412,12 @@ pub mod jose_operation_response {
                     ::buffa::sensitive::Zeroize::zeroize(&mut **value)
                 }
                 Self::JwkThumbprintSha256(value) => {
+                    ::buffa::sensitive::Zeroize::zeroize(&mut **value)
+                }
+                Self::ExternalSignaturePrepare(value) => {
+                    ::buffa::sensitive::Zeroize::zeroize(&mut **value)
+                }
+                Self::ExternalSignatureComplete(value) => {
                     ::buffa::sensitive::Zeroize::zeroize(&mut **value)
                 }
                 Self::ContractInfo(value) => {
@@ -644,6 +658,18 @@ pub mod jose_operation_response {
             Self::Some(Response::from(v))
         }
     }
+    impl ::core::convert::From<super::super::super::JoseExternalSignaturePrepareResponse>
+    for Response {
+        fn from(v: super::super::super::JoseExternalSignaturePrepareResponse) -> Self {
+            Self::ExternalSignaturePrepare(::buffa::alloc::boxed::Box::new(v))
+        }
+    }
+    impl ::core::convert::From<super::super::super::JoseExternalSignaturePrepareResponse>
+    for ::core::option::Option<Response> {
+        fn from(v: super::super::super::JoseExternalSignaturePrepareResponse) -> Self {
+            Self::Some(Response::from(v))
+        }
+    }
     impl ::core::convert::From<super::super::super::JoseContractInfoResponse>
     for Response {
         fn from(v: super::super::super::JoseContractInfoResponse) -> Self {
@@ -733,6 +759,12 @@ pub mod jose_operation_response {
                 Self::JwkThumbprintSha256(v) => {
                     map.serialize_entry("jwkThumbprintSha256", &**v)?;
                 }
+                Self::ExternalSignaturePrepare(v) => {
+                    map.serialize_entry("externalSignaturePrepare", &**v)?;
+                }
+                Self::ExternalSignatureComplete(v) => {
+                    map.serialize_entry("externalSignatureComplete", &**v)?;
+                }
                 Self::ContractInfo(v) => {
                     map.serialize_entry("contractInfo", &**v)?;
                 }
@@ -820,6 +852,16 @@ pub mod jose_operation_request {
                 super::super::super::JoseJwkThumbprintSha256Request,
             >,
         ),
+        ExternalSignaturePrepare(
+            ::buffa::alloc::boxed::Box<
+                super::super::super::JoseExternalSignaturePrepareRequest,
+            >,
+        ),
+        ExternalSignatureComplete(
+            ::buffa::alloc::boxed::Box<
+                super::super::super::JoseExternalSignatureCompleteRequest,
+            >,
+        ),
         ContractInfo(
             ::buffa::alloc::boxed::Box<super::super::super::JoseContractInfoRequest>,
         ),
@@ -896,6 +938,12 @@ pub mod jose_operation_request {
                     ::buffa::sensitive::Zeroize::zeroize(&mut **value)
                 }
                 Self::JwkThumbprintSha256(value) => {
+                    ::buffa::sensitive::Zeroize::zeroize(&mut **value)
+                }
+                Self::ExternalSignaturePrepare(value) => {
+                    ::buffa::sensitive::Zeroize::zeroize(&mut **value)
+                }
+                Self::ExternalSignatureComplete(value) => {
                     ::buffa::sensitive::Zeroize::zeroize(&mut **value)
                 }
                 Self::ContractInfo(value) => {
@@ -1171,6 +1219,30 @@ pub mod jose_operation_request {
             Self::Some(Operation::from(v))
         }
     }
+    impl ::core::convert::From<super::super::super::JoseExternalSignaturePrepareRequest>
+    for Operation {
+        fn from(v: super::super::super::JoseExternalSignaturePrepareRequest) -> Self {
+            Self::ExternalSignaturePrepare(::buffa::alloc::boxed::Box::new(v))
+        }
+    }
+    impl ::core::convert::From<super::super::super::JoseExternalSignaturePrepareRequest>
+    for ::core::option::Option<Operation> {
+        fn from(v: super::super::super::JoseExternalSignaturePrepareRequest) -> Self {
+            Self::Some(Operation::from(v))
+        }
+    }
+    impl ::core::convert::From<super::super::super::JoseExternalSignatureCompleteRequest>
+    for Operation {
+        fn from(v: super::super::super::JoseExternalSignatureCompleteRequest) -> Self {
+            Self::ExternalSignatureComplete(::buffa::alloc::boxed::Box::new(v))
+        }
+    }
+    impl ::core::convert::From<super::super::super::JoseExternalSignatureCompleteRequest>
+    for ::core::option::Option<Operation> {
+        fn from(v: super::super::super::JoseExternalSignatureCompleteRequest) -> Self {
+            Self::Some(Operation::from(v))
+        }
+    }
     impl ::core::convert::From<super::super::super::JoseContractInfoRequest>
     for Operation {
         fn from(v: super::super::super::JoseContractInfoRequest) -> Self {
@@ -1256,6 +1328,12 @@ pub mod jose_operation_request {
                 }
                 Self::JwkThumbprintSha256(v) => {
                     map.serialize_entry("jwkThumbprintSha256", &**v)?;
+                }
+                Self::ExternalSignaturePrepare(v) => {
+                    map.serialize_entry("externalSignaturePrepare", &**v)?;
+                }
+                Self::ExternalSignatureComplete(v) => {
+                    map.serialize_entry("externalSignatureComplete", &**v)?;
                 }
                 Self::ContractInfo(v) => {
                     map.serialize_entry("contractInfo", &**v)?;
@@ -1953,6 +2031,159 @@ pub mod jose_jwe_decrypt_response {
     impl ::core::convert::From<super::super::super::JoseJwePlaintextResult>
     for ::core::option::Option<Outcome> {
         fn from(v: super::super::super::JoseJwePlaintextResult) -> Self {
+            Self::Some(Outcome::from(v))
+        }
+    }
+    impl ::core::convert::From<super::super::super::JoseError> for Outcome {
+        fn from(v: super::super::super::JoseError) -> Self {
+            Self::Error(::buffa::alloc::boxed::Box::new(v))
+        }
+    }
+    impl ::core::convert::From<super::super::super::JoseError>
+    for ::core::option::Option<Outcome> {
+        fn from(v: super::super::super::JoseError) -> Self {
+            Self::Some(Outcome::from(v))
+        }
+    }
+    impl ::serde::Serialize for Outcome {
+        fn serialize<__S: ::serde::Serializer>(
+            &self,
+            s: __S,
+        ) -> ::core::result::Result<__S::Ok, __S::Error> {
+            use ::serde::ser::SerializeMap;
+            let mut map = s.serialize_map(Some(1))?;
+            match self {
+                Self::Result(v) => {
+                    map.serialize_entry("result", &**v)?;
+                }
+                Self::Error(v) => {
+                    map.serialize_entry("error", &**v)?;
+                }
+            }
+            map.end()
+        }
+    }
+}
+pub mod jose_external_signature_input {
+    #[allow(unused_imports)]
+    use super::*;
+    #[derive(Clone, PartialEq)]
+    pub enum Operation {
+        Jws(
+            ::buffa::alloc::boxed::Box<
+                super::super::super::JoseJwsSignWithProviderRequest,
+            >,
+        ),
+        Jwt(
+            ::buffa::alloc::boxed::Box<
+                super::super::super::JoseJwtSignWithProviderRequest,
+            >,
+        ),
+    }
+    impl ::core::fmt::Debug for Operation {
+        fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+            f.write_str("Operation([REDACTED])")
+        }
+    }
+    impl ::buffa::sensitive::Zeroize for Operation {
+        fn zeroize(&mut self) {
+            match self {
+                Self::Jws(value) => ::buffa::sensitive::Zeroize::zeroize(&mut **value),
+                Self::Jwt(value) => ::buffa::sensitive::Zeroize::zeroize(&mut **value),
+            }
+        }
+    }
+    impl ::buffa::sensitive::ZeroizeOnDrop for Operation {}
+    impl ::core::ops::Drop for Operation {
+        fn drop(&mut self) {
+            ::buffa::sensitive::Zeroize::zeroize(self);
+        }
+    }
+    impl ::buffa::Oneof for Operation {}
+    impl ::core::convert::From<super::super::super::JoseJwsSignWithProviderRequest>
+    for Operation {
+        fn from(v: super::super::super::JoseJwsSignWithProviderRequest) -> Self {
+            Self::Jws(::buffa::alloc::boxed::Box::new(v))
+        }
+    }
+    impl ::core::convert::From<super::super::super::JoseJwsSignWithProviderRequest>
+    for ::core::option::Option<Operation> {
+        fn from(v: super::super::super::JoseJwsSignWithProviderRequest) -> Self {
+            Self::Some(Operation::from(v))
+        }
+    }
+    impl ::core::convert::From<super::super::super::JoseJwtSignWithProviderRequest>
+    for Operation {
+        fn from(v: super::super::super::JoseJwtSignWithProviderRequest) -> Self {
+            Self::Jwt(::buffa::alloc::boxed::Box::new(v))
+        }
+    }
+    impl ::core::convert::From<super::super::super::JoseJwtSignWithProviderRequest>
+    for ::core::option::Option<Operation> {
+        fn from(v: super::super::super::JoseJwtSignWithProviderRequest) -> Self {
+            Self::Some(Operation::from(v))
+        }
+    }
+    impl ::serde::Serialize for Operation {
+        fn serialize<__S: ::serde::Serializer>(
+            &self,
+            s: __S,
+        ) -> ::core::result::Result<__S::Ok, __S::Error> {
+            use ::serde::ser::SerializeMap;
+            let mut map = s.serialize_map(Some(1))?;
+            match self {
+                Self::Jws(v) => {
+                    map.serialize_entry("jws", &**v)?;
+                }
+                Self::Jwt(v) => {
+                    map.serialize_entry("jwt", &**v)?;
+                }
+            }
+            map.end()
+        }
+    }
+}
+pub mod jose_external_signature_prepare_response {
+    #[allow(unused_imports)]
+    use super::*;
+    #[derive(Clone, PartialEq)]
+    pub enum Outcome {
+        Result(
+            ::buffa::alloc::boxed::Box<
+                super::super::super::JoseExternalSignaturePrepareResult,
+            >,
+        ),
+        Error(::buffa::alloc::boxed::Box<super::super::super::JoseError>),
+    }
+    impl ::core::fmt::Debug for Outcome {
+        fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+            f.write_str("Outcome([REDACTED])")
+        }
+    }
+    impl ::buffa::sensitive::Zeroize for Outcome {
+        fn zeroize(&mut self) {
+            match self {
+                Self::Result(value) => ::buffa::sensitive::Zeroize::zeroize(&mut **value),
+                Self::Error(value) => ::buffa::sensitive::Zeroize::zeroize(&mut **value),
+            }
+        }
+    }
+    impl ::buffa::sensitive::ZeroizeOnDrop for Outcome {}
+    impl ::core::ops::Drop for Outcome {
+        fn drop(&mut self) {
+            ::buffa::sensitive::Zeroize::zeroize(self);
+        }
+    }
+    impl ::buffa::Oneof for Outcome {}
+    impl ::core::convert::From<super::super::super::JoseExternalSignaturePrepareResult>
+    for Outcome {
+        fn from(v: super::super::super::JoseExternalSignaturePrepareResult) -> Self {
+            Self::Result(::buffa::alloc::boxed::Box::new(v))
+        }
+    }
+    impl ::core::convert::From<super::super::super::JoseExternalSignaturePrepareResult>
+    for ::core::option::Option<Outcome> {
+        fn from(v: super::super::super::JoseExternalSignaturePrepareResult) -> Self {
             Self::Some(Outcome::from(v))
         }
     }

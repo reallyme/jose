@@ -36,7 +36,7 @@ plugins {
 }
 
 group = "me.really"
-version = "0.7.1"
+version = "0.8.0"
 
 dependencyLocking {
     lockAllConfigurations()
@@ -266,7 +266,7 @@ android {
     ndkVersion = androidNdkVersion
 
     defaultConfig {
-        minSdk = 24
+        minSdk = 26
         consumerProguardFiles("consumer-rules.pro")
         aarMetadata {
             minCompileSdk = 37
@@ -282,10 +282,12 @@ android {
         named("main") {
             java.directories.clear()
             java.directories.add("../kotlin/src/main/kotlin")
+            java.directories.add("src/main/kotlin")
             java.directories.add("../../gen/java")
             java.directories.add("../../gen/kotlin")
             kotlin.directories.clear()
             kotlin.directories.add("../kotlin/src/main/kotlin")
+            kotlin.directories.add("src/main/kotlin")
             kotlin.directories.add("../../gen/kotlin")
             jniLibs.directories.clear()
             jniLibs.directories.add(jniLibsDir.get().path)
@@ -309,6 +311,7 @@ android {
 }
 
 dependencies {
+    implementation("me.really:crypto-android:0.5.0")
     api("com.google.protobuf:protobuf-javalite:4.36.2")
     api("com.google.protobuf:protobuf-kotlin-lite:4.36.2")
 }

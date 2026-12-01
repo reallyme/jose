@@ -8,7 +8,7 @@ Windows x86-64.
 
 ```kotlin
 repositories { mavenCentral() }
-dependencies { implementation("me.really:jose:0.7.1") }
+dependencies { implementation("me.really:jose:0.8.0") }
 ```
 
 The SDK loads the bundled library into an owner-restricted directory and
@@ -21,6 +21,13 @@ and reason. `verifyJwt` requires `ReallyMeJoseJwtVerification.SignatureOnly`,
 `TemporalOnly(ReallyMeJoseJwtTemporalPolicy(...))`. Claims validation binds
 audience and optional issuer/subject; temporal-only validation does not establish
 recipient authorization.
+
+The `signJws` and `signJwt` overloads taking `ReallyMeJoseSignatureProvider`
+delegate signing to an explicit key owner. Use
+`ReallyMeJoseCryptoSignatureProvider.software(algorithm, privateKey)` with
+`use { ... }` to clear its key copy. This adapter uses published Crypto 0.5.0
+and supports EdDSA, ES256 and ES256K. JOSE retains header, claim, encoding and
+size policy and verifies the returned signature against the bound public key.
 
 Use `ByteArray` for sensitive inputs and avoid converting keys, plaintext,
 claims, or JWK JSON to strings. The facade clears its owned request and response

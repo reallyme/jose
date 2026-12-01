@@ -4,7 +4,9 @@
 
 //! Pair generated operation results with their exact response branch.
 
-use super::{canonical_response, jose_error, JoseWireResult};
+use super::{
+    backend_output_error, boundary_response, canonical_response, jose_error, JoseWireResult,
+};
 use crate::api::contract::__buffa::oneof::{
     jose_contract_info_response::Outcome as ContractInfoOutcome,
     jose_jwe_decrypt_response::Outcome as JweDecryptOutcome,
@@ -117,6 +119,31 @@ pub(super) fn jws_sign_response(
     canonical_response(Response::JwsSign(Box::new(JoseJwsSignResponse {
         outcome: Some(outcome),
     })))
+}
+
+pub(super) fn external_signature_prepare_response(
+    result: JoseWireResult<crate::api::contract::JoseExternalSignaturePrepareResult>,
+) -> JoseOperationResponse {
+    use crate::api::contract::__buffa::oneof::jose_external_signature_prepare_response::Outcome;
+    let outcome = match result {
+        Ok(result) => Outcome::Result(Box::new(result)),
+        Err(error) => Outcome::Error(Box::new(jose_error(error))),
+    };
+    canonical_response(Response::ExternalSignaturePrepare(Box::new(
+        crate::api::contract::JoseExternalSignaturePrepareResponse::default().with_outcome(outcome),
+    )))
+}
+
+pub(super) fn external_signature_complete_response(
+    result: JoseWireResult<JoseCompactResult>,
+) -> JoseOperationResponse {
+    let outcome = match result {
+        Ok(result) => JwsSignOutcome::Result(Box::new(result)),
+        Err(error) => JwsSignOutcome::Error(Box::new(jose_error(error))),
+    };
+    canonical_response(Response::ExternalSignatureComplete(Box::new(
+        JoseJwsSignResponse::default().with_outcome(outcome),
+    )))
 }
 
 pub(super) fn jws_verify_response(
@@ -386,4 +413,42 @@ pub(super) fn jws_compose_backend_response() -> JoseOperationResponse {
             Outcome::Error(Box::new(jose_error(super::backend_output_error()))),
         ),
     )))
+}
+
+pub(super) fn operation_scoped_backend_error(
+    mut response: JoseOperationResponse,
+) -> JoseOperationResponse {
+    let error = backend_output_error();
+    match response.response.take() {
+        Some(Response::ExternalSignaturePrepare(_)) => {
+            external_signature_prepare_response(Err(error))
+        }
+        Some(Response::ExternalSignatureComplete(_)) => {
+            external_signature_complete_response(Err(error))
+        }
+        Some(Response::JwsFrameUnauthenticated(_)) => jws_frame_backend_response(),
+        Some(Response::JwsComposeUnauthenticated(_)) => jws_compose_backend_response(),
+        Some(Response::JwkThumbprintSha256(_)) => jwk_thumbprint_sha256_response(Err(error)),
+        Some(Response::JwsSign(_)) => jws_sign_response(Err(error)),
+        Some(Response::JwsVerify(_)) => jws_verify_response(Err(error)),
+        Some(Response::JwsSignWithProvider(_)) => jws_sign_with_provider_response(Err(error)),
+        Some(Response::JwsVerifyWithProvider(_)) => jws_verify_with_provider_response(Err(error)),
+        Some(Response::JwsInspect(_)) => jws_inspect_response(Err(error)),
+        Some(Response::JwtEncodeUnsigned(_)) => jwt_encode_unsigned_response(Err(error)),
+        Some(Response::JwtDecodeUnsigned(_)) => jwt_decode_unsigned_response(Err(error)),
+        Some(Response::JwtSign(_)) => jwt_sign_response(Err(error)),
+        Some(Response::JwtVerify(_)) => jwt_verify_response(Err(error)),
+        Some(Response::JweEncrypt(_)) => jwe_encrypt_response(Err(error)),
+        Some(Response::JweDecrypt(_)) => jwe_decrypt_response(Err(error)),
+        Some(Response::BoundaryError(_)) | None => boundary_response(error),
+        Some(Response::SignatureSign(_)) => signature_sign_response(Err(error)),
+        Some(Response::SignatureVerify(_)) => signature_verify_response(Err(error)),
+        Some(Response::SignatureSuiteInfo(_)) => signature_suite_info_response(Err(error)),
+        Some(Response::JwtSignWithProvider(_)) => jwt_sign_with_provider_response(Err(error)),
+        Some(Response::JweDeriveKey(_)) => jwe_derive_key_response(Err(error)),
+        Some(Response::JweEncryptWithProvider(_)) => jwe_encrypt_with_provider_response(Err(error)),
+        Some(Response::JweDecryptWithProvider(_)) => jwe_decrypt_with_provider_response(Err(error)),
+        Some(Response::ContractInfo(_)) => contract_info_response(Err(error)),
+        Some(Response::JwtClaimsParse(_)) => jwt_claims_parse_response(Err(error)),
+    }
 }

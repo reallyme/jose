@@ -141,7 +141,7 @@ export const validateAlgorithm = (value: number, allowed: ReadonlyArray<number>)
   if (!allowed.includes(value)) invalidInput();
 };
 
-const throwJoseError = (error: JoseError): never => {
+export const throwJoseError = (error: JoseError): never => {
   requireClean(error);
   if (error.error.case !== undefined) requireClean(error.error.value);
   const branch = error.error.case;

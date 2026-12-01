@@ -663,6 +663,54 @@ public object JoseOperationResponseKt {
     }
 
     /**
+     * `.reallyme.jose.v1.JoseExternalSignaturePrepareResponse external_signature_prepare = 5000 [json_name = "externalSignaturePrepare"];`
+     */
+    public var externalSignaturePrepare: me.really.jose.v1.JoseExternalSignaturePrepareResponse
+      @kotlin.jvm.JvmName("getExternalSignaturePrepare")
+        get() = _builder.externalSignaturePrepare
+      @kotlin.jvm.JvmName("setExternalSignaturePrepare")
+        set(value) {
+        _builder.externalSignaturePrepare = value
+      }
+    /**
+     * `.reallyme.jose.v1.JoseExternalSignaturePrepareResponse external_signature_prepare = 5000 [json_name = "externalSignaturePrepare"];`
+     */
+    public fun clearExternalSignaturePrepare() {
+      _builder.clearExternalSignaturePrepare()
+    }
+    /**
+     * `.reallyme.jose.v1.JoseExternalSignaturePrepareResponse external_signature_prepare = 5000 [json_name = "externalSignaturePrepare"];`
+     * @return Whether the externalSignaturePrepare field is set.
+     */
+    public fun hasExternalSignaturePrepare(): kotlin.Boolean {
+      return _builder.hasExternalSignaturePrepare()
+    }
+
+    /**
+     * `.reallyme.jose.v1.JoseJwsSignResponse external_signature_complete = 5001 [json_name = "externalSignatureComplete"];`
+     */
+    public var externalSignatureComplete: me.really.jose.v1.JoseJwsSignResponse
+      @kotlin.jvm.JvmName("getExternalSignatureComplete")
+        get() = _builder.externalSignatureComplete
+      @kotlin.jvm.JvmName("setExternalSignatureComplete")
+        set(value) {
+        _builder.externalSignatureComplete = value
+      }
+    /**
+     * `.reallyme.jose.v1.JoseJwsSignResponse external_signature_complete = 5001 [json_name = "externalSignatureComplete"];`
+     */
+    public fun clearExternalSignatureComplete() {
+      _builder.clearExternalSignatureComplete()
+    }
+    /**
+     * `.reallyme.jose.v1.JoseJwsSignResponse external_signature_complete = 5001 [json_name = "externalSignatureComplete"];`
+     * @return Whether the externalSignatureComplete field is set.
+     */
+    public fun hasExternalSignatureComplete(): kotlin.Boolean {
+      return _builder.hasExternalSignatureComplete()
+    }
+
+    /**
      * `.reallyme.jose.v1.JoseContractInfoResponse contract_info = 7000 [json_name = "contractInfo"];`
      */
     public var contractInfo: me.really.jose.v1.JoseContractInfoResponse
@@ -765,6 +813,12 @@ public val me.really.jose.v1.JoseOperationResponseOrBuilder.jweDecryptWithProvid
 
 public val me.really.jose.v1.JoseOperationResponseOrBuilder.jwkThumbprintSha256OrNull: me.really.jose.v1.JoseJwkThumbprintSha256Response?
   get() = if (hasJwkThumbprintSha256()) getJwkThumbprintSha256() else null
+
+public val me.really.jose.v1.JoseOperationResponseOrBuilder.externalSignaturePrepareOrNull: me.really.jose.v1.JoseExternalSignaturePrepareResponse?
+  get() = if (hasExternalSignaturePrepare()) getExternalSignaturePrepare() else null
+
+public val me.really.jose.v1.JoseOperationResponseOrBuilder.externalSignatureCompleteOrNull: me.really.jose.v1.JoseJwsSignResponse?
+  get() = if (hasExternalSignatureComplete()) getExternalSignatureComplete() else null
 
 public val me.really.jose.v1.JoseOperationResponseOrBuilder.contractInfoOrNull: me.really.jose.v1.JoseContractInfoResponse?
   get() = if (hasContractInfo()) getContractInfo() else null

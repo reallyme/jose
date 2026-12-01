@@ -17,7 +17,7 @@ on:
         description: Release version without leading v
         required: true
         type: string
-        default: '0.7.1'
+        default: '0.8.0'
 
 permissions:
   contents: read
@@ -59,7 +59,7 @@ jobs:
       - name: Install release Rust toolchain
         uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master
         with:
-          toolchain: 1.100.0
+          toolchain: 1.100.1
 
       - name: Install dependency maintenance tools
         uses: taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83 # v2.90.11
@@ -69,7 +69,7 @@ jobs:
 
       - name: Install pinned dependency update checker
         # The current installer catalog does not yet include this release.
-        run: cargo +1.100.0 install cargo-outdated --version '=0.20.0' --locked
+        run: cargo +1.100.1 install cargo-outdated --version '=0.20.0' --locked
 
       - name: Install Node
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -81,7 +81,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: reallyme/release-readiness
-          ref: f1bfe27f6a732adb9e8dc65252dd4070f34470da
+          ref: 6846528ed9ada3f1d2a0d34004b01e9a8dcf053d
           path: .release-readiness
           persist-credentials: false
 
@@ -136,7 +136,7 @@ jobs:
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master
         with:
-          toolchain: 1.100.0
+          toolchain: 1.100.1
           components: rustfmt, clippy
           targets: wasm32-unknown-unknown
 
@@ -154,7 +154,7 @@ jobs:
 
       - name: Install cargo-deny
         # The patched release is newer than the pinned installer catalog.
-        run: cargo +1.100.0 install cargo-deny --version '=0.22.2' --locked --force
+        run: cargo +1.100.1 install cargo-deny --version '=0.22.2' --locked --force
 
       - name: Install cargo-audit
         uses: taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83 # v2.90.11
@@ -278,7 +278,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: reallyme/release-readiness
-          ref: f1bfe27f6a732adb9e8dc65252dd4070f34470da
+          ref: 6846528ed9ada3f1d2a0d34004b01e9a8dcf053d
           path: .release-readiness
           persist-credentials: false
 

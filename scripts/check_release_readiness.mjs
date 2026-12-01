@@ -60,7 +60,7 @@ const assertRawContains = (path, needle, description) => {
   }
 };
 
-assertReallyMeReleasePackagePolicy({ version: "0.9.10" });
+assertReallyMeReleasePackagePolicy({ version: "0.9.12" });
 assertWorkflowActionsPinned();
 for (const [workflow, job] of [
   [".github/workflows/fuzz-ci.yml", "build"],
@@ -84,17 +84,17 @@ runNodeCheck("scripts/generate-swift-cleanup.test.mjs");
 runNodeCheck("scripts/maven_central_bundle.test.mjs");
 runNodeCheck("scripts/release_crate_archives.test.mjs");
 
-const crateVersion = "0.7.1";
+const crateVersion = "0.8.0";
 const protoCrateVersion = crateVersion;
 const buffaVersion = "0.1.3";
-const cryptoVersion = "0.4.8";
+const cryptoVersion = "0.5.0";
 const codecVersion = "0.4.6";
 const npmPackageVersion = crateVersion;
 run(process.execPath, ["scripts/verify_sdk_release_version.mjs", crateVersion]);
 const rustSemverBaselineCommit = "5bef20507fb65b19ef8969b5795ddf01620ed668";
-const releaseReadinessCommit = "f1bfe27f6a732adb9e8dc65252dd4070f34470da";
+const releaseReadinessCommit = "6846528ed9ada3f1d2a0d34004b01e9a8dcf053d";
 const releaseReadinessCommand = "node .release-readiness/scripts/run-consumer-check.mjs";
-const releaseRust = "1.100.0";
+const releaseRust = "1.100.1";
 const minimumRust = "1.100.0";
 const rustWorkflow = ".github/workflows/rust-ci.yml";
 const cargoDenyInstall = `cargo +${releaseRust} install cargo-deny --version '=0.22.2' --locked --force`;
@@ -347,6 +347,21 @@ if (npmPackage.publishConfig?.registry !== "https://registry.npmjs.org/") {
   fail("TypeScript package registry must be the public npm registry");
 }
 assertContains("packages/ts/package.json", '"@bufbuild/protobuf": "2.17.0"');
+if (npmPackage.dependencies?.["@reallyme/crypto"] !== cryptoVersion) {
+  fail("TypeScript must use the coordinated published Crypto SDK version");
+}
+const npmSdkLock = readJson("packages/ts/package-lock.json");
+for (const [name, version] of [["crypto", cryptoVersion], ["codec", codecVersion]]) {
+  if (npmSdkLock.packages?.[`node_modules/@reallyme/${name}`]?.version !== version) {
+    fail(`TypeScript must lock the coordinated ${name} SDK version`);
+  }
+}
+for (const [directory, suffix] of [["kotlin", ""], ["kotlin-android", "-android"]]) {
+  assertContains(`packages/${directory}/build.gradle.kts`, `implementation("me.really:crypto${suffix}:${cryptoVersion}")`);
+  for (const [name, version] of [["crypto", cryptoVersion], ["codec", codecVersion]]) {
+    assertContains(`packages/${directory}/gradle.lockfile`, `me.really:${name}${suffix}:${version}=`);
+  }
+}
 assertContains("packages/ts/package-lock.json", '"name": "@reallyme/jose"');
 assertContains("packages/ts/package-lock.json", `"version": "${npmPackageVersion}"`);
 assertContains("packages/ts/tsconfig.json", '"strict": true');
@@ -1353,6 +1368,12 @@ assertContains("Package.swift", ".reallyme-jose-runtime-ffi");
 assertContains("Package.swift", "FileManager.default.fileExists");
 assertContains("Package.swift", 'https://github.com/reallyme/jose/releases/download/v\\(ffiArtifactVersion)/ReallyMeJOSEFFI.xcframework.zip');
 assertContains("Package.resolved", '"version" : "1.41.0"');
+const swiftSdkPins = readJson("Package.resolved").pins;
+for (const [identity, version] of [["crypto", cryptoVersion], ["codec", codecVersion]]) {
+  if (!Array.isArray(swiftSdkPins) || swiftSdkPins.filter((pin) => pin.identity === identity && pin.state?.version === version).length !== 1) {
+    fail(`Swift must lock the coordinated ${identity} SDK version`);
+  }
+}
 assertContains("gen/swift/reallyme/jose/v1/jose.pb.swift", "public nonisolated struct ReallyMeProtoJoseOperationRequest");
 assertContains("gen/swift/reallyme/jose/v1/jose.pb.swift", "public nonisolated struct ReallyMeProtoJoseOperationResponse");
 assertContains(
@@ -1676,7 +1697,9 @@ assertContains("packages/kotlin-android/gradle.lockfile", "org.apache.commons:co
 assertContains("packages/kotlin-android/gradle.lockfile", "org.apache.httpcomponents:httpclient:4.5.14=androidLintTool");
 assertContains("packages/kotlin-android/build.gradle.kts", "compileSdk = 37");
 assertContains("packages/kotlin-android/build.gradle.kts", "minCompileSdk = 37");
-assertContains("packages/kotlin-android/build.gradle.kts", "minSdk = 24");
+assertContains("packages/kotlin-android/build.gradle.kts", "minSdk = 26");
+assertContains("packages/kotlin-android/consumer-r8-runtime/build.gradle.kts", "minSdk = 26");
+assertContains("scripts/build_android_native_resources.sh", 'ANDROID_API="${ANDROID_API:-26}"');
 assertContains("packages/kotlin-android/consumer-r8-runtime/build.gradle.kts", "compileSdk = 37");
 assertContains("packages/kotlin-android/consumer-r8-runtime/build.gradle.kts", "targetSdk = 37");
 assertContains("packages/kotlin-android/build.gradle.kts", 'artifactId = "jose-android"');
@@ -1744,7 +1767,7 @@ if (
 ) {
   fail("Android runtime gate must wait for the package manager before installation");
 }
-assertMarkdownContains("packages/kotlin-android/README.md", "API 24 or newer");
+assertMarkdownContains("packages/kotlin-android/README.md", "API 26 or newer");
 assertMarkdownContains("packages/kotlin-android/README.md", "minified consumer APK");
 assertMarkdownContains("packages/kotlin-android/README.md", "16 KiB");
 assertContains("packages/kotlin-android/gradlew", "../kotlin/gradlew");
@@ -1884,9 +1907,14 @@ const explicitlyTestOnlyRustFiles = new Set([
   ...schemaSelectorTestModules.map((module) => `crates/jose/src/generated_contract/${module}_tests.rs`),
   "crates/jose/src/measure_encoding_tests.rs",
   "crates/jose/src/operation_contract/jws/verify_tests.rs",
+  "crates/jose/src/operation_contract/protobuf/external_signature_tests.rs",
   ...["admission", "budgets", "contract"].map((module) =>
     `crates/jose/src/jws/transport/tests/${module}_tests.rs`),
 ]);
+assertContains(
+  "crates/jose/src/operation_contract/protobuf/external_signature.rs",
+  '#[cfg(test)]\n#[path = "external_signature_tests.rs"]\nmod tests;',
+);
 assertContains("crates/jose/src/jws/transport/mod.rs", "#[cfg(test)]\nmod tests;");
 for (const module of ["admission", "budgets", "contract"]) {
   assertContains("crates/jose/src/jws/transport/tests/mod.rs", `mod ${module}_tests;`);
@@ -2265,7 +2293,7 @@ assertSwiftSourcePolicy({
   ]),
 });
 assertKotlinSourcePolicy({
-  roots: ["packages/kotlin/src"],
+  roots: ["packages/kotlin/src", "packages/kotlin-android/src"],
   generatedPrefixes: ["gen/kotlin"],
   configuration: {
     files: [{

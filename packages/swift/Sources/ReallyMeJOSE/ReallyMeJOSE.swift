@@ -345,7 +345,7 @@ public struct ReallyMeJOSE: Sendable {
     try provider.executeJSON(request)
   }
 
-  private func execute(
+  func execute(
     _ request: inout ReallyMeProtoJoseOperationRequest
   ) throws(ReallyMeJOSEError) -> ReallyMeProtoJoseOperationResponse {
     defer { wipeRequest(&request) }
@@ -380,7 +380,7 @@ public struct ReallyMeJOSE: Sendable {
     return response
   }
 
-  private func requireAggregateInput(_ lengths: [Int]) throws(ReallyMeJOSEError) {
+  func requireAggregateInput(_ lengths: [Int]) throws(ReallyMeJOSEError) {
     var aggregate = 0
     for length in lengths {
       let (sum, overflow) = aggregate.addingReportingOverflow(length)

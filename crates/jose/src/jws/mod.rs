@@ -7,7 +7,7 @@
 mod authenticated;
 pub(crate) mod parse_compact;
 pub(crate) mod parse_header;
-mod provider;
+pub(crate) mod provider;
 pub(crate) mod sign;
 pub(crate) mod sign_p256;
 pub mod suites;

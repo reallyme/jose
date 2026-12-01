@@ -8,6 +8,7 @@ import { spawnSync } from "node:child_process";
 const testFiles = [
   "test/reallyme-jose.test.mjs",
   "test/vector-conformance.test.mjs",
+  "test/signature-provider.test.mjs",
 ];
 const minimumTests = 21;
 

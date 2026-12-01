@@ -45,7 +45,7 @@ Java 21 and Kotlin 2.4 callers. It reaches the same C ABI through JNI, loads
 integrity-checked platform resources from an owner-restricted directory, and
 keeps generated Java/Kotlin protobuf messages behind the supported API.
 
-The separate `me.really:jose-android` AAR supports API 24 and newer with
+The separate `me.really:jose-android` AAR supports API 26 and newer with
 `arm64-v8a`, `armeabi-v7a`, `x86_64`, and `x86` native libraries. Its build
 binds every library to the source commit and verifies the completed archive;
 CI also executes the minified release consumer on an Android emulator.
@@ -92,7 +92,7 @@ prompt before running these commands.
 export MAVEN_SIGNING_KEY_ID='<long GPG key ID or fingerprint>'
 export MAVEN_SIGNING_PASSWORD
 export KOTLIN_NATIVE_RESOURCES_DIR="$PWD/build/kotlin-native-resources"
-export ANDROID_NDK_HOME="${ANDROID_HOME}/ndk/29.0.14206865"
+export ANDROID_NDK_HOME="${ANDROID_HOME}/ndk/30.0.16248370"
 scripts/maven-central-bundle.local.sh
 ```
 
@@ -113,7 +113,7 @@ node .release-readiness/scripts/run-consumer-check.mjs
 ```
 
 The `.release-readiness` checkout is pinned to commit
-`f1bfe27f6a732adb9e8dc65252dd4070f34470da` (release v0.9.10) before execution.
+`6846528ed9ada3f1d2a0d34004b01e9a8dcf053d` (release v0.9.12) before execution.
 Package preflight also checks dependency freshness, security advisories, and
 CI action and tool pins. With cargo-audit 0.23.0 and cargo-outdated 0.20.0
 installed, run it locally before preparing a candidate:
@@ -127,7 +127,7 @@ generated bindings locally:
 
 ```sh
 RELEASE_READINESS_PUBLIC_REPO=true node ../release-readiness/scripts/run-consumer-check.mjs --check-workflows
-RELEASE_READINESS_PUBLIC_REPO=true RELEASE_VERSION=0.7.1 \
+RELEASE_READINESS_PUBLIC_REPO=true RELEASE_VERSION=0.8.0 \
   node ../release-readiness/scripts/run-consumer-check.mjs \
   --generated-freshness --release-packages --policy-only
 ```
@@ -147,22 +147,22 @@ service-discovery model. Those concerns belong to the embedding application.
 
 ```toml
 [dependencies]
-reallyme-jose = "0.7.1"
+reallyme-jose = "0.8.0"
 ```
 
 ```sh
-npm install @reallyme/jose@0.7.1
+npm install @reallyme/jose@0.8.0
 ```
 
 ## Supported JOSE Surface
 
 `reallyme-jose` supports a deliberately small JOSE profile:
 
-- compact JWS for `ES256` and `EdDSA`;
+- built-in compact JWS for `ES256` and `EdDSA`;
 - unsigned JWT parsing, plus signed JWT verification with algorithm/key binding,
   temporal policy, and `typ` policy;
 - JWT signing and verification for `ES256`, `ES256K`, and `EdDSA`; `ES256K`
-  is JWT-only and uses the low-S secp256k1 policy enforced by
+  uses the low-S secp256k1 policy enforced by
   `reallyme-crypto`;
 - compact JWE encryption and decryption for `dir` and `ECDH-ES`;
 - AES-GCM content encryption with `A128GCM`, `A192GCM`, and `A256GCM`;
@@ -306,6 +306,21 @@ TypeScript preserves its string `code` and exposes the protobuf value as
 | TypeScript/WASM | Explicit installation is required. A missing provider reports `PROVIDER_NOT_INSTALLED`, and setup failures report `PROVIDER_FAILURE`. |
 | Swift | The native loader distinguishes unsupported platform, missing library, load failure, missing symbol, and incompatible ABI. For `nativeSymbolMissing`, check the library's exports. |
 | Kotlin/Java and Android | The native loader reports setup failures through `NativeProviderFailure` with `PROVIDER_FAILURE`. |
+
+SDK signing providers are explicit, process-local capabilities. The shared core
+validates JWS/JWT inputs, prepares exact signing bytes, and verifies the returned
+signature against the bound public key before composing output. Preparation is
+unauthenticated. Codec encoding and JOSE policy remain in the shared Rust core.
+
+| Signing adapter | Key custody | Algorithms |
+| --- | --- | --- |
+| Swift Crypto 0.5.0 | Owned software key or existing Secure Enclave handle | EdDSA, ES256, ES256K; Secure Enclave: ES256 |
+| Kotlin Crypto 0.5.0 | Owned software key; Android also accepts existing hardware Keystore handles | EdDSA, ES256, ES256K; Keystore: ES256 |
+| npm Crypto 0.5.0 | Owned software key; caller-supplied providers may sign asynchronously | EdDSA, ES256, ES256K |
+
+Platform handles never enter the JOSE wire request. Provider failure does not
+select a fallback key or backend. Existing raw-key operations retain their
+behavior. No WebCrypto signing provider is supplied by Crypto 0.5.0.
 
 JWT wire header policy is presence-sensitive: an omitted policy requires an
 explicit `typ: JWT` header. To accept tokens from a legacy issuer that omits

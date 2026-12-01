@@ -56,6 +56,10 @@ pub enum JoseOperationKind {
     JwsFrameUnauthenticated,
     /// Schema-defined JwsComposeUnauthenticated identity.
     JwsComposeUnauthenticated,
+    /// Schema-defined ExternalSignaturePrepare identity.
+    ExternalSignaturePrepare,
+    /// Schema-defined ExternalSignatureComplete identity.
+    ExternalSignatureComplete,
 }
 
 impl TryFrom<buffa::EnumValue<crate::api::contract::JoseOperationKind>> for JoseOperationKind {
@@ -102,6 +106,12 @@ impl TryFrom<buffa::EnumValue<crate::api::contract::JoseOperationKind>> for Jose
             }
             Some(Contract::JOSE_OPERATION_KIND_JWS_COMPOSE_UNAUTHENTICATED) => {
                 Ok(Self::JwsComposeUnauthenticated)
+            }
+            Some(Contract::JOSE_OPERATION_KIND_EXTERNAL_SIGNATURE_PREPARE) => {
+                Ok(Self::ExternalSignaturePrepare)
+            }
+            Some(Contract::JOSE_OPERATION_KIND_EXTERNAL_SIGNATURE_COMPLETE) => {
+                Ok(Self::ExternalSignatureComplete)
             }
             _ => Err(crate::wire::JoseWireError::backend_internal(
                 crate::api::contract::JoseErrorReason::JOSE_ERROR_REASON_BACKEND_INTERNAL,
@@ -151,6 +161,12 @@ impl From<JoseOperationKind> for Contract {
             }
             JoseOperationKind::JwsComposeUnauthenticated => {
                 Self::JOSE_OPERATION_KIND_JWS_COMPOSE_UNAUTHENTICATED
+            }
+            JoseOperationKind::ExternalSignaturePrepare => {
+                Self::JOSE_OPERATION_KIND_EXTERNAL_SIGNATURE_PREPARE
+            }
+            JoseOperationKind::ExternalSignatureComplete => {
+                Self::JOSE_OPERATION_KIND_EXTERNAL_SIGNATURE_COMPLETE
             }
         }
     }

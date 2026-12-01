@@ -34,6 +34,22 @@ private const val MAX_PROTOBUF_RECURSION_DEPTH: Int = JoseContractValues.PROTO_R
 public object ReallyMeJose {
     @JvmStatic
     public fun signJws(
+        protectedHeaderJson: ByteArray,
+        payload: ByteArray,
+        provider: ReallyMeJoseSignatureProvider,
+        allowEmbeddedJwk: Boolean = false,
+    ): String = signExternalJws(protectedHeaderJson, payload, provider, allowEmbeddedJwk)
+
+    @JvmStatic
+    public fun signJwt(
+        claimsJson: ByteArray,
+        jwkJson: ByteArray,
+        provider: ReallyMeJoseSignatureProvider,
+        headerOptions: ReallyMeJoseJwtHeaderOptions? = null,
+    ): String = signExternalJwt(claimsJson, jwkJson, provider, headerOptions)
+
+    @JvmStatic
+    public fun signJws(
         algorithm: ReallyMeJoseSignatureAlgorithm,
         privateKey: ByteArray,
         payload: ByteArray,
@@ -268,7 +284,7 @@ public object ReallyMeJose {
     @JvmStatic
     public fun executeWireJsonRequest(request: ByteArray): ByteArray = executeOwned(request, true)
 
-    private fun <T> execute(request: JoseOperationRequest, consume: (JoseOperationResponse) -> T): T {
+    internal fun <T> execute(request: JoseOperationRequest, consume: (JoseOperationResponse) -> T): T {
         if (request.serializedSize > ReallyMeJoseRustNativeProvider.binaryRequestLimit()) {
             throw resourceLimit()
         }

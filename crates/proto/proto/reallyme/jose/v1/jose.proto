@@ -584,6 +584,8 @@ message JoseOperationResponse {
     JoseJweEncryptWithProviderResponse jwe_encrypt_with_provider = 3011;
     JoseJweDecryptWithProviderResponse jwe_decrypt_with_provider = 3012;
     JoseJwkThumbprintSha256Response jwk_thumbprint_sha256 = 4000;
+    JoseExternalSignaturePrepareResponse external_signature_prepare = 5000;
+    JoseJwsSignResponse external_signature_complete = 5001;
     JoseContractInfoResponse contract_info = 7000;
   }
 }
@@ -670,6 +672,8 @@ message JoseOperationRequest {
     // Rust adapter: jwk/thumbprint_sha256.rs#thumbprint_sha256
     // Rust adapter: jwk/borrow_json_members.rs#thumbprint_sha256_from_json
     JoseJwkThumbprintSha256Request jwk_thumbprint_sha256 = 4000;
+    JoseExternalSignaturePrepareRequest external_signature_prepare = 5000;
+    JoseExternalSignatureCompleteRequest external_signature_complete = 5001;
     JoseContractInfoRequest contract_info = 7000;
   }
 }
@@ -1183,6 +1187,55 @@ message JoseJwtSignWithProviderRequest {
   JoseJwtHeaderEncodeOptions header_options = 4;
 }
 
+// Shared signing preparation for SDK-owned or hardware-held keys. Neither
+// operation carries a private key or creates a global capability registry.
+// Only EdDSA, ES256 and ES256K are admitted. Input signer_handle fields must
+// be absent: the calling SDK retains its provider until completion.
+// Swift capability: CryptoSignatureProvider.swift#ReallyMeJOSESignatureProvider
+// Kotlin capability: SignatureProvider.kt#ReallyMeJoseSignatureProvider
+// TypeScript capability: signature-provider.ts#ReallyMeJoseSignatureProvider
+message JoseExternalSignatureInput {
+  oneof operation {
+    JoseJwsSignWithProviderRequest jws = 1;
+    JoseJwtSignWithProviderRequest jwt = 2;
+  }
+  // SENSITIVE: trusted provider public key; compressed SEC1 for EC, raw Ed25519.
+  // JWT input must bind the same key through its public JWK.
+  bytes public_key = 3;
+}
+
+message JoseExternalSignaturePrepareRequest {
+  JoseExternalSignatureInput input = 1;
+}
+
+// Unauthenticated bytes to give to the caller-owned signer. Preparation
+// neither signs nor authorizes a key. SDK owners must clear these bytes after
+// signing, including cancellation, provider failure and asynchronous rejection.
+message JoseExternalSignaturePrepareResult {
+  JoseSignatureAlgorithm algorithm = 1;
+  // SENSITIVE: exact JOSE signing input, including encoded private claims.
+  bytes signing_input = 2;
+}
+
+message JoseExternalSignaturePrepareResponse {
+  oneof outcome {
+    JoseExternalSignaturePrepareResult result = 1;
+    JoseError error = 2;
+  }
+}
+
+// Revalidates the original input, reconstructs its signing bytes and verifies
+// the returned signature against public_key before assembling a compact token.
+// No caller-supplied preparation result is trusted. Native ECDSA signers may
+// return canonical DER for ES256; fixed-width r||s is accepted for ES256 and
+// ES256K, and EdDSA requires its fixed-width RFC 8032 signature.
+message JoseExternalSignatureCompleteRequest {
+  JoseExternalSignatureInput input = 1;
+  // SENSITIVE: signature returned by the bound provider.
+  bytes signature = 2;
+  JoseSignatureEncoding encoding = 3;
+}
+
 // Native CompactJweProtectedHeader is a borrowed/owned view of these fields.
 // Party information is decoded bytes here and Base64URL in JOSE JSON.
 // Rust view: jwe/validate_header.rs#CompactJweProtectedHeader
@@ -1371,6 +1424,10 @@ enum JoseOperationKind {
   JOSE_OPERATION_KIND_JWS_FRAME_UNAUTHENTICATED = 1016;
   // Rust variant: JoseOperationKind.JwsComposeUnauthenticated
   JOSE_OPERATION_KIND_JWS_COMPOSE_UNAUTHENTICATED = 1017;
+  // Rust variant: JoseOperationKind.ExternalSignaturePrepare
+  JOSE_OPERATION_KIND_EXTERNAL_SIGNATURE_PREPARE = 5000;
+  // Rust variant: JoseOperationKind.ExternalSignatureComplete
+  JOSE_OPERATION_KIND_EXTERNAL_SIGNATURE_COMPLETE = 5001;
 }
 
 // Semantic native transport classes; C ABI numeric representations remain an

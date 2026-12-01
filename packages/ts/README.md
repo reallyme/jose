@@ -38,9 +38,19 @@ into a `Uint8Array`, and call `wasm.initSync({ module: bytes })` before installi
 the provider. Select a trusted module. Calls made without an installed provider
 return the local `provider-not-installed` SDK code.
 
-The provider supports EdDSA/ES256 compact JWS, EdDSA/ES256/ES256K JWT,
+The raw-key methods support EdDSA/ES256 compact JWS, EdDSA/ES256/ES256K JWT,
 direct-key JWE with A128GCM/A192GCM/A256GCM, and ECDH-ES P-256. ECDH-ES P-384
 and P-521 return `providerUnsupported`.
+
+`signJwsWithProvider(options, provider)` and `signJwtWithProvider(options, provider)`
+are asynchronous alternatives supporting EdDSA, ES256 and ES256K. Use
+`createReallyMeCryptoSignatureProvider(algorithm, privateKey)` for the published
+Crypto 0.5.0 software implementation and call `dispose()` when finished. Custom
+`ReallyMeJoseSignatureProvider` implementations may sign asynchronously and
+must transfer ownership of the returned signature array. JOSE snapshots caller
+inputs, clears owned buffers after settlement, and verifies the signature before
+composing output. Provider preparation does not authenticate the input. These
+APIs do not install a WebCrypto signer or change the existing raw-key methods.
 
 JWT verification requires `verification: { mode: "signatureOnly" }`,
 `{ mode: "claims", policy }`, or `{ mode: "temporalOnly", policy }`.

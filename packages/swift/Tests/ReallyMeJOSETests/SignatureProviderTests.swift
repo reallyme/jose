@@ -1,0 +1,119 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+//
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+import Foundation
+import ReallyMeCodec
+import ReallyMeCrypto
+import ReallyMeJOSEProto
+import Testing
+
+@testable import ReallyMeJOSE
+
+private let providerAlgorithms: [(ReallyMeJOSESignatureAlgorithm, ReallyMeJwkAlgorithm, String)] = [
+  (.edDSA, .ed25519, "EdDSA"), (.es256, .p256, "ES256"), (.es256k, .secp256k1, "ES256K"),
+]
+
+private func publicJWK(
+  _ provider: ReallyMeJOSECryptoSignatureProvider, _ curve: ReallyMeJwkAlgorithm
+) throws -> [UInt8] {
+  ReallyMeCryptoCodecProvider.install(try ReallyMeCodec())
+  return Array(
+    try ReallyMeJwk.toJcs(ReallyMeJwk.toJwk(algorithm: curve, publicKey: provider.publicKey)).utf8)
+}
+
+@Test func cryptoSDKProvidersMatchRawJWTAndPreserveExactJWSBytes() throws {
+  let jose = try configuredJOSE()
+  var secret = [UInt8](repeating: 23, count: 32)
+  defer { ReallyMeJOSEMemory.clearOwned(&secret) }
+  let claims = Array("{ \"sub\":\"synthetic\", \"aud\":\"test\" }".utf8)
+  for (algorithm, curve, label) in providerAlgorithms {
+    let provider = try ReallyMeJOSECryptoSignatureProvider(algorithm: algorithm, privateKey: secret)
+    defer { provider.close() }
+    let jwk = try publicJWK(provider, curve)
+    let compact = try jose.signJWT(claimsJSON: claims, jwkJSON: jwk, provider: provider)
+    let original = try jose.signJWT(claimsJSON: claims, jwkJSON: jwk, privateKey: secret)
+    #expect(compact == original)
+    let verified = try jose.verifyJWT(
+      compact: compact, jwkJSON: jwk, publicKey: provider.publicKey,
+      verification: .signatureOnly)
+    #expect(verified == claims)
+    let header = Array("{ \"typ\":\"JWT\", \"alg\":\"\(label)\" }".utf8)
+    let jws = try jose.signJWS(protectedHeaderJSON: header, payload: claims, provider: provider)
+    let members = jws.split(separator: ".", omittingEmptySubsequences: false)
+    #expect(members.count == 3)
+    // Base64URL decoding here only inspects public test fixtures.
+    func decoded(_ value: Substring) -> Data? {
+      let text = value.replacingOccurrences(of: "-", with: "+").replacingOccurrences(
+        of: "_", with: "/")
+      let padding = (4 - text.count % 4) % 4
+      return Data(base64Encoded: text + String(repeating: "=", count: padding))
+    }
+    #expect(decoded(members[0]) == Data(header))
+    #expect(decoded(members[1]) == Data(claims))
+    _ = try jose.verifyJWT(
+      compact: jws, jwkJSON: jwk, publicKey: provider.publicKey, verification: .signatureOnly)
+  }
+}
+
+private final class CountingSignatureProvider: ReallyMeJOSESignatureProvider {
+  let software: ReallyMeJOSECryptoSignatureProvider
+  var calls = 0
+  var forge = false
+  var algorithm: ReallyMeJOSESignatureAlgorithm { software.algorithm }
+  var encoding: ReallyMeProtoJoseSignatureEncoding { forge ? .fixedWidth : software.encoding }
+  var publicKey: [UInt8] { software.publicKey }
+  init(_ software: ReallyMeJOSECryptoSignatureProvider) { self.software = software }
+  func sign(message: [UInt8]) throws(ReallyMeJOSEError) -> [UInt8] {
+    calls += 1
+    if forge { return [UInt8](repeating: 1, count: 64) }
+    return try software.sign(message: message)
+  }
+}
+
+@Test func externalSigningRejectsInvalidInputBeforeProviderAndForgedCompletion() throws {
+  let jose = try configuredJOSE()
+  let software = try ReallyMeJOSECryptoSignatureProvider(
+    algorithm: .es256, privateKey: [UInt8](repeating: 23, count: 32))
+  defer { software.close() }
+  let provider = CountingSignatureProvider(software)
+  let claims = Array("{\"sub\":\"synthetic\"}".utf8)
+  #expect(throws: ReallyMeJOSEError.jose(branch: .primitive, reason: .jwsHeaderMismatch)) {
+    _ = try jose.signJWS(
+      protectedHeaderJSON: Array("{\"alg\":\"none\"}".utf8), payload: claims, provider: provider)
+  }
+  #expect(provider.calls == 0)
+  let other = try ReallyMeJOSECryptoSignatureProvider(
+    algorithm: .es256, privateKey: [UInt8](repeating: 24, count: 32))
+  defer { other.close() }
+  let mismatched = try publicJWK(other, .p256)
+  #expect(throws: ReallyMeJOSEError.jose(branch: .primitive, reason: .jwtSigningKeyMismatch)) {
+    _ = try jose.signJWT(claimsJSON: claims, jwkJSON: mismatched, provider: provider)
+  }
+  #expect(provider.calls == 0)
+  provider.forge = true
+  let jwk = try publicJWK(software, .p256)
+  #expect(throws: ReallyMeJOSEError.jose(branch: .primitive, reason: .jwtSigningKeyMismatch)) {
+    _ = try jose.signJWT(claimsJSON: claims, jwkJSON: jwk, provider: provider)
+  }
+  #expect(provider.calls == 1)
+}
+
+@Test func closedCryptoProviderFailsClosedAndRedactsStorage() throws {
+  let secret = [UInt8](repeating: 23, count: 32)
+  let provider = try ReallyMeJOSECryptoSignatureProvider(algorithm: .edDSA, privateKey: secret)
+  #expect(!String(reflecting: provider).contains("171717171717"))
+  #expect(Mirror(reflecting: provider).children.isEmpty)
+  provider.close()
+  provider.close()
+  #expect(throws: ReallyMeJOSEError.jose(branch: .provider, reason: .providerUnsupported)) {
+    _ = try provider.sign(message: [1])
+  }
+  #expect(secret == [UInt8](repeating: 23, count: 32))
+}
+
+@Test func malformedSecureEnclaveHandleHasNoSoftwareFallback() {
+  #expect(throws: ReallyMeJOSEError.jose(branch: .provider, reason: .providerUnsupported)) {
+    _ = try ReallyMeJOSECryptoSignatureProvider(secureEnclaveHandle: [])
+  }
+}

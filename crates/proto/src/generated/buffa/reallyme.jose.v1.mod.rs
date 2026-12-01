@@ -91,6 +91,15 @@ pub mod __buffa {
         reg.register_json_any(super::__JOSE_SIGNATURE_SUITE_INFO_REQUEST_JSON_ANY);
         reg.register_json_any(super::__JOSE_SIGNATURE_SUITE_INFO_RESULT_JSON_ANY);
         reg.register_json_any(super::__JOSE_JWT_SIGN_WITH_PROVIDER_REQUEST_JSON_ANY);
+        reg.register_json_any(super::__JOSE_EXTERNAL_SIGNATURE_INPUT_JSON_ANY);
+        reg.register_json_any(super::__JOSE_EXTERNAL_SIGNATURE_PREPARE_REQUEST_JSON_ANY);
+        reg.register_json_any(super::__JOSE_EXTERNAL_SIGNATURE_PREPARE_RESULT_JSON_ANY);
+        reg.register_json_any(
+            super::__JOSE_EXTERNAL_SIGNATURE_PREPARE_RESPONSE_JSON_ANY,
+        );
+        reg.register_json_any(
+            super::__JOSE_EXTERNAL_SIGNATURE_COMPLETE_REQUEST_JSON_ANY,
+        );
         reg.register_json_any(super::__JOSE_JWE_PROTECTED_HEADER_JSON_ANY);
         reg.register_json_any(super::__JOSE_JWE_DERIVE_KEY_REQUEST_JSON_ANY);
         reg.register_json_any(super::__JOSE_SECRET_BYTES_JSON_ANY);
@@ -237,6 +246,16 @@ pub use self::__buffa::view::JoseSignatureSuiteInfoRequestView;
 pub use self::__buffa::view::JoseSignatureSuiteInfoResultView;
 #[doc(inline)]
 pub use self::__buffa::view::JoseJwtSignWithProviderRequestView;
+#[doc(inline)]
+pub use self::__buffa::view::JoseExternalSignatureInputView;
+#[doc(inline)]
+pub use self::__buffa::view::JoseExternalSignaturePrepareRequestView;
+#[doc(inline)]
+pub use self::__buffa::view::JoseExternalSignaturePrepareResultView;
+#[doc(inline)]
+pub use self::__buffa::view::JoseExternalSignaturePrepareResponseView;
+#[doc(inline)]
+pub use self::__buffa::view::JoseExternalSignatureCompleteRequestView;
 #[doc(inline)]
 pub use self::__buffa::view::JoseJweProtectedHeaderView;
 #[doc(inline)]

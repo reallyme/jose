@@ -201,6 +201,12 @@ pub mod jose_operation_response {
                 Self::JwkThumbprintSha256(value) => {
                     ::buffa::sensitive::Zeroize::zeroize(&mut **value)
                 }
+                Self::ExternalSignaturePrepare(value) => {
+                    ::buffa::sensitive::Zeroize::zeroize(&mut **value)
+                }
+                Self::ExternalSignatureComplete(value) => {
+                    ::buffa::sensitive::Zeroize::zeroize(&mut **value)
+                }
                 Self::ContractInfo(value) => {
                     ::buffa::sensitive::Zeroize::zeroize(&mut **value)
                 }
@@ -356,6 +362,18 @@ pub mod jose_operation_response {
                 >,
             >,
         ),
+        ExternalSignaturePrepare(
+            ::buffa::alloc::boxed::Box<
+                super::super::super::super::__buffa::view::JoseExternalSignaturePrepareResponseView<
+                    'a,
+                >,
+            >,
+        ),
+        ExternalSignatureComplete(
+            ::buffa::alloc::boxed::Box<
+                super::super::super::super::__buffa::view::JoseJwsSignResponseView<'a>,
+            >,
+        ),
         ContractInfo(
             ::buffa::alloc::boxed::Box<
                 super::super::super::super::__buffa::view::JoseContractInfoResponseView<
@@ -440,6 +458,12 @@ pub mod jose_operation_request {
                     ::buffa::sensitive::Zeroize::zeroize(&mut **value)
                 }
                 Self::JwkThumbprintSha256(value) => {
+                    ::buffa::sensitive::Zeroize::zeroize(&mut **value)
+                }
+                Self::ExternalSignaturePrepare(value) => {
+                    ::buffa::sensitive::Zeroize::zeroize(&mut **value)
+                }
+                Self::ExternalSignatureComplete(value) => {
                     ::buffa::sensitive::Zeroize::zeroize(&mut **value)
                 }
                 Self::ContractInfo(value) => {
@@ -592,6 +616,20 @@ pub mod jose_operation_request {
         JwkThumbprintSha256(
             ::buffa::alloc::boxed::Box<
                 super::super::super::super::__buffa::view::JoseJwkThumbprintSha256RequestView<
+                    'a,
+                >,
+            >,
+        ),
+        ExternalSignaturePrepare(
+            ::buffa::alloc::boxed::Box<
+                super::super::super::super::__buffa::view::JoseExternalSignaturePrepareRequestView<
+                    'a,
+                >,
+            >,
+        ),
+        ExternalSignatureComplete(
+            ::buffa::alloc::boxed::Box<
+                super::super::super::super::__buffa::view::JoseExternalSignatureCompleteRequestView<
                     'a,
                 >,
             >,
@@ -974,6 +1012,84 @@ pub mod jose_jwe_decrypt_response {
         Result(
             ::buffa::alloc::boxed::Box<
                 super::super::super::super::__buffa::view::JoseJwePlaintextResultView<'a>,
+            >,
+        ),
+        Error(
+            ::buffa::alloc::boxed::Box<
+                super::super::super::super::__buffa::view::JoseErrorView<'a>,
+            >,
+        ),
+    }
+    impl<'a> ::core::fmt::Debug for Outcome<'a> {
+        fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+            f.write_str("Outcome([REDACTED])")
+        }
+    }
+}
+pub mod jose_external_signature_input {
+    #[allow(unused_imports)]
+    use super::*;
+    impl<'a> ::buffa::sensitive::Zeroize for Operation<'a> {
+        fn zeroize(&mut self) {
+            match self {
+                Self::Jws(value) => ::buffa::sensitive::Zeroize::zeroize(&mut **value),
+                Self::Jwt(value) => ::buffa::sensitive::Zeroize::zeroize(&mut **value),
+            }
+        }
+    }
+    impl<'a> ::buffa::sensitive::ZeroizeOnDrop for Operation<'a> {}
+    impl<'a> ::core::ops::Drop for Operation<'a> {
+        fn drop(&mut self) {
+            ::buffa::sensitive::Zeroize::zeroize(self);
+        }
+    }
+    #[derive(Clone)]
+    pub enum Operation<'a> {
+        Jws(
+            ::buffa::alloc::boxed::Box<
+                super::super::super::super::__buffa::view::JoseJwsSignWithProviderRequestView<
+                    'a,
+                >,
+            >,
+        ),
+        Jwt(
+            ::buffa::alloc::boxed::Box<
+                super::super::super::super::__buffa::view::JoseJwtSignWithProviderRequestView<
+                    'a,
+                >,
+            >,
+        ),
+    }
+    impl<'a> ::core::fmt::Debug for Operation<'a> {
+        fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+            f.write_str("Operation([REDACTED])")
+        }
+    }
+}
+pub mod jose_external_signature_prepare_response {
+    #[allow(unused_imports)]
+    use super::*;
+    impl<'a> ::buffa::sensitive::Zeroize for Outcome<'a> {
+        fn zeroize(&mut self) {
+            match self {
+                Self::Result(value) => ::buffa::sensitive::Zeroize::zeroize(&mut **value),
+                Self::Error(value) => ::buffa::sensitive::Zeroize::zeroize(&mut **value),
+            }
+        }
+    }
+    impl<'a> ::buffa::sensitive::ZeroizeOnDrop for Outcome<'a> {}
+    impl<'a> ::core::ops::Drop for Outcome<'a> {
+        fn drop(&mut self) {
+            ::buffa::sensitive::Zeroize::zeroize(self);
+        }
+    }
+    #[derive(Clone)]
+    pub enum Outcome<'a> {
+        Result(
+            ::buffa::alloc::boxed::Box<
+                super::super::super::super::__buffa::view::JoseExternalSignaturePrepareResultView<
+                    'a,
+                >,
             >,
         ),
         Error(
