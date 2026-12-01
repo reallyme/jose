@@ -56,7 +56,7 @@ jobs:
           printf 'RELEASE_VERSION=%s\n' "$release_version" >> "$GITHUB_ENV"
 
       - name: Test Swift release tooling
-        run: node --test scripts/prepare_swift_binary_manifest.test.mjs scripts/verify_swift_release_artifact.test.mjs
+        run: node --test scripts/prepare_swift_binary_manifest.test.mjs scripts/verify_swift_release_artifact.test.mjs scripts/isolate_swift_static_archive.test.mjs
 
       - name: Check generated Swift redaction
         run: node scripts/harden-generated-jose-swift.mjs --check-idempotent

@@ -19,25 +19,18 @@ import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
+import { swiftAbiSymbols } from "./isolate_swift_static_archive.mjs";
 
 const script = fileURLToPath(new URL("./verify_swift_release_artifact.mjs", import.meta.url));
-const requiredSymbols = [
-  "rm_jose_abi_version",
-  "rm_jose_execute_operation_v1",
-  "rm_jose_execute_operation_json_v1",
-  "rm_jose_zeroize_buffer",
-  "rm_jose_execute_owned_operation_v1",
-  "rm_jose_execute_owned_operation_json_v1",
-  "rm_jose_owned_response_view_v1",
-  "rm_jose_owned_response_release_v1",
-];
+const requiredSymbols = swiftAbiSymbols;
 
 const writeExecutable = (path, source) => {
   writeFileSync(path, source, { mode: 0o700 });
   chmodSync(path, 0o700);
 };
 
-const writeFixture = (root, { bound = true, forgedSidecar = false, omitSymbol = false, undefinedSymbol = false } = {}) => {
+const writeFixture = (root, { bound = true, forgedSidecar = false, omitSymbol = false,
+  undefinedSymbol = false, implementationSymbol = false, omitArchitecture = false } = {}) => {
   const payload = join(root, "payload");
   const framework = join(payload, "ReallyMeJOSEFFI.xcframework");
   const slices = [
@@ -94,9 +87,9 @@ let ffiArtifactLocalPathOverride = ""
   const symbols = omitSymbol ? requiredSymbols.slice(1) : requiredSymbols;
   writeExecutable(
     join(llvmBin, "llvm-nm"),
-    `#!/bin/sh\nprintf '%s\\n' ${symbols.map((symbol, index) =>
+    `#!/bin/sh\n${omitArchitecture ? 'test "$1" != "--arch=x86_64" || exit 0\n' : ""}printf '%s\\n' ${symbols.map((symbol, index) =>
       `'00000000 ${undefinedSymbol && index === 0 ? "U" : "T"} _${symbol}'`
-    ).join(" ")}\n`,
+    ).join(" ")}${implementationSymbol ? " '00000000 T _rust_eh_personality'" : ""}\n`,
   );
   return {
     archive,
@@ -146,6 +139,14 @@ test("rejects an archive whose native slices omit a required ABI symbol", () => 
     assert.throws(() => runVerifier(writeFixture(root, { omitSymbol: true })));
   } finally {
     rmSync(root, { force: true, recursive: true });
+  }
+});
+
+test("rejects a missing architecture and externally visible Rust implementation symbols", () => {
+  for (const options of [{ omitArchitecture: true }, { implementationSymbol: true }]) {
+    const root = mkdtempSync(join(tmpdir(), "reallyme-jose-swift-release-"));
+    try { assert.throws(() => runVerifier(writeFixture(root, options))); }
+    finally { rmSync(root, { force: true, recursive: true }); }
   }
 });
 

@@ -8,6 +8,7 @@ import { assertPublicationPrivacy } from "./check-publication-privacy.mjs";
 import { lstatSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+import { swiftAbiSymbols } from "./isolate_swift_static_archive.mjs";
 
 const checksumPattern = /^[0-9a-f]{64}$/u;
 const versionPattern = /^(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)$/u;
@@ -104,9 +105,9 @@ if (!manifest.includes("ReallyMeJOSEFFI.xcframework.zip") || !manifest.includes(
 }
 
 const libraries = [
-  "ReallyMeJOSEFFI.xcframework/macos-arm64_x86_64/libreallyme_jose_ffi_macos.a",
-  "ReallyMeJOSEFFI.xcframework/ios-arm64/libreallyme_jose_ffi_ios.a",
-  "ReallyMeJOSEFFI.xcframework/ios-arm64_x86_64-simulator/libreallyme_jose_ffi_ios_simulator.a",
+  ["ReallyMeJOSEFFI.xcframework/macos-arm64_x86_64/libreallyme_jose_ffi_macos.a", ["arm64", "x86_64"]],
+  ["ReallyMeJOSEFFI.xcframework/ios-arm64/libreallyme_jose_ffi_ios.a", ["arm64"]],
+  ["ReallyMeJOSEFFI.xcframework/ios-arm64_x86_64-simulator/libreallyme_jose_ffi_ios_simulator.a", ["arm64", "x86_64"]],
 ];
 let llvmNm;
 try {
@@ -120,21 +121,12 @@ try {
 } catch {
   fail("the Rust toolchain LLVM symbol inspector is unavailable");
 }
-const requiredSymbols = [
-  "rm_jose_abi_version",
-  "rm_jose_execute_operation_v1",
-  "rm_jose_execute_operation_json_v1",
-  "rm_jose_zeroize_buffer",
-  "rm_jose_execute_owned_operation_v1",
-  "rm_jose_execute_owned_operation_json_v1",
-  "rm_jose_owned_response_view_v1",
-  "rm_jose_owned_response_release_v1",
-];
+const requiredSymbols = swiftAbiSymbols;
 const temporaryDirectory = mkdtempSync(join(tmpdir(), "reallyme-jose-swift-"));
 class SwiftArtifactError extends Error {}
 let verificationFailure;
 try {
-  for (const [index, library] of libraries.entries()) {
+  for (const [index, [library, architectures]] of libraries.entries()) {
     if (!entries.includes(library)) throw new SwiftArtifactError(`XCFramework is missing ${library}`);
     const bytes = execFileSync("unzip", ["-p", archivePath, library], {
       encoding: null,
@@ -143,15 +135,29 @@ try {
     });
     const path = join(temporaryDirectory, `slice-${index}.a`);
     writeFileSync(path, bytes, { mode: 0o600 });
-    const symbols = execFileSync(llvmNm, ["-g", path], {
-      encoding: "utf8",
-      maxBuffer: 16_777_216,
-      stdio: ["ignore", "pipe", "ignore"],
-    });
-    for (const symbol of requiredSymbols) {
-      // nm also lists undefined references. Require a global text definition.
-      if (!new RegExp(`(?:^|\\s)T[\\t ]+_?${symbol}$`, "mu").test(symbols)) {
-        throw new SwiftArtifactError(`${library} is missing required C ABI symbols`);
+    for (const architecture of architectures) {
+      const symbols = execFileSync(llvmNm, [`--arch=${architecture}`, "-g", path], {
+        encoding: "utf8",
+        maxBuffer: 16_777_216,
+        stdio: ["ignore", "pipe", "ignore"],
+      });
+      for (const symbol of requiredSymbols) {
+        // Check each architecture; an intact fat-library sibling cannot hide
+        // a missing definition. Undefined references never satisfy the ABI.
+        if (!new RegExp(`(?:^|\\s)T[\\t ]+_?${symbol}$`, "mu").test(symbols)) {
+          throw new SwiftArtifactError(`${library} is missing required C ABI symbols`);
+        }
+      }
+      for (const line of symbols.split("\n")) {
+        const value = line.trim();
+        if (value === "" || value.endsWith(":")) continue;
+        const entry = /^(?:[0-9a-fA-F-]+\s+)?([A-Za-z])\s+([^\s]+)$/u.exec(value);
+        if (entry === null) throw new SwiftArtifactError("native symbol inventory is malformed");
+        if (["U", "w", "v"].includes(entry[1])) continue;
+        const name = entry[2].startsWith("_") ? entry[2].slice(1) : entry[2];
+        if (!requiredSymbols.includes(name)) {
+          throw new SwiftArtifactError("native implementation symbols are not isolated");
+        }
       }
     }
   }

@@ -147,7 +147,7 @@ jobs:
       # Preserve the exact tested candidate before Package.swift is rewritten.
       # The credentialed release job promotes these bytes without rebuilding.
       - name: Test Swift release tooling
-        run: node --test scripts/prepare_swift_binary_manifest.test.mjs scripts/verify_swift_release_artifact.test.mjs scripts/verify_sdk_release_version.test.mjs
+        run: node --test scripts/prepare_swift_binary_manifest.test.mjs scripts/verify_swift_release_artifact.test.mjs scripts/isolate_swift_static_archive.test.mjs scripts/verify_sdk_release_version.test.mjs
       - name: Checkout release-readiness runner
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

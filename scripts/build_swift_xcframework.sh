@@ -33,6 +33,9 @@ build_target() {
       --profile release-ffi \
       --target "${target}"
   )
+  node "${ROOT_DIR}/scripts/isolate_swift_static_archive.mjs" \
+    "${ROOT_DIR}/target/${target}/release-ffi/libreallyme_jose_ffi.a" \
+    "${BUILD_DIR}/libs/${target}.a" "${target}"
 }
 
 copy_or_lipo() {
@@ -66,9 +69,10 @@ verify_xcframework_layout() {
   fi
 }
 
-for tool in cargo rustup xcodebuild lipo find sort swift touch zip; do
+for tool in cargo rustup node xcrun xcodebuild lipo find sort swift touch zip; do
   require_tool "${tool}"
 done
+rustup component add llvm-tools-preview
 
 rm -rf "${BUILD_DIR}"
 mkdir -p "${HEADERS_DIR}" "${BUILD_DIR}/libs"
@@ -81,13 +85,13 @@ build_target aarch64-apple-ios-sim
 build_target x86_64-apple-ios
 
 copy_or_lipo "${BUILD_DIR}/libs/libreallyme_jose_ffi_macos.a" \
-  "${ROOT_DIR}/target/aarch64-apple-darwin/release-ffi/libreallyme_jose_ffi.a" \
-  "${ROOT_DIR}/target/x86_64-apple-darwin/release-ffi/libreallyme_jose_ffi.a"
+  "${BUILD_DIR}/libs/aarch64-apple-darwin.a" \
+  "${BUILD_DIR}/libs/x86_64-apple-darwin.a"
 copy_or_lipo "${BUILD_DIR}/libs/libreallyme_jose_ffi_ios.a" \
-  "${ROOT_DIR}/target/aarch64-apple-ios/release-ffi/libreallyme_jose_ffi.a"
+  "${BUILD_DIR}/libs/aarch64-apple-ios.a"
 copy_or_lipo "${BUILD_DIR}/libs/libreallyme_jose_ffi_ios_simulator.a" \
-  "${ROOT_DIR}/target/aarch64-apple-ios-sim/release-ffi/libreallyme_jose_ffi.a" \
-  "${ROOT_DIR}/target/x86_64-apple-ios/release-ffi/libreallyme_jose_ffi.a"
+  "${BUILD_DIR}/libs/aarch64-apple-ios-sim.a" \
+  "${BUILD_DIR}/libs/x86_64-apple-ios.a"
 
 xcodebuild -create-xcframework \
   -library "${BUILD_DIR}/libs/libreallyme_jose_ffi_macos.a" -headers "${HEADERS_DIR}" \
