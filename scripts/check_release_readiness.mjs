@@ -132,9 +132,11 @@ const policyOnlyMode = process.argv.includes("--policy-only");
 const releasePackagesMode = process.argv.includes("--release-packages");
 
 runNodeCheck("scripts/check_gradle_plugin_updates.test.mjs");
+assertContains("scripts/check_gradle_plugin_updates.mjs", "checkGradleWrapperUpdates");
+assertContains("scripts/check_gradle_plugin_updates.mjs", "https://services.gradle.org/versions/current");
 for (const workflow of ["crates", "swift", "npm", "kotlin-android"]) {
   assertWorkflowRunStep(`.github/workflows/${workflow}-package-preflight.yml`,
-    "Check Gradle plugin updates", "node scripts/check_gradle_plugin_updates.mjs");
+    "Check Gradle and plugin updates", "node scripts/check_gradle_plugin_updates.mjs");
 }
 if (!policyOnlyMode && !generatedFreshnessMode) {
   runNodeCheck("scripts/check_gradle_plugin_updates.mjs");

@@ -79,7 +79,7 @@ jobs:
           RELEASE_VERSION: ${{ inputs.version }}
         run: node scripts/verify_sdk_release_version.mjs "$RELEASE_VERSION"
 
-      - name: Check Gradle plugin updates
+      - name: Check Gradle and plugin updates
         run: node scripts/check_gradle_plugin_updates.mjs
 
       - name: Verify release candidate

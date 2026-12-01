@@ -4,7 +4,7 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
-import { checkGradlePluginUpdates, GradleUpdateReason, latestStableVersion, pluginInventory } from "./check_gradle_plugin_updates.mjs";
+import { checkGradlePluginUpdates, checkGradleWrapperUpdates, GradleUpdateReason, latestStableVersion, pluginInventory, wrapperVersion } from "./check_gradle_plugin_updates.mjs";
 
 const metadata = (versions) => `<metadata><versioning><latest>9.6.0-alpha07</latest><release>9.6.0-alpha07</release><versions>${versions.map((version) => `<version>${version}</version>`).join("")}</versions></versioning></metadata>`;
 const files = (version) => [{ path: "packages/kotlin-android/build.gradle.kts", source: `plugins {\n id("com.android.library") version "${version}"\n id("com.android.application") version "${version}" apply false\n}` }];
@@ -74,4 +74,47 @@ test("fails closed on unavailable, truncated and oversized registry responses", 
   await assert.rejects(checkGradlePluginUpdates(files("9.5.3"), {
     fetchImpl: async () => new Response(new Uint8Array([0xff])),
   }), { reason: GradleUpdateReason.INVALID_METADATA });
+});
+
+const wrapper = (version) => `distributionUrl=https\\://services.gradle.org/distributions/gradle-${version}-bin.zip\ndistributionSha256Sum=${"a".repeat(64)}\n`;
+const currentGradle = (version) => JSON.stringify({ version, current: true, snapshot: false });
+
+test("checks the Gradle distribution independently of plugin versions", async () => {
+  assert.equal(wrapperVersion(wrapper("9.9.3")), "9.9.3");
+  assert.equal(wrapperVersion(wrapper("9.9.3").replaceAll("\n", "\r\n")), "9.9.3");
+  const fetchImpl = async (url) => {
+    assert.equal(url, "https://services.gradle.org/versions/current");
+    return new Response(currentGradle("9.9.3"));
+  };
+  assert.deepEqual(await checkGradleWrapperUpdates(wrapper("9.9.3"), { fetchImpl }), []);
+  assert.deepEqual(await checkGradleWrapperUpdates(wrapper("9.9.2"), { fetchImpl }), [{
+    path: "packages/kotlin/gradle/wrapper/gradle-wrapper.properties", plugin: "Gradle", current: "9.9.2", latest: "9.9.3",
+  }]);
+  await assert.rejects(checkGradleWrapperUpdates(wrapper("9.9.4"), { fetchImpl }), { reason: GradleUpdateReason.REGISTRY_BEHIND });
+});
+
+test("requires a stable checksum-bound wrapper with unambiguous properties", () => {
+  for (const source of ["", wrapper("9.9.3-rc-1"), wrapper("9.9.3").replace("-bin.zip", "-all.zip"),
+    wrapper("9.9.3").replace("services.gradle.org", "untrusted.invalid"),
+    wrapper("9.9.3").replace("a".repeat(64), "bad"),
+    wrapper("9.9.3") + "distributionSha256Sum=bad\n",
+    wrapper("9.9.3") + "distributionUrl=\n",
+    wrapper("9.9.3") + " distributionUrl=another\n",
+    wrapper("9.9.3").replace("distributionUrl", "distribution\\u0055rl"),
+    "x".repeat(1_048_577)]) {
+    assert.throws(() => wrapperVersion(source), { reason: GradleUpdateReason.INVALID_WRAPPER });
+  }
+});
+
+test("rejects malformed, prerelease, stale-channel or unavailable Gradle metadata", async () => {
+  for (const body of ["", "[]", "null", currentGradle("10.0.0-rc-1"),
+    JSON.stringify({ version: "9.9.3", current: false, snapshot: false }),
+    JSON.stringify({ version: "9.9.3", current: true, snapshot: true })]) {
+    await assert.rejects(checkGradleWrapperUpdates(wrapper("9.9.3"), { fetchImpl: async () => new Response(body) }), {
+      reason: GradleUpdateReason.INVALID_METADATA,
+    });
+  }
+  await assert.rejects(checkGradleWrapperUpdates(wrapper("9.9.3"), { fetchImpl: async () => new Response("", { status: 503 }) }), {
+    reason: GradleUpdateReason.REGISTRY_UNAVAILABLE,
+  });
 });

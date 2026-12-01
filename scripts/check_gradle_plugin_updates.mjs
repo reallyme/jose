@@ -12,6 +12,7 @@ const root = fileURLToPath(new URL("../", import.meta.url));
 const maximumMetadataBytes = 1_048_576;
 const stableVersion = /^(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)$/u;
 const agpMetadata = "https://dl.google.com/dl/android/maven2/com/android/tools/build/gradle/maven-metadata.xml";
+const gradleMetadata = "https://services.gradle.org/versions/current";
 const registries = new Map([
   ["com.android.library", agpMetadata],
   ["com.android.application", agpMetadata],
@@ -25,6 +26,7 @@ export const GradleUpdateReason = Object.freeze({
   REGISTRY_UNAVAILABLE: "version-registry-unavailable",
   REGISTRY_BEHIND: "version-registry-behind-declaration",
   OUTDATED: "gradle-plugin-update-required",
+  INVALID_WRAPPER: "invalid-gradle-wrapper-declaration",
 });
 
 export class GradleUpdateError extends Error {
@@ -96,7 +98,7 @@ export function latestStableVersion(text) {
   return stable.reduce((best, version) => compare(version, best) > 0 ? version : best);
 }
 
-async function publishedVersion(url, fetchImpl) {
+async function registryText(url, fetchImpl) {
   try {
     const response = await fetchImpl(url, { redirect: "error", signal: AbortSignal.timeout(30_000) });
     if (!response.ok || response.body === null) fail(GradleUpdateReason.REGISTRY_UNAVAILABLE);
@@ -112,18 +114,60 @@ async function publishedVersion(url, fetchImpl) {
     let text;
     try { text = new TextDecoder("utf-8", { fatal: true }).decode(Buffer.concat(chunks)); }
     catch { fail(GradleUpdateReason.INVALID_METADATA); }
-    return latestStableVersion(text);
+    return text;
   } catch (error) {
     if (error instanceof GradleUpdateError) throw error;
     fail(GradleUpdateReason.REGISTRY_UNAVAILABLE);
   }
 }
 
+export function wrapperVersion(source) {
+  if (typeof source !== "string" || Buffer.byteLength(source, "utf8") > maximumMetadataBytes) {
+    fail(GradleUpdateReason.INVALID_WRAPPER);
+  }
+  const allowed = new Set(["distributionBase", "distributionPath", "distributionSha256Sum",
+    "distributionUrl", "networkTimeout", "validateDistributionUrl", "zipStoreBase", "zipStorePath",
+    "retries", "retryBackOffMs"]);
+  const properties = new Map();
+  for (const line of source.split(/\r?\n/u)) {
+    if (line.trim() === "" || /^\s*[#!]/u.test(line)) continue;
+    const entry = /^([A-Za-z][A-Za-z0-9]*)=(.*)$/u.exec(line);
+    if (entry === null || !allowed.has(entry[1]) || properties.has(entry[1])) {
+      fail(GradleUpdateReason.INVALID_WRAPPER);
+    }
+    properties.set(entry[1], entry[2]);
+  }
+  const declaredUrl = properties.get("distributionUrl");
+  const declaredHash = properties.get("distributionSha256Sum");
+  if (typeof declaredUrl !== "string" || typeof declaredHash !== "string" || !/^[0-9a-f]{64}$/u.test(declaredHash)) {
+    fail(GradleUpdateReason.INVALID_WRAPPER);
+  }
+  const url = declaredUrl.replace(/^https\\:/u, "https:");
+  const match = /^https:\/\/services\.gradle\.org\/distributions\/gradle-([0-9]+\.[0-9]+\.[0-9]+)-bin\.zip$/u.exec(url);
+  if (match === null || match[1].length > 256 || !stableVersion.test(match[1])) fail(GradleUpdateReason.INVALID_WRAPPER);
+  return match[1];
+}
+
+export async function checkGradleWrapperUpdates(source, { fetchImpl = fetch } = {}) {
+  const current = wrapperVersion(source);
+  const text = await registryText(gradleMetadata, fetchImpl);
+  let metadata;
+  try { metadata = JSON.parse(text); } catch { fail(GradleUpdateReason.INVALID_METADATA); }
+  if (metadata === null || typeof metadata !== "object" || Array.isArray(metadata) ||
+      typeof metadata.version !== "string" || metadata.version.length > 256 || !stableVersion.test(metadata.version) ||
+      metadata.current !== true || metadata.snapshot !== false) fail(GradleUpdateReason.INVALID_METADATA);
+  const latest = metadata.version;
+  if (compare(current, latest) > 0) fail(GradleUpdateReason.REGISTRY_BEHIND);
+  return current === latest ? [] : [{
+    path: "packages/kotlin/gradle/wrapper/gradle-wrapper.properties", plugin: "Gradle", current, latest,
+  }];
+}
+
 export async function checkGradlePluginUpdates(files, { fetchImpl = fetch } = {}) {
   const inventory = pluginInventory(files);
   const published = new Map();
   for (const { url } of inventory) {
-    if (!published.has(url)) published.set(url, await publishedVersion(url, fetchImpl));
+    if (!published.has(url)) published.set(url, latestStableVersion(await registryText(url, fetchImpl)));
   }
   return inventory.flatMap(({ path, plugin, current, url }) => {
     const latest = published.get(url);
@@ -137,12 +181,15 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
     const paths = execFileSync("git", ["ls-files", "-z"], { cwd: root, encoding: "utf8", maxBuffer: 16_777_216 })
       .split("\0").filter((path) => path.endsWith("build.gradle.kts"));
     const files = paths.map((path) => ({ path, source: readFileSync(resolve(root, path), "utf8") }));
-    const updates = await checkGradlePluginUpdates(files);
+    const updates = [
+      ...await checkGradlePluginUpdates(files),
+      ...await checkGradleWrapperUpdates(readFileSync(resolve(root, "packages/kotlin/gradle/wrapper/gradle-wrapper.properties"), "utf8")),
+    ];
     if (updates.length !== 0) {
       for (const update of updates) console.error(JSON.stringify(update));
       fail(GradleUpdateReason.OUTDATED);
     }
-    console.log("Gradle plugin versions match their latest stable releases");
+    console.log("Gradle distribution and plugin versions match their latest stable releases");
   } catch (error) {
     const reason = error instanceof GradleUpdateError ? error.reason : GradleUpdateReason.INVALID_INVENTORY;
     console.error(`Gradle plugin update check failed: ${reason}`);
