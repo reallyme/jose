@@ -42,6 +42,9 @@ jobs:
           cargo kani setup --use-local-bundle "$bundle_path"
           cargo kani --version
 
+      - name: Test formal result handling
+        run: python3 -m unittest discover -s scripts -p test_formal_results.py
+
       - name: Verify proof obligations
         shell: bash
         working-directory: .
