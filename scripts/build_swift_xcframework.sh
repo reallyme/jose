@@ -7,6 +7,7 @@ set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 readonly ROOT_DIR
+cd "${ROOT_DIR}"
 # Cargo gives encoded flags precedence over RUSTFLAGS. Release packaging owns
 # the complete codegen policy, so inherited encoded flags must not participate.
 unset CARGO_ENCODED_RUSTFLAGS

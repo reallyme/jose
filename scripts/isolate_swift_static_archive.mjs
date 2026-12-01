@@ -10,6 +10,7 @@ import { fileURLToPath } from "node:url";
 
 const maximumArchiveBytes = 536_870_912;
 const maximumSymbolBytes = 16_777_216;
+const sourceRoot = fileURLToPath(new URL("../", import.meta.url));
 const targets = new Map([
   ["aarch64-apple-darwin", ["arm64", "macos", "13.0"]],
   ["x86_64-apple-darwin", ["x86_64", "macos", "13.0"]],
@@ -59,6 +60,7 @@ export const definedGlobalSymbols = (text) => {
 };
 
 const run = (tool, args) => execFileSync(tool, args, {
+  cwd: sourceRoot,
   encoding: "utf8", maxBuffer: maximumSymbolBytes, timeout: 120_000,
   stdio: ["ignore", "pipe", "pipe"],
 });
