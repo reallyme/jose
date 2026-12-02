@@ -314,13 +314,13 @@ unauthenticated. Codec encoding and JOSE policy remain in the shared Rust core.
 
 | Signing adapter | Key custody | Algorithms |
 | --- | --- | --- |
-| Swift Crypto 0.5.0 | Owned software key or existing Secure Enclave handle | EdDSA, ES256, ES256K; Secure Enclave: ES256 |
-| Kotlin Crypto 0.5.0 | Owned software key; Android also accepts existing hardware Keystore handles | EdDSA, ES256, ES256K; Keystore: ES256 |
-| npm Crypto 0.5.0 | Owned software key; caller-supplied providers may sign asynchronously | EdDSA, ES256, ES256K |
+| Swift Crypto 0.5.1 | Owned software key or existing Secure Enclave handle | EdDSA, ES256, ES256K; Secure Enclave: ES256 |
+| Kotlin Crypto 0.5.1 | Owned software key; Android also accepts existing hardware Keystore handles | EdDSA, ES256, ES256K; Keystore: ES256 |
+| npm Crypto 0.5.1 | Owned software key; caller-supplied providers may sign asynchronously | EdDSA, ES256, ES256K |
 
 Platform handles never enter the JOSE wire request. Provider failure does not
 select a fallback key or backend. Existing raw-key operations retain their
-behavior. No WebCrypto signing provider is supplied by Crypto 0.5.0.
+behavior. No WebCrypto signing provider is supplied by Crypto 0.5.1.
 
 JWT wire header policy is presence-sensitive: an omitted policy requires an
 explicit `typ: JWT` header. To accept tokens from a legacy issuer that omits

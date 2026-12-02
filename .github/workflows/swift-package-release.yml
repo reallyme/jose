@@ -230,8 +230,8 @@ jobs:
             git push origin "refs/tags/v${RELEASE_VERSION}"
           fi
           gh release create "v${RELEASE_VERSION}" build/swift/ReallyMeJOSEFFI.xcframework.zip --verify-tag --title "ReallyMe JOSE v${RELEASE_VERSION}" --notes-file - <<'RELEASE_NOTES'
-          - use ReallyMe Crypto 0.5.0 for the shared cryptographic operations
+          - use ReallyMe Crypto 0.5.1 for the shared cryptographic operations
           - use curve25519-dalek 5.1.0 to resolve RUSTSEC-2026-0620
-          - retain ReallyMe Codec 0.4.6 and ReallyMe Buffa 0.1.3 across native and WASM runtimes
+          - retain ReallyMe Codec 0.4.7 and ReallyMe Buffa 0.1.3 across native and WASM runtimes
           - preserve protobuf operations, strict verification limits, and transport admission policies
           RELEASE_NOTES

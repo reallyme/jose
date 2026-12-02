@@ -86,8 +86,8 @@ let package = Package(
   ],
   dependencies: [
     .package(url: "https://github.com/apple/swift-protobuf.git", exact: "1.41.0"),
-    .package(url: "https://github.com/reallyme/crypto.git", exact: "0.5.0"),
-    .package(url: "https://github.com/reallyme/codec", exact: "0.4.6"),
+    .package(url: "https://github.com/reallyme/crypto.git", "0.5.1"..<"0.6.0"),
+    .package(url: "https://github.com/reallyme/codec", "0.4.7"..<"0.5.0"),
   ],
   targets: packageTargets
 )

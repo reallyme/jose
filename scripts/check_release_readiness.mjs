@@ -88,8 +88,10 @@ runNodeCheck("scripts/with_maven_download_retries.test.mjs");
 const crateVersion = "0.8.0";
 const protoCrateVersion = crateVersion;
 const buffaVersion = "0.1.3";
-const cryptoVersion = "0.5.0";
-const codecVersion = "0.4.6";
+const cryptoVersion = "0.5.1";
+const cryptoCompatibleUpperBound = "0.6.0";
+const codecVersion = "0.4.7";
+const codecCompatibleUpperBound = "0.5.0";
 const npmPackageVersion = crateVersion;
 run(process.execPath, ["scripts/verify_sdk_release_version.mjs", crateVersion]);
 const rustSemverBaselineCommit = "5bef20507fb65b19ef8969b5795ddf01620ed668";
@@ -203,7 +205,7 @@ for (const lint of [
 }
 assertContains(
   "Cargo.toml",
-  `reallyme-codec = { version = "=${codecVersion}", default-features = false }`,
+  `reallyme-codec = { version = "${codecVersion}", default-features = false }`,
 );
 assertContains(
   "Cargo.toml",
@@ -350,8 +352,11 @@ if (npmPackage.publishConfig?.registry !== "https://registry.npmjs.org/") {
   fail("TypeScript package registry must be the public npm registry");
 }
 assertContains("packages/ts/package.json", '"@bufbuild/protobuf": "2.17.0"');
-if (npmPackage.dependencies?.["@reallyme/crypto"] !== cryptoVersion) {
-  fail("TypeScript must use the coordinated published Crypto SDK version");
+if (npmPackage.dependencies?.["@reallyme/crypto"] !== `^${cryptoVersion}`) {
+  fail("TypeScript must allow compatible published Crypto SDK patches");
+}
+if (npmPackage.devDependencies?.["@reallyme/codec"] !== `^${codecVersion}`) {
+  fail("TypeScript must allow compatible published Codec SDK patches");
 }
 const npmSdkLock = readJson("packages/ts/package-lock.json");
 for (const [name, version] of [["crypto", cryptoVersion], ["codec", codecVersion]]) {
@@ -360,10 +365,20 @@ for (const [name, version] of [["crypto", cryptoVersion], ["codec", codecVersion
   }
 }
 for (const [directory, suffix] of [["kotlin", ""], ["kotlin-android", "-android"]]) {
-  assertContains(`packages/${directory}/build.gradle.kts`, `implementation("me.really:crypto${suffix}:${cryptoVersion}")`);
+  assertContains(`packages/${directory}/build.gradle.kts`, `implementation("me.really:crypto${suffix}:[${cryptoVersion},${cryptoCompatibleUpperBound})")`);
   for (const [name, version] of [["crypto", cryptoVersion], ["codec", codecVersion]]) {
     assertContains(`packages/${directory}/gradle.lockfile`, `me.really:${name}${suffix}:${version}=`);
   }
+}
+assertContains(
+  "packages/kotlin-android/consumer-r8-runtime/build.gradle.kts",
+  `implementation("me.really:crypto-android:[${cryptoVersion},${cryptoCompatibleUpperBound})")`,
+);
+for (const [name, version] of [["crypto", cryptoVersion], ["codec", codecVersion]]) {
+  assertContains(
+    "packages/kotlin-android/consumer-r8-runtime/gradle.lockfile",
+    `me.really:${name}-android:${version}=`,
+  );
 }
 assertContains("packages/ts/package-lock.json", '"name": "@reallyme/jose"');
 assertContains("packages/ts/package-lock.json", `"version": "${npmPackageVersion}"`);
@@ -1359,6 +1374,8 @@ assertContains("Package.swift", '.macOS(.v13)');
 assertContains("Package.swift", '.iOS(.v16)');
 assertContains("Package.swift", 'name: "ReallyMeJOSE"');
 assertContains("Package.swift", 'exact: "1.41.0"');
+assertContains("Package.swift", `.package(url: "https://github.com/reallyme/crypto.git", "${cryptoVersion}"..<"${cryptoCompatibleUpperBound}")`);
+assertContains("Package.swift", `.package(url: "https://github.com/reallyme/codec", "${codecVersion}"..<"${codecCompatibleUpperBound}")`);
 assertContains("Package.swift", 'path: "gen/swift"');
 assertContains("Package.swift", `ffiReleaseVersion = "${crateVersion}"`);
 if (!/^let ffiArtifactVersion = "[0-9]+\.[0-9]+\.[0-9]+"$/mu.test(readText("Package.swift"))) {

@@ -17,11 +17,11 @@ digest. API usage, verification modes, and caller-owned buffer cleanup are
 covered by the [Kotlin/JVM package](../kotlin/README.md).
 
 `ReallyMeJoseAndroidSignatureProvider.fromHandle(handle)` uses an existing
-Crypto 0.5.0 hardware Keystore ES256 signing handle. It never exports the key
+Crypto 0.5.1 hardware Keystore ES256 signing handle. It never exports the key
 or falls back to software. Close the adapter to clear its local handle; this
 does not delete the key. Authentication and hardware-residency policy remain
 with Crypto's platform-key API and the application.
-Version 0.8.0 raises the minimum from API 24 to API 26 to match Crypto 0.5.0.
+Version 0.8.0 raises the minimum from API 24 to API 26 to match Crypto 0.5.1.
 
 ## Source-tree build
 

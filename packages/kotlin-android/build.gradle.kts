@@ -311,7 +311,7 @@ android {
 }
 
 dependencies {
-    implementation("me.really:crypto-android:0.5.0")
+    implementation("me.really:crypto-android:[0.5.1,0.6.0)")
     api("com.google.protobuf:protobuf-javalite:4.36.2")
     api("com.google.protobuf:protobuf-kotlin-lite:4.36.2")
 }
