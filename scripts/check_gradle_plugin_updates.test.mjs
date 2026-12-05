@@ -66,13 +66,44 @@ test("rejects an absent or malformed declaration inventory", () => {
 
 test("fails closed on unavailable, truncated and oversized registry responses", async () => {
   for (const fetchImpl of [async () => new Response("", { status: 503 }), async () => { throw new TypeError(); }]) {
-    await assert.rejects(checkGradlePluginUpdates(files("9.5.3"), { fetchImpl }), { reason: GradleUpdateReason.REGISTRY_UNAVAILABLE });
+    const backoffs = [];
+    await assert.rejects(checkGradlePluginUpdates(files("9.5.3"), { fetchImpl, pause: async (ms) => backoffs.push(ms) }), {
+      reason: GradleUpdateReason.REGISTRY_UNAVAILABLE,
+    });
+    assert.deepEqual(backoffs, [1_000, 3_000]);
   }
   for (const body of ["<versions><version>9.5.3", "x".repeat(1_048_577)]) {
     await assert.rejects(checkGradlePluginUpdates(files("9.5.3"), { fetchImpl: async () => new Response(body) }), { reason: GradleUpdateReason.INVALID_METADATA });
   }
   await assert.rejects(checkGradlePluginUpdates(files("9.5.3"), {
     fetchImpl: async () => new Response(new Uint8Array([0xff])),
+  }), { reason: GradleUpdateReason.INVALID_METADATA });
+});
+
+test("retries rate limits and interrupted metadata requests on the original registry", async () => {
+  const urls = [];
+  const backoffs = [];
+  const fetchImpl = async (url) => {
+    urls.push(url);
+    if (urls.length === 1) return new Response("", { status: 429 });
+    if (urls.length === 2) throw new TypeError();
+    return new Response(metadata(["9.5.3"]));
+  };
+  assert.deepEqual(await checkGradlePluginUpdates(files("9.5.3"), {
+    fetchImpl, pause: async (ms) => backoffs.push(ms),
+  }), []);
+  assert.equal(urls.length, 3);
+  assert.equal(new Set(urls).size, 1);
+  assert.deepEqual(backoffs, [1_000, 3_000]);
+});
+
+test("does not retry permanent HTTP errors or invalid successful responses", async () => {
+  const pause = async () => assert.fail("permanent failures do not back off");
+  await assert.rejects(checkGradlePluginUpdates(files("9.5.3"), {
+    fetchImpl: async () => new Response("", { status: 404 }), pause,
+  }), { reason: GradleUpdateReason.REGISTRY_UNAVAILABLE });
+  await assert.rejects(checkGradlePluginUpdates(files("9.5.3"), {
+    fetchImpl: async () => new Response("truncated"), pause,
   }), { reason: GradleUpdateReason.INVALID_METADATA });
 });
 
@@ -114,7 +145,9 @@ test("rejects malformed, prerelease, stale-channel or unavailable Gradle metadat
       reason: GradleUpdateReason.INVALID_METADATA,
     });
   }
-  await assert.rejects(checkGradleWrapperUpdates(wrapper("9.9.3"), { fetchImpl: async () => new Response("", { status: 503 }) }), {
+  await assert.rejects(checkGradleWrapperUpdates(wrapper("9.9.3"), {
+    fetchImpl: async () => new Response("", { status: 503 }), pause: async () => {},
+  }), {
     reason: GradleUpdateReason.REGISTRY_UNAVAILABLE,
   });
 });

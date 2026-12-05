@@ -13,6 +13,65 @@ import { fileURLToPath } from "node:url";
 const scripts = fileURLToPath(new URL("..", import.meta.url));
 const executable = (path, source) => writeFileSync(path, source, { mode: 0o700 });
 
+const swiftCloneError = "error: 'crypto': Failed to clone repository https://github.com/reallyme/crypto.git:\n"
+  + "fatal: expected flush after ref listing\n";
+
+function resolveSwiftFixture(t, { failures, diagnostic }) {
+  const root = mkdtempSync(join(tmpdir(), "jose-swift-resolve-test-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const calls = join(root, "calls");
+  const delays = join(root, "delays");
+  const header = readFileSync(fileURLToPath(import.meta.url), "utf8").split("\n").slice(0, 3).join("\n");
+  executable(join(root, "swift"), `#!/usr/bin/env node
+${header}
+const fs = require("node:fs");
+const calls = process.env.SWIFT_FIXTURE_CALLS;
+const attempts = fs.existsSync(calls) ? fs.readFileSync(calls, "utf8").trimEnd().split("\\n").length : 0;
+fs.appendFileSync(calls, JSON.stringify(process.argv.slice(2)) + "\\n");
+if (attempts < ${failures}) {
+  process.stderr.write(${JSON.stringify(diagnostic)});
+  process.exit(17);
+}
+`);
+  executable(join(root, "sleep"), `#!/bin/sh\nprintf '%s\\n' "$1" >> "$SWIFT_FIXTURE_DELAYS"\n`);
+  const args = ["--package-path", join(root, "package with spaces")];
+  const result = spawnSync("bash", [join(scripts, "resolve_swift_dependencies.sh"), ...args], {
+    encoding: "utf8", timeout: 15_000,
+    env: { ...process.env, PATH: `${root}${delimiter}${process.env.PATH ?? ""}`,
+      SWIFT_FIXTURE_CALLS: calls, SWIFT_FIXTURE_DELAYS: delays },
+  });
+  const invocations = readFileSync(calls, "utf8").trim().split("\n").map((line) => JSON.parse(line));
+  for (const invocation of invocations) {
+    assert.deepEqual(invocation, ["package", "resolve", "--force-resolved-versions", ...args]);
+  }
+  return { result, attempts: invocations.length, delays: existsSync(delays) ? readFileSync(delays, "utf8") : "" };
+}
+
+test("locked Swift dependency resolution retries interrupted public clones", (t) => {
+  const outcome = resolveSwiftFixture(t, { failures: 2, diagnostic: swiftCloneError });
+  assert.equal(outcome.result.status, 0, outcome.result.stderr);
+  assert.equal(outcome.attempts, 3);
+  assert.equal(outcome.delays, "15\n30\n");
+});
+
+test("Swift dependency resolution preserves the failure after exhausting retries", (t) => {
+  const outcome = resolveSwiftFixture(t, { failures: 4, diagnostic: swiftCloneError });
+  assert.equal(outcome.result.status, 17);
+  assert.equal(outcome.attempts, 3);
+  assert.equal(outcome.delays, "15\n30\n");
+});
+
+test("Swift dependency resolution leaves lockfile, authentication and other-host failures visible", (t) => {
+  for (const diagnostic of ["error: Package.resolved is out of date\n",
+    swiftCloneError.replace("expected flush after ref listing", "Authentication failed"),
+    swiftCloneError.replace("github.com", "example.invalid")]) {
+    const outcome = resolveSwiftFixture(t, { failures: 4, diagnostic });
+    assert.equal(outcome.result.status, 17);
+    assert.equal(outcome.attempts, 1);
+    assert.equal(outcome.delays, "");
+  }
+});
+
 test("Swift runtime tests remain on their supported Darwin lane", () => {
   const root = mkdtempSync(join(tmpdir(), "jose-swift-platform-test-"));
   try {

@@ -138,6 +138,10 @@ jobs:
         run: cargo +1.100.1 build --locked -p reallyme-jose-ffi
       - name: Enable source-tree Swift runtime FFI
         run: touch .reallyme-jose-runtime-ffi
+      - name: Resolve locked Swift runtime dependencies
+        run: bash scripts/resolve_swift_dependencies.sh
+        env:
+          REALLYME_JOSE_SWIFTPM_RUNTIME_FFI: "1"
       - name: Test Swift package through runtime FFI
         run: swift test --force-resolved-versions
         env:
@@ -179,6 +183,8 @@ jobs:
         run: |
           rm .reallyme-jose-runtime-ffi
           swift package reset
+      - name: Resolve locked Swift binary dependencies
+        run: bash scripts/resolve_swift_dependencies.sh
       - name: Test Swift package with linked binary target
         run: swift test --force-resolved-versions
 

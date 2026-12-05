@@ -67,6 +67,11 @@ jobs:
       - name: Enable source-tree runtime FFI override
         run: touch .reallyme-jose-runtime-ffi
 
+      - name: Resolve locked Swift runtime dependencies
+        run: bash scripts/resolve_swift_dependencies.sh
+        env:
+          REALLYME_JOSE_SWIFTPM_RUNTIME_FFI: "1"
+
       - name: Test runtime-loaded Swift facade
         run: swift test --force-resolved-versions
         env:
@@ -100,6 +105,9 @@ jobs:
         run: |
           rm .reallyme-jose-runtime-ffi
           swift package reset
+
+      - name: Resolve locked Swift binary dependencies
+        run: bash scripts/resolve_swift_dependencies.sh
 
       - name: Test linked Swift XCFramework
         run: swift test --force-resolved-versions

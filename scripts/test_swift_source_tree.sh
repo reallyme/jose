@@ -32,9 +32,10 @@ if [[ ! -e "${runtime_marker}" ]]; then
   created_marker=1
 fi
 
-REALLYME_JOSE_FFI_LIBRARY_PATH="${native_library}" \
-  REALLYME_JOSE_SWIFTPM_RUNTIME_FFI=1 \
-  swift test --force-resolved-versions \
-    --package-path "${repository_root}" \
-    -Xswiftc -strict-concurrency=complete \
-    -Xswiftc -warnings-as-errors
+export REALLYME_JOSE_FFI_LIBRARY_PATH="${native_library}"
+export REALLYME_JOSE_SWIFTPM_RUNTIME_FFI=1
+bash "${repository_root}/scripts/resolve_swift_dependencies.sh" --package-path "${repository_root}"
+swift test --force-resolved-versions \
+  --package-path "${repository_root}" \
+  -Xswiftc -strict-concurrency=complete \
+  -Xswiftc -warnings-as-errors

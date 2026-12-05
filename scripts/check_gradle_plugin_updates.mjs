@@ -6,10 +6,12 @@
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { setTimeout as delay } from "node:timers/promises";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const maximumMetadataBytes = 1_048_576;
+const registryBackoffMs = [1_000, 3_000];
 const stableVersion = /^(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)$/u;
 const agpMetadata = "https://dl.google.com/dl/android/maven2/com/android/tools/build/gradle/maven-metadata.xml";
 const gradleMetadata = "https://services.gradle.org/versions/current";
@@ -98,10 +100,15 @@ export function latestStableVersion(text) {
   return stable.reduce((best, version) => compare(version, best) > 0 ? version : best);
 }
 
-async function registryText(url, fetchImpl) {
+async function registryTextAttempt(url, fetchImpl) {
   try {
     const response = await fetchImpl(url, { redirect: "error", signal: AbortSignal.timeout(30_000) });
-    if (!response.ok || response.body === null) fail(GradleUpdateReason.REGISTRY_UNAVAILABLE);
+    if (!response.ok) {
+      await response.body?.cancel().catch(() => {});
+      if (response.status === 408 || response.status === 429 || response.status >= 500) return null;
+      fail(GradleUpdateReason.REGISTRY_UNAVAILABLE);
+    }
+    if (response.body === null) fail(GradleUpdateReason.REGISTRY_UNAVAILABLE);
     const chunks = [];
     let total = 0;
     for await (const chunk of response.body) {
@@ -117,8 +124,21 @@ async function registryText(url, fetchImpl) {
     return text;
   } catch (error) {
     if (error instanceof GradleUpdateError) throw error;
-    fail(GradleUpdateReason.REGISTRY_UNAVAILABLE);
+    return null;
   }
+}
+
+async function registryText(url, fetchImpl, pause) {
+  // Reuse the same registry endpoint and validation after a transport failure.
+  // Invalid metadata and permanent HTTP errors do not warrant another request.
+  for (const backoff of registryBackoffMs) {
+    const text = await registryTextAttempt(url, fetchImpl);
+    if (text !== null) return text;
+    await pause(backoff);
+  }
+  const text = await registryTextAttempt(url, fetchImpl);
+  if (text === null) fail(GradleUpdateReason.REGISTRY_UNAVAILABLE);
+  return text;
 }
 
 export function wrapperVersion(source) {
@@ -148,9 +168,9 @@ export function wrapperVersion(source) {
   return match[1];
 }
 
-export async function checkGradleWrapperUpdates(source, { fetchImpl = fetch } = {}) {
+export async function checkGradleWrapperUpdates(source, { fetchImpl = fetch, pause = delay } = {}) {
   const current = wrapperVersion(source);
-  const text = await registryText(gradleMetadata, fetchImpl);
+  const text = await registryText(gradleMetadata, fetchImpl, pause);
   let metadata;
   try { metadata = JSON.parse(text); } catch { fail(GradleUpdateReason.INVALID_METADATA); }
   if (metadata === null || typeof metadata !== "object" || Array.isArray(metadata) ||
@@ -163,11 +183,11 @@ export async function checkGradleWrapperUpdates(source, { fetchImpl = fetch } = 
   }];
 }
 
-export async function checkGradlePluginUpdates(files, { fetchImpl = fetch } = {}) {
+export async function checkGradlePluginUpdates(files, { fetchImpl = fetch, pause = delay } = {}) {
   const inventory = pluginInventory(files);
   const published = new Map();
   for (const { url } of inventory) {
-    if (!published.has(url)) published.set(url, latestStableVersion(await registryText(url, fetchImpl)));
+    if (!published.has(url)) published.set(url, latestStableVersion(await registryText(url, fetchImpl, pause)));
   }
   return inventory.flatMap(({ path, plugin, current, url }) => {
     const latest = published.get(url);
