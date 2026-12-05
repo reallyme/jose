@@ -97,6 +97,7 @@ runNodeCheck("scripts/check-maven-dependencies.test.mjs");
 runNodeCheck("scripts/sdk-dependency-preflights.test.mjs");
 runNodeCheck("scripts/verify_sdk_release_version.test.mjs");
 runNodeCheck("scripts/maven_central_bundle.test.mjs");
+runNodeCheck("scripts/publish_crates_in_order.test.mjs");
 runNodeCheck("scripts/release_crate_archives.test.mjs");
 runNodeCheck("scripts/with_maven_download_retries.test.mjs");
 

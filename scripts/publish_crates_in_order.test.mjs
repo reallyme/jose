@@ -92,14 +92,17 @@ const writeFakeInspectWorkspace = (root) => {
   mkdirSync(binDirectory, { recursive: true });
   mkdirSync(targetDirectory, { recursive: true });
 
+  const publicationMetadata = { readme: "README.md", license_file: null, links: null };
   const packages = [
     {
+      ...publicationMetadata,
       name: "reallyme-jose-proto",
       version: "0.4.0",
       publish: null,
       dependencies: [],
     },
     {
+      ...publicationMetadata,
       name: "reallyme-jose",
       version: "0.4.0",
       publish: null,
@@ -110,6 +113,13 @@ const writeFakeInspectWorkspace = (root) => {
           source: null,
           path: join(root, "proto"),
           req: "^0.4.0",
+          rename: null,
+          features: [],
+          optional: false,
+          uses_default_features: true,
+          target: null,
+          kind: null,
+          registry: null,
         },
       ],
     },
@@ -136,7 +146,19 @@ const path = require("node:path");
 const args = process.argv.slice(2);
 fs.appendFileSync(process.env.FAKE_CARGO_LOG, args.join(" ") + "\\n");
 if (args[0] === "metadata") {
-  process.stdout.write(fs.readFileSync(process.env.FAKE_CARGO_METADATA, "utf8"));
+  const metadata = JSON.parse(fs.readFileSync(process.env.FAKE_CARGO_METADATA, "utf8"));
+  const manifestIndex = args.indexOf("--manifest-path");
+  if (manifestIndex !== -1) {
+    const archiveDirectory = path.basename(path.dirname(args[manifestIndex + 1]));
+    const pkg = metadata.packages.find((candidate) => candidate.name + "-" + candidate.version === archiveDirectory);
+    // Cargo rewrites the versioned workspace dependency to its registry source in the archive.
+    pkg.dependencies = pkg.dependencies.map(({ path: workspacePath, ...dependency }) => ({
+      ...dependency,
+      source: "registry+https://github.com/rust-lang/crates.io-index",
+    }));
+    metadata.packages = [pkg];
+  }
+  process.stdout.write(JSON.stringify(metadata));
   process.exit(0);
 }
 if (args[0] === "package" && args.includes("-p")) {
