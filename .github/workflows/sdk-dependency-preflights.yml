@@ -1,0 +1,129 @@
+name: SDK Dependency Preflights
+
+on:
+  workflow_run:
+    workflows: [CI]
+    branches: [main]
+    types: [completed]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sdk-dependency-preflights-${{ github.event.workflow_run.head_sha }}
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    name: Qualify the merged Rust dependency update
+    if: >-
+      github.repository == 'reallyme/jose' &&
+      github.event.repository.private == false &&
+      (github.event.repository.visibility == null || github.event.repository.visibility == 'public') &&
+      github.event.repository.default_branch == 'main' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      github.event.workflow_run.head_branch == 'main' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.path == '.github/workflows/ci.yml'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      source_sha: ${{ steps.plan.outputs.source_sha }}
+      version: ${{ steps.plan.outputs.version }}
+    steps:
+      - name: Checkout verified source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          persist-credentials: false
+
+      - name: Install Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          package-manager-cache: false
+          node-version: '26'
+
+      - name: Plan SDK package preflights
+        id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/plan-sdk-preflights.mjs
+
+  dispatch:
+    name: Dispatch ${{ matrix.channel }} package preflight
+    needs: plan
+    if: ${{ needs.plan.outputs.source_sha != '' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: write
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - channel: swift
+            workflow: swift-package-preflight.yml
+          - channel: maven
+            workflow: kotlin-android-package-preflight.yml
+          - channel: npm
+            workflow: npm-package-preflight.yml
+    steps:
+      - name: Install Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          package-manager-cache: false
+          node-version: '26'
+
+      # Keep candidate source out of the job that can dispatch workflows and
+      # pass the GitHub CLI credential only to the dispatch step.
+      - name: Dispatch the exact release candidate
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_SHA: ${{ needs.plan.outputs.source_sha }}
+          RELEASE_VERSION: ${{ needs.plan.outputs.version }}
+          PREFLIGHT_CHANNEL: ${{ matrix.channel }}
+          PREFLIGHT_WORKFLOW: ${{ matrix.workflow }}
+        run: |
+          set -euo pipefail
+          version_pattern='^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$'
+          if [[ "$GITHUB_REPOSITORY" != reallyme/jose || ! "$SOURCE_SHA" =~ ^[0-9a-f]{40}$ ||
+                ! "$RELEASE_VERSION" =~ $version_pattern ]]; then
+            echo '::error::The SDK preflight plan did not identify a release candidate.'
+            exit 1
+          fi
+          case "$PREFLIGHT_CHANNEL/$PREFLIGHT_WORKFLOW" in
+            swift/swift-package-preflight.yml|maven/kotlin-android-package-preflight.yml|npm/npm-package-preflight.yml) ;;
+            *) echo '::error::Invalid SDK preflight target.'; exit 1 ;;
+          esac
+
+          api="repos/$GITHUB_REPOSITORY"
+          runs=$(gh api --hostname github.com --paginate --slurp \
+            "$api/actions/workflows/$PREFLIGHT_WORKFLOW/runs?branch=main&head_sha=$SOURCE_SHA&event=workflow_dispatch&per_page=100")
+          existing=$(jq -er --arg title "Preflight $PREFLIGHT_CHANNEL $RELEASE_VERSION $SOURCE_SHA" \
+            'if type != "array" or length == 0 or any(.[]; (.workflow_runs | type) != "array") then
+              error("invalid preflight run response")
+            else [.[].workflow_runs[] | select(.display_title == $title and (.status != "completed" or .conclusion == "success"))] | length end' <<<"$runs")
+          if [[ "$existing" != 0 ]]; then
+            echo '::notice::A matching SDK preflight is active or has succeeded.'
+            exit 0
+          fi
+
+          # The pinned preflight verifier requires the dispatch ref to resolve
+          # to this exact SHA. Recheck main immediately before the write.
+          main=$(gh api --hostname github.com "$api/git/ref/heads/main" --jq '.object.sha')
+          if [[ ! "$main" =~ ^[0-9a-f]{40}$ ]]; then
+            echo '::error::GitHub did not identify the current main commit.'
+            exit 1
+          fi
+          if [[ "$main" != "$SOURCE_SHA" ]]; then
+            echo '::warning::Main advanced before dispatch. This preflight requires CI for the current release commit.'
+            exit 0
+          fi
+          gh workflow run "$PREFLIGHT_WORKFLOW" --repo github.com/reallyme/jose --ref main \
+            -f "version=$RELEASE_VERSION" -f "source_sha=$SOURCE_SHA"

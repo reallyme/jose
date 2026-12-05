@@ -17,7 +17,7 @@ on:
         description: Release version without leading v
         required: true
         type: string
-        default: '0.8.0'
+        default: '0.8.2'
 
 permissions:
   contents: read
@@ -81,7 +81,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: reallyme/release-readiness
-          ref: 79dd0b7bb73eecaa654648434b39d74eb6f150fd
+          ref: a7af720ced150139e99c8655d160c89c25ee6fdc
           path: .release-readiness
           persist-credentials: false
 
@@ -180,23 +180,14 @@ jobs:
           package-manager-cache: false
           node-version: '26'
 
-      - name: Checkout Rust semver baseline
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: 5bef20507fb65b19ef8969b5795ddf01620ed668
-          path: .local/semver-baseline
-          persist-credentials: false
-
-      - name: Prepare reproducible Rust semver baseline
-        run: node scripts/prepare_semver_baseline.mjs .local/semver-baseline
-
       - name: Install cargo-semver-checks
         run: cargo install cargo-semver-checks --version "$CARGO_SEMVER_CHECKS_VERSION" --locked
 
       - name: Check public Rust API semver
+        # The checker discovers the previous crates.io release of each public
+        # crate and compares it to the exact candidate checkout.
         run: >-
-          cargo semver-checks --workspace --exclude reallyme-jose-ffi
-          --baseline-root .local/semver-baseline
+          cargo semver-checks --package reallyme-jose --package reallyme-jose-proto
 
       - name: Verify locked dependency graph
         run: cargo metadata --locked --format-version 1 --no-deps
@@ -278,7 +269,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: reallyme/release-readiness
-          ref: 79dd0b7bb73eecaa654648434b39d74eb6f150fd
+          ref: a7af720ced150139e99c8655d160c89c25ee6fdc
           path: .release-readiness
           persist-credentials: false
 
@@ -311,8 +302,16 @@ jobs:
           release-payload: crates
           path: build/crate-release
 
+      - name: Verify published dependency metadata
+        shell: bash
+        working-directory: .
+        env:
+          PUBLICATION_PATH: build/crate-release
+        run: node .release-readiness/scripts/run-consumer-check.mjs --check-package-dependencies crates "$PUBLICATION_PATH"
+
       - name: Verify publication privacy
         shell: bash
+        working-directory: .
         env:
           PUBLICATION_PATH: build/crate-release
         run: node .release-readiness/scripts/repository-privacy.mjs --artifact "$PUBLICATION_PATH"

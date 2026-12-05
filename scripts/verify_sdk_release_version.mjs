@@ -6,15 +6,11 @@
 import { lstatSync, readFileSync } from "node:fs";
 
 const VERSION_PATTERN = /^(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)$/u;
-const [, , expectedVersion] = process.argv;
+const [, , requestedVersion, ...extraArgs] = process.argv;
 const fail = (reason) => {
   console.error(`SDK release version verification failed: ${reason}`);
   process.exit(1);
 };
-if (expectedVersion === undefined || !VERSION_PATTERN.test(expectedVersion)) {
-  fail("expected one semantic version without a leading v");
-}
-
 const readRegular = (path) => {
   let status;
   try {
@@ -41,8 +37,16 @@ const assignments = [
   ["Package.swift", /^let ffiReleaseVersion = "([^"]+)"$/gmu],
   ["packages/ts/package.json", /^  "version": "([^"]+)",$/gmu],
 ];
-for (const [path, pattern] of assignments) {
-  const matches = [...readRegular(path).matchAll(pattern)];
+if (extraArgs.length !== 0 || requestedVersion === undefined ||
+    (requestedVersion !== "--print" && !VERSION_PATTERN.test(requestedVersion))) {
+  fail("expected one semantic version without a leading v, or --print");
+}
+const versions = assignments.map(([path, pattern]) => [path, [...readRegular(path).matchAll(pattern)]]);
+const expectedVersion = requestedVersion === "--print" ? versions[0][1][0]?.[1] : requestedVersion;
+if (expectedVersion === undefined || !VERSION_PATTERN.test(expectedVersion)) {
+  fail("the Rust package must declare a stable release version");
+}
+for (const [path, matches] of versions) {
   if (matches.length !== 1 || matches[0][1] !== expectedVersion) {
     fail(`${path} is not bound to ${expectedVersion}`);
   }
@@ -59,4 +63,6 @@ if (npmLock?.version !== expectedVersion || npmLock?.packages?.[""]?.version !==
   fail(`${npmLockPath} is not bound to ${expectedVersion}`);
 }
 
-console.log(`Rust, Swift, JVM, Android, and TypeScript package versions are bound to ${expectedVersion}`);
+console.log(requestedVersion === "--print"
+  ? expectedVersion
+  : `Rust, Swift, JVM, Android, and TypeScript package versions are bound to ${expectedVersion}`);

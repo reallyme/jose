@@ -10,7 +10,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 
-import { publishArchives, registryMetadata, registryRequestBody, validateUploadResponse, verifiedArchives } from "./release_crate_archives.mjs";
+import { assertPackagedDependencies, publishArchives, registryMetadata, registryRequestBody, validateUploadResponse, verifiedArchives } from "./release_crate_archives.mjs";
 
 const version = "0.5.0";
 const source = "1".repeat(40);
@@ -152,4 +152,12 @@ test("Cargo metadata preserves registry aliases and normalizes the versioned wor
   assert.equal(Object.hasOwn(metadata.deps[1], "path"), false);
   assert.throws(() => registryMetadata({ ...pkg, dependencies: [{ ...proto, req: "*" }] }, version, "fixture"),
     { message: "unsupported-crate-dependency-source" });
+
+  const { path: _path, ...normalizedProto } = proto;
+  const normalized = { ...normalizedProto, source: runtime.source };
+  assert.doesNotThrow(() => assertPackagedDependencies(pkg, { ...pkg, dependencies: [normalized, runtime] }));
+  assert.throws(() => assertPackagedDependencies(pkg, { ...pkg, dependencies: [runtime, { ...normalized, req: "=0.5.0" }] }),
+    { message: "packaging-changed-crate-dependencies" });
+  assert.throws(() => assertPackagedDependencies(pkg, { ...pkg, dependencies: [runtime, proto] }),
+    { message: "unexpected-packaged-crate-dependency-source" });
 });

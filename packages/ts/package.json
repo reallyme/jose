@@ -1,6 +1,6 @@
 {
   "name": "@reallyme/jose",
-  "version": "0.8.1",
+  "version": "0.8.2",
   "description": "Strict JOSE, JWT, JWS, and JWE for TypeScript through the canonical ReallyMe Rust/WASM operation contract.",
   "license": "MIT OR Apache-2.0",
   "repository": {
@@ -54,7 +54,7 @@
   },
   "dependencies": {
     "@reallyme/crypto": "^0.5.1",
-    "@bufbuild/protobuf": "2.17.0"
+    "@bufbuild/protobuf": "^2.17.0"
   },
   "devDependencies": {
     "@reallyme/codec": "^0.4.7",

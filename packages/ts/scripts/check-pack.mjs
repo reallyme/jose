@@ -9,6 +9,7 @@ import { lstatSync, mkdtempSync, readFileSync, readdirSync, rmSync } from "node:
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { isDeepStrictEqual } from "node:util";
 import { assertPublicationPaths, npmPublicationFiles } from "../../../scripts/check-publication-privacy.mjs";
 
 const packageDirectory = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -87,31 +88,41 @@ if (
 }
 
 const npmCacheDirectory = mkdtempSync(join(tmpdir(), "reallyme-jose-npm-pack-"));
-let result;
+class PackageMetadataError extends Error {}
+let entries;
+let packFailure;
 try {
-  result = spawnSync("npm", ["pack", "--dry-run", "--json", "--ignore-scripts"], {
+  const result = spawnSync("npm", ["pack", "--json", "--ignore-scripts", "--pack-destination", npmCacheDirectory], {
     cwd: packageDirectory,
     encoding: "utf8",
     env: { ...process.env, npm_config_cache: npmCacheDirectory },
   });
+  if (result.status !== 0) {
+    process.stdout.write(result.stdout ?? "");
+    process.stderr.write(result.stderr ?? "");
+    throw new PackageMetadataError("npm pack failed.");
+  }
+  entries = JSON.parse(result.stdout);
+  const filename = `reallyme-jose-${packageJson.version}.tgz`;
+  if (!Array.isArray(entries) || entries.length !== 1 || entries[0]?.filename !== filename || !Array.isArray(entries[0]?.files)) {
+    throw new PackageMetadataError("npm pack returned an unexpected package manifest.");
+  }
+  const manifest = spawnSync("tar", ["-xOzf", join(npmCacheDirectory, filename), "package/package.json"], { encoding: "utf8" });
+  if (manifest.status !== 0) throw new PackageMetadataError("Could not read the packed package.json.");
+  const packed = JSON.parse(manifest.stdout);
+  // Compare the tarball manifest rather than assuming that npm's packlist
+  // describes the dependency metadata a consumer's resolver will receive.
+  for (const field of ["dependencies", "optionalDependencies", "peerDependencies", "bundleDependencies", "bundledDependencies", "overrides"]) {
+    if (!isDeepStrictEqual(packed[field], packageJson[field])) {
+      throw new PackageMetadataError(`npm pack changed the ${field} metadata.`);
+    }
+  }
+} catch (error) {
+  packFailure = error instanceof PackageMetadataError ? error.message : "Invalid npm package metadata.";
 } finally {
   rmSync(npmCacheDirectory, { force: true, recursive: true });
 }
-if (result.status !== 0) {
-  process.stdout.write(result.stdout);
-  process.stderr.write(result.stderr);
-  process.exit(result.status ?? 1);
-}
-
-let entries;
-try {
-  entries = JSON.parse(result.stdout);
-} catch {
-  fail("npm pack --dry-run --json returned invalid JSON.");
-}
-if (!Array.isArray(entries) || entries.length !== 1 || !Array.isArray(entries[0]?.files)) {
-  fail("npm pack --dry-run --json returned an unexpected package manifest.");
-}
+if (packFailure !== undefined) fail(packFailure);
 const names = new Set(
   entries[0].files
     .filter((file) => typeof file?.path === "string")

@@ -195,8 +195,8 @@
       "path": "Cargo.lock",
       "name": "generic-array",
       "current": "0.14.7",
-      "latest": "1.4.5",
-      "reason": "Required by block-buffer 0.10.4 (^0.14); crypto-common 0.1.7 (=0.14.7). The latest stable release is outside those upstream constraints; replacing it requires compatible upstream releases.",
+      "latest": "0.14.9",
+      "reason": "crypto-common 0.1.7 requires exactly generic-array 0.14.7. Selecting 0.14.9 requires a compatible upstream release that relaxes this requirement.",
       "expires": "2026-12-21"
     },
     {
@@ -339,8 +339,8 @@
       "path": "fuzz/Cargo.lock",
       "name": "generic-array",
       "current": "0.14.7",
-      "latest": "1.4.5",
-      "reason": "Required by block-buffer 0.10.4 (^0.14); crypto-common 0.1.7 (=0.14.7). The latest stable release is outside those upstream constraints; replacing it requires compatible upstream releases.",
+      "latest": "0.14.9",
+      "reason": "crypto-common 0.1.7 requires exactly generic-array 0.14.7. Selecting 0.14.9 requires a compatible upstream release that relaxes this requirement.",
       "expires": "2026-12-21"
     },
     {

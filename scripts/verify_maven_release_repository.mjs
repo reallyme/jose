@@ -7,6 +7,7 @@ import { createHash, timingSafeEqual } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { lstatSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { checkMavenDependencies } from "./check-maven-dependencies.mjs";
 import { assertPublicationPrivacy } from "./check-publication-privacy.mjs";
 
 const VERSION_PATTERN = /^(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)$/u;
@@ -286,6 +287,10 @@ for (const [prefix, artifact] of packages) {
   ) {
     fail(`${artifact} Gradle module identity is incorrect`);
   }
+  const sdkDirectory = artifact === "jose-android" ? "kotlin-android" : "kotlin";
+  const gradleBuild = readFileSync(new URL(`../packages/${sdkDirectory}/build.gradle.kts`, import.meta.url), "utf8");
+  const dependencyError = checkMavenDependencies(pom, moduleMetadata, artifact, gradleBuild);
+  if (dependencyError !== null) fail(`${artifact} ${dependencyError}`);
 }
 
 console.log("Selected Maven publication artifacts, metadata, and native inventories verified");

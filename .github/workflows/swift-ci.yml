@@ -68,7 +68,7 @@ jobs:
         run: touch .reallyme-jose-runtime-ffi
 
       - name: Test runtime-loaded Swift facade
-        run: swift test
+        run: swift test --force-resolved-versions
         env:
           REALLYME_JOSE_FFI_LIBRARY_PATH: ${{ github.workspace }}/target/debug/libreallyme_jose_ffi.dylib
           REALLYME_JOSE_SWIFTPM_RUNTIME_FFI: "1"
@@ -102,7 +102,7 @@ jobs:
           swift package reset
 
       - name: Test linked Swift XCFramework
-        run: swift test
+        run: swift test --force-resolved-versions
 
       - name: Record verified source
         id: verified

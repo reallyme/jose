@@ -64,7 +64,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: reallyme/release-readiness
-          ref: 79dd0b7bb73eecaa654648434b39d74eb6f150fd
+          ref: a7af720ced150139e99c8655d160c89c25ee6fdc
           path: .release-readiness
           persist-credentials: false
 
@@ -134,7 +134,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: reallyme/release-readiness
-          ref: 79dd0b7bb73eecaa654648434b39d74eb6f150fd
+          ref: a7af720ced150139e99c8655d160c89c25ee6fdc
           path: .release-readiness
           persist-credentials: false
 
@@ -162,6 +162,15 @@ jobs:
         with:
           ref: ${{ needs.verify-release-sha.outputs.release_sha }}
           fetch-depth: 0
+          persist-credentials: true
+
+      - name: Checkout release-readiness runner
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: reallyme/release-readiness
+          ref: a7af720ced150139e99c8655d160c89c25ee6fdc
+          path: .release-readiness
+          persist-credentials: false
 
       - name: Download verified package
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
@@ -196,6 +205,11 @@ jobs:
         run: |
           checksum="$(cat build/swift/ReallyMeJOSEFFI.xcframework.checksum)"
           node scripts/prepare_swift_binary_manifest.mjs "${RELEASE_VERSION}" "${checksum}"
+
+      - name: Verify published Swift dependencies
+        shell: bash
+        working-directory: .
+        run: node .release-readiness/scripts/run-consumer-check.mjs --check-package-dependencies swift Package.swift
 
       - name: Create immutable GitHub release with Swift artifact
         env:
@@ -233,9 +247,6 @@ jobs:
             git push origin "refs/tags/v${RELEASE_VERSION}"
           fi
           gh release create "v${RELEASE_VERSION}" build/swift/ReallyMeJOSEFFI.xcframework.zip --verify-tag --title "ReallyMe JOSE v${RELEASE_VERSION}" --notes-file - <<'RELEASE_NOTES'
-          - support all three ML-DSA and all twelve pure SLH-DSA parameter sets with public AKP keys in JWT signing and verification
-          - use ReallyMe Crypto 0.5.2 in the Rust runtime and retain the Swift SDK compatibility range beginning at 0.5.1
-          - use curve25519-dalek 5.1.0 to resolve RUSTSEC-2026-0620
-          - retain ReallyMe Codec 0.4.7 and ReallyMe Buffa 0.1.3 across native and WASM runtimes
-          - preserve protobuf operations, strict verification limits, and transport admission policies
+          - allow compatible SwiftProtobuf updates and test with the committed SwiftPM lockfile
+          - refresh the Swift Crypto SDK within its compatibility range and build the XCFramework from the audited Rust lockfile
           RELEASE_NOTES

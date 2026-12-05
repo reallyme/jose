@@ -34,7 +34,7 @@ fi
 
 REALLYME_JOSE_FFI_LIBRARY_PATH="${native_library}" \
   REALLYME_JOSE_SWIFTPM_RUNTIME_FFI=1 \
-  swift test \
+  swift test --force-resolved-versions \
     --package-path "${repository_root}" \
     -Xswiftc -strict-concurrency=complete \
     -Xswiftc -warnings-as-errors

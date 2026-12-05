@@ -6,6 +6,7 @@
 import { createHash } from "node:crypto";
 import { checkProtobufContract } from "./check-protobuf-contract.mjs";
 import { checkProtobufHardening } from "./check-protobuf-hardening.mjs";
+import { compatibleCaretFloor, compatibleMavenFloor, compatibleRangeFloor, declaredGradleRange, isCompatibleVersion } from "./dependency-policy.mjs";
 import { assertOperationContractArchitecture } from "./operation-contract-readiness.mjs";
 import { schemaMessages } from "./read-proto-schema.mjs";
 
@@ -60,8 +61,19 @@ const assertRawContains = (path, needle, description) => {
   }
 };
 
-assertReallyMeReleasePackagePolicy({ version: "0.9.14" });
+assertReallyMeReleasePackagePolicy({ version: "0.9.17" });
 assertWorkflowActionsPinned();
+const sdkDependencyPreflights = ".github/workflows/sdk-dependency-preflights.yml";
+assertWorkflowPermissionsPolicy({
+  path: sdkDependencyPreflights,
+  workflow: { contents: "read" },
+  jobs: {
+    plan: { actions: "read", contents: "read" },
+    dispatch: { actions: "write", contents: "read" },
+  },
+});
+assertContains(sdkDependencyPreflights, "node scripts/plan-sdk-preflights.mjs");
+assertContains(".github/workflows/rust-ci.yml", "name: Require SDK dependency preflights");
 for (const [workflow, job] of [
   [".github/workflows/fuzz-ci.yml", "build"],
   [".github/workflows/fuzz.yml", "scheduled"],
@@ -76,27 +88,59 @@ for (const [workflow, job] of [
 assertOperationContractArchitecture({ readText, listFiles, fail });
 checkProtobufContract();
 checkProtobufHardening();
-runNodeCheck("scripts/prepare_semver_baseline.test.mjs");
 runNodeCheck("scripts/check-protobuf-contract.test.mjs");
 runNodeCheck("scripts/check-protobuf-hardening.test.mjs");
 runNodeCheck("scripts/generate-jose-proto.test.mjs");
 runNodeCheck("scripts/generate-swift-cleanup.test.mjs");
+runNodeCheck("scripts/dependency-policy.test.mjs");
+runNodeCheck("scripts/check-maven-dependencies.test.mjs");
+runNodeCheck("scripts/sdk-dependency-preflights.test.mjs");
+runNodeCheck("scripts/verify_sdk_release_version.test.mjs");
 runNodeCheck("scripts/maven_central_bundle.test.mjs");
 runNodeCheck("scripts/release_crate_archives.test.mjs");
 runNodeCheck("scripts/with_maven_download_retries.test.mjs");
 
-const crateVersion = "0.8.1";
+const crateVersion = "0.8.2";
 const protoCrateVersion = crateVersion;
 const buffaVersion = "0.1.3";
 const cryptoVersion = "0.5.1";
 const rustCryptoVersion = "0.5.2";
-const cryptoCompatibleUpperBound = "0.6.0";
 const codecVersion = "0.4.7";
-const codecCompatibleUpperBound = "0.5.0";
+const protobufEsVersion = "2.17.0";
+const protobufJvmVersion = "4.36.2";
+const protobufSwiftVersion = "1.41.0";
+
+function requireCompatibleVersion(version, floor, label) {
+  if (!isCompatibleVersion(version, floor)) fail(`${label} must resolve within the compatible range starting at ${floor}`);
+}
+
+function requireFloor(floor, baseline, label) {
+  if (floor === null || floor === undefined) fail(`${label} must declare a compatible range starting at or above ${baseline}`);
+  return floor;
+}
+
+function cargoFloor(path, declaration, baseline) {
+  const match = declaration.exec(readText(path));
+  return requireFloor(compatibleCaretFloor(match?.[1], baseline), baseline, path);
+}
+
+function gradleFloor(directory, coordinate, configuration, baseline) {
+  const path = `${directory}/build.gradle.kts`;
+  const requirement = declaredGradleRange(readText(path), configuration, coordinate);
+  return requireFloor(compatibleMavenFloor(requirement, baseline), baseline, `${path} ${coordinate}`);
+}
+
+function checkGradleLock(directory, coordinate, floor) {
+  const path = `${directory}/gradle.lockfile`;
+  const prefix = `${coordinate}:`;
+  const entries = readText(path).split("\n").filter((line) => line.startsWith(prefix));
+  if (entries.length === 0) fail(`${path} must lock ${coordinate}`);
+  for (const entry of entries) requireCompatibleVersion(entry.slice(prefix.length).split("=", 1)[0], floor, `${path} ${coordinate}`);
+}
+
 const npmPackageVersion = crateVersion;
 run(process.execPath, ["scripts/verify_sdk_release_version.mjs", crateVersion]);
-const rustSemverBaselineCommit = "5bef20507fb65b19ef8969b5795ddf01620ed668";
-const releaseReadinessCommit = "79dd0b7bb73eecaa654648434b39d74eb6f150fd";
+const releaseReadinessCommit = "a7af720ced150139e99c8655d160c89c25ee6fdc";
 const releaseReadinessCommand = "node .release-readiness/scripts/run-consumer-check.mjs";
 const releaseRust = "1.100.1";
 const minimumRust = "1.100.0";
@@ -163,6 +207,19 @@ if (releasePackagesMode && process.env.RELEASE_VERSION !== crateVersion) {
 }
 
 assertNodeWorkflowJobsPinNode({ nodeVersion: "26" });
+for (const path of listFiles(".github/workflows").filter((file) => /\.ya?ml$/u.test(file))) {
+  // The pinned setup must precede each command on the same execution path.
+  const steps = extractWorkflowSteps(path);
+  const lines = readText(path).split(/\r?\n/u);
+  for (const tool of steps.filter(({ run: command }) => /\b(?:node|npm|npx|pnpm|yarn|corepack|bun)\b/u.test(command ?? ""))) {
+    const setup = steps.find((step) => step.job === tool.job && step.index < tool.index &&
+      /^actions\/setup-node@/u.test(step.uses ?? "") && (step.condition === null || step.condition === tool.condition));
+    if (setup === undefined || !lines.slice(setup.index, setup.end)
+      .some((line) => /^\s*node-version:\s*(?:26|'26'|"26")(?:\s*#.*)?\s*$/u.test(line))) {
+      fail(`${path} job ${tool.job} must install Node 26 before running Node tooling`);
+    }
+  }
+}
 
 const rootCargo = readText("Cargo.toml");
 const projectLicense = "MIT OR Apache-2.0";
@@ -193,7 +250,7 @@ assertContains("crates/wasm/Cargo.toml", "wasm-opt = false");
 assertContains("Cargo.toml", "[profile.release-ffi]");
 assertContains("Cargo.toml", 'inherits = "release"');
 assertContains("Cargo.toml", 'panic = "unwind"');
-assertContains("Cargo.toml", `buffa = { package = "reallyme-buffa", version = "^${buffaVersion}", features = ["json", "zeroize"] }`);
+const cargoBuffaFloor = cargoFloor("Cargo.toml", /^buffa = \{ package = "reallyme-buffa", version = "([^"]+)", features = \["json", "zeroize"\] \}$/mu, buffaVersion);
 assertContains("Cargo.toml", 'missing_docs = "deny"');
 for (const lint of [
   'arithmetic_side_effects = "deny"',
@@ -204,22 +261,14 @@ for (const lint of [
 ]) {
   assertContains("Cargo.toml", lint);
 }
-assertContains(
-  "Cargo.toml",
-  `reallyme-codec = { version = "^${codecVersion}", default-features = false }`,
-);
+const cargoCodecFloor = cargoFloor("Cargo.toml", /^reallyme-codec = \{ version = "([^"]+)", default-features = false \}$/mu, codecVersion);
 assertContains(
   "Cargo.toml",
   `reallyme-jose-proto = { version = "^${protoCrateVersion}", path = "crates/proto", default-features = false }`,
 );
-assertContains(
-  "Cargo.toml",
-  `reallyme-crypto = { version = "^${rustCryptoVersion}", default-features = false }`,
-);
-assertContains(
-  "fuzz/Cargo.toml",
-  `reallyme-crypto = { version = "^${rustCryptoVersion}", default-features = false, features = ["jwk"] }`,
-);
+const cargoCryptoFloor = cargoFloor("Cargo.toml", /^reallyme-crypto = \{ version = "([^"]+)", default-features = false \}$/mu, rustCryptoVersion);
+const fuzzCryptoFloor = cargoFloor("fuzz/Cargo.toml", /^reallyme-crypto = \{ version = "([^"]+)", default-features = false, features = \["jwk"\] \}$/mu, rustCryptoVersion);
+const fuzzBuffaFloor = cargoFloor("fuzz/Cargo.toml", /^buffa = \{ package = "reallyme-buffa", version = "([^"]+)" \}$/mu, buffaVersion);
 assertNotContains("Cargo.toml", "reallyme-codec = { path");
 assertNotContains("Cargo.toml", "reallyme-crypto = { path");
 assertNotContains("fuzz/Cargo.toml", "reallyme-crypto = { path");
@@ -279,7 +328,7 @@ assertContains(
   'reallyme-codec = { workspace = true, features = ["base64", "base64url"] }',
 );
 assertContains("crates/jose/Cargo.toml", "reallyme-crypto = { workspace = true }");
-assertContains("Cargo.toml", 'flate2 = { version = "1.1.11", default-features = false, features = ["rust_backend"] }');
+assertContains("Cargo.toml", 'flate2 = { version = "^1.1.11", default-features = false, features = ["rust_backend"] }');
 assertContains("crates/jose/Cargo.toml", "flate2 = { workspace = true }");
 assertContains(
   "crates/jose/Cargo.toml",
@@ -352,35 +401,31 @@ if (npmPackage.name !== "@reallyme/jose" || npmPackage.version !== npmPackageVer
 if (npmPackage.publishConfig?.registry !== "https://registry.npmjs.org/") {
   fail("TypeScript package registry must be the public npm registry");
 }
-assertContains("packages/ts/package.json", '"@bufbuild/protobuf": "2.17.0"');
-if (npmPackage.dependencies?.["@reallyme/crypto"] !== `^${cryptoVersion}`) {
-  fail("TypeScript must allow compatible published Crypto SDK patches");
-}
-if (npmPackage.devDependencies?.["@reallyme/codec"] !== `^${codecVersion}`) {
-  fail("TypeScript must allow compatible published Codec SDK patches");
-}
 const npmSdkLock = readJson("packages/ts/package-lock.json");
-for (const [name, version] of [["crypto", cryptoVersion], ["codec", codecVersion]]) {
-  if (npmSdkLock.packages?.[`node_modules/@reallyme/${name}`]?.version !== version) {
-    fail(`TypeScript must lock the coordinated ${name} SDK version`);
+for (const [name, section, baseline] of [
+  ["@reallyme/crypto", "dependencies", cryptoVersion],
+  ["@reallyme/codec", "devDependencies", codecVersion],
+  ["@bufbuild/protobuf", "dependencies", protobufEsVersion],
+]) {
+  const requirement = npmPackage[section]?.[name];
+  const floor = requireFloor(compatibleCaretFloor(requirement, baseline), baseline, `TypeScript ${name}`);
+  if (npmSdkLock.packages?.[""]?.[section]?.[name] !== requirement) {
+    fail(`TypeScript lockfile does not record the declared ${name} requirement`);
+  }
+  requireCompatibleVersion(npmSdkLock.packages?.[`node_modules/${name}`]?.version, floor, `TypeScript lockfile ${name}`);
+}
+for (const [directory, suffix] of [["packages/kotlin", ""], ["packages/kotlin-android", "-android"]]) {
+  const crypto = `me.really:crypto${suffix}`;
+  checkGradleLock(directory, crypto, gradleFloor(directory, crypto, "implementation", cryptoVersion));
+  checkGradleLock(directory, `me.really:codec${suffix}`, codecVersion);
+  for (const artifact of ["protobuf-javalite", "protobuf-kotlin-lite"]) {
+    const coordinate = `com.google.protobuf:${artifact}`;
+    checkGradleLock(directory, coordinate, gradleFloor(directory, coordinate, "api", protobufJvmVersion));
   }
 }
-for (const [directory, suffix] of [["kotlin", ""], ["kotlin-android", "-android"]]) {
-  assertContains(`packages/${directory}/build.gradle.kts`, `implementation("me.really:crypto${suffix}:[${cryptoVersion},${cryptoCompatibleUpperBound})")`);
-  for (const [name, version] of [["crypto", cryptoVersion], ["codec", codecVersion]]) {
-    assertContains(`packages/${directory}/gradle.lockfile`, `me.really:${name}${suffix}:${version}=`);
-  }
-}
-assertContains(
-  "packages/kotlin-android/consumer-r8-runtime/build.gradle.kts",
-  `implementation("me.really:crypto-android:[${cryptoVersion},${cryptoCompatibleUpperBound})")`,
-);
-for (const [name, version] of [["crypto", cryptoVersion], ["codec", codecVersion]]) {
-  assertContains(
-    "packages/kotlin-android/consumer-r8-runtime/gradle.lockfile",
-    `me.really:${name}-android:${version}=`,
-  );
-}
+const r8Consumer = "packages/kotlin-android/consumer-r8-runtime";
+checkGradleLock(r8Consumer, "me.really:crypto-android", gradleFloor(r8Consumer, "me.really:crypto-android", "implementation", cryptoVersion));
+checkGradleLock(r8Consumer, "me.really:codec-android", codecVersion);
 assertContains("packages/ts/package-lock.json", '"name": "@reallyme/jose"');
 assertContains("packages/ts/package-lock.json", `"version": "${npmPackageVersion}"`);
 assertContains("packages/ts/tsconfig.json", '"strict": true');
@@ -556,22 +601,28 @@ assertNotContains("crates/jose/src/lib.rs", "#![allow(missing_docs)]");
 const lock = readText("Cargo.lock");
 const cratesIo = "registry+https://github.com/rust-lang/crates.io-index";
 const fuzzLock = readText("fuzz/Cargo.lock");
-for (const dependencyLock of [lock, fuzzLock]) {
-  for (const name of ["reallyme-codec", "reallyme-codec-base64", "reallyme-codec-base64url"]) {
-    assertLockPackageVersion(dependencyLock, name, codecVersion, cratesIo);
-  }
-  // Check every locked occurrence so an older transitive release cannot hide
-  // beside a correctly pinned direct dependency.
+for (const [dependencyLock, directFloors] of [
+  [lock, new Map([["reallyme-codec", cargoCodecFloor], ["reallyme-crypto", cargoCryptoFloor], ["reallyme-buffa", cargoBuffaFloor]])],
+  [fuzzLock, new Map([["reallyme-crypto", fuzzCryptoFloor], ["reallyme-buffa", fuzzBuffaFloor]])],
+]) {
+  const seen = new Set();
+  const familyFloors = new Map([["codec", codecVersion], ["crypto", rustCryptoVersion], ["buffa", buffaVersion]]);
+  // Check every occurrence so an incompatible transitive release cannot hide
+  // beside a compatible direct dependency.
   for (const entry of dependencyLock.split("[[package]]").slice(1)) {
-    const match = /^name = "(reallyme-(codec|crypto)(?:-[a-z0-9-]+)?)"$/mu.exec(entry);
+    const match = /^name = "(reallyme-(codec|crypto|buffa)(?:-[a-z0-9-]+)?)"$/mu.exec(entry);
     if (match !== null) {
       const [, name, family] = match;
-      const version = family === "codec" ? codecVersion : rustCryptoVersion;
+      const version = /^version = "([^"]+)"$/mu.exec(entry)?.[1];
+      const floor = directFloors.get(name) ?? familyFloors.get(family);
+      requireCompatibleVersion(version, floor, `Cargo.lock ${name}`);
       assertLockPackageVersion(`[[package]]${entry}`, name, version, cratesIo);
+      seen.add(name);
     }
   }
-  assertLockPackageVersion(dependencyLock, "reallyme-crypto", rustCryptoVersion, cratesIo);
-  assertLockPackageVersion(dependencyLock, "reallyme-crypto-proto", rustCryptoVersion, cratesIo);
+  for (const name of ["buffa", "codec", "codec-base64", "codec-base64url", "crypto", "crypto-proto"]) {
+    if (!seen.has(`reallyme-${name}`)) fail(`Cargo.lock does not resolve reallyme-${name}`);
+  }
 }
 assertLockPackageVersion(lock, "reallyme-jose-proto", protoCrateVersion);
 
@@ -580,8 +631,8 @@ assertContains("README.md", "crates.io/crates/reallyme-jose");
 assertContains("README.md", "central.sonatype.com/artifact/me.really/jose");
 assertContains("README.md", "img.shields.io/npm/v/@reallyme/jose");
 assertContains("README.md", "npmjs.com/package/@reallyme/jose");
-assertContains("README.md", `npm install @reallyme/jose@${npmPackageVersion}`);
-assertContains("README.md", `reallyme-jose = "${crateVersion}"`);
+assertContains("README.md", `npm install "@reallyme/jose@^${npmPackageVersion}"`);
+assertContains("README.md", `reallyme-jose = "^${crateVersion}"`);
 assertContains("README.md", "RSA JWS and RSA JWE algorithms");
 assertContains("README.md", "JWT signing and verification for `ES256`, `ES256K`, `EdDSA`, all three ML-DSA");
 assertContains("README.md", "## Crates");
@@ -691,21 +742,12 @@ assertContains(
 assertContains(".github/workflows/crates-package-preflight.yml", "cargo deny check");
 assertContains(
   ".github/workflows/crates-package-preflight.yml",
-  `ref: ${rustSemverBaselineCommit}`,
-);
-assertContains(
-  "scripts/prepare_semver_baseline.mjs",
-  `RUST_SEMVER_BASELINE_COMMIT = "${rustSemverBaselineCommit}"`,
-);
-assertContains("scripts/prepare_semver_baseline.mjs", 'resolve(root, "crates/jose/Cargo.toml")');
-assertContains(
-  ".github/workflows/crates-package-preflight.yml",
   "cargo install cargo-semver-checks --version \"$CARGO_SEMVER_CHECKS_VERSION\" --locked",
 );
-assertContains(".github/workflows/crates-package-preflight.yml", "cargo semver-checks --workspace");
-assertContains(
+assertWorkflowRunStep(
   ".github/workflows/crates-package-preflight.yml",
-  "--exclude reallyme-jose-ffi",
+  "Check public Rust API semver",
+  "cargo semver-checks --package reallyme-jose --package reallyme-jose-proto",
 );
 assertContains(
   ".github/workflows/crates-package-preflight.yml",
@@ -850,7 +892,7 @@ const protobufFirstPolicy = {
         workflow: ".github/workflows/swift-ci.yml",
         job: "swift",
         step: "Test linked Swift XCFramework",
-        run: "swift test",
+        run: "swift test --force-resolved-versions",
       },
       {
         sdk: "typescript-wasm",
@@ -1379,9 +1421,11 @@ assertContains("Package.swift", 'name: "reallyme-jose"');
 assertContains("Package.swift", '.macOS(.v13)');
 assertContains("Package.swift", '.iOS(.v16)');
 assertContains("Package.swift", 'name: "ReallyMeJOSE"');
-assertContains("Package.swift", 'exact: "1.41.0"');
-assertContains("Package.swift", `.package(url: "https://github.com/reallyme/crypto.git", "${cryptoVersion}"..<"${cryptoCompatibleUpperBound}")`);
-assertContains("Package.swift", `.package(url: "https://github.com/reallyme/codec", "${codecVersion}"..<"${codecCompatibleUpperBound}")`);
+const swiftDependencies = readText("Package.swift");
+const swiftProtobufFloor = /\.package\(url: "https:\/\/github\.com\/apple\/swift-protobuf\.git", from: "([^"]+)"\)/u.exec(swiftDependencies)?.[1];
+requireCompatibleVersion(swiftProtobufFloor, protobufSwiftVersion, "SwiftProtobuf requirement");
+const swiftCryptoRange = /\.package\(url: "https:\/\/github\.com\/reallyme\/crypto\.git", "([^"]+)"\.\.<"([^"]+)"\)/u.exec(swiftDependencies);
+const swiftCodecRange = /\.package\(url: "https:\/\/github\.com\/reallyme\/codec", "([^"]+)"\.\.<"([^"]+)"\)/u.exec(swiftDependencies);
 assertContains("Package.swift", 'path: "gen/swift"');
 assertContains("Package.swift", `ffiReleaseVersion = "${crateVersion}"`);
 if (!/^let ffiArtifactVersion = "[0-9]+\.[0-9]+\.[0-9]+"$/mu.test(readText("Package.swift"))) {
@@ -1393,12 +1437,15 @@ assertContains("Package.swift", "REALLYME_JOSE_SWIFTPM_RUNTIME_FFI");
 assertContains("Package.swift", ".reallyme-jose-runtime-ffi");
 assertContains("Package.swift", "FileManager.default.fileExists");
 assertContains("Package.swift", 'https://github.com/reallyme/jose/releases/download/v\\(ffiArtifactVersion)/ReallyMeJOSEFFI.xcframework.zip');
-assertContains("Package.resolved", '"version" : "1.41.0"');
 const swiftSdkPins = readJson("Package.resolved").pins;
-for (const [identity, version] of [["crypto", cryptoVersion], ["codec", codecVersion]]) {
-  if (!Array.isArray(swiftSdkPins) || swiftSdkPins.filter((pin) => pin.identity === identity && pin.state?.version === version).length !== 1) {
-    fail(`Swift must lock the coordinated ${identity} SDK version`);
-  }
+for (const [identity, floor] of [
+  ["crypto", requireFloor(compatibleRangeFloor(swiftCryptoRange?.[1], swiftCryptoRange?.[2], cryptoVersion), cryptoVersion, "Swift Crypto")],
+  ["codec", requireFloor(compatibleRangeFloor(swiftCodecRange?.[1], swiftCodecRange?.[2], codecVersion), codecVersion, "Swift Codec")],
+  ["swift-protobuf", swiftProtobufFloor],
+]) {
+  const pins = Array.isArray(swiftSdkPins) ? swiftSdkPins.filter((pin) => pin.identity === identity) : [];
+  if (pins.length !== 1) fail(`Swift must lock exactly one ${identity} SDK version`);
+  requireCompatibleVersion(pins[0]?.state?.version, floor, `Swift lockfile ${identity}`);
 }
 assertContains("gen/swift/reallyme/jose/v1/jose.pb.swift", "public nonisolated struct ReallyMeProtoJoseOperationRequest");
 assertContains("gen/swift/reallyme/jose/v1/jose.pb.swift", "public nonisolated struct ReallyMeProtoJoseOperationResponse");
@@ -1533,14 +1580,9 @@ assertContains(swiftReleaseWorkflow, "gh release create");
 assertContains(swiftReleaseWorkflow, "--notes-file -");
 assertContains(
   swiftReleaseWorkflow,
-  `- use ReallyMe Crypto ${rustCryptoVersion} in the Rust runtime and retain the Swift SDK compatibility range beginning at ${cryptoVersion}`,
+  "- allow compatible SwiftProtobuf updates and test with the committed SwiftPM lockfile",
 );
-assertContains(swiftReleaseWorkflow, "- use curve25519-dalek 5.1.0 to resolve RUSTSEC-2026-0620");
-assertContains(
-  swiftReleaseWorkflow,
-  `- retain ReallyMe Codec ${codecVersion} and ReallyMe Buffa ${buffaVersion} across native and WASM runtimes`,
-);
-assertContains(swiftReleaseWorkflow, "- preserve protobuf operations, strict verification limits, and transport admission policies");
+assertContains(swiftReleaseWorkflow, "- refresh the Swift Crypto SDK within its compatibility range and build the XCFramework from the audited Rust lockfile");
 assertContains(swiftReleaseWorkflow, 'git tag "v${RELEASE_VERSION}" "${tag_target}"');
 assertContains(swiftReleaseWorkflow, "--verify-tag");
 assertContains(
@@ -1551,8 +1593,10 @@ assertNotContains(swiftReleaseWorkflow, "scripts/build_swift_xcframework.sh");
 assertNotContains(swiftReleaseWorkflow, "--clobber");
 assertNotContains(swiftReleaseWorkflow, "gh release edit");
 const swiftReleaseSource = readText(swiftReleaseWorkflow);
-const swiftPublishJob = swiftReleaseSource.slice(swiftReleaseSource.indexOf("  swift-release:"));
-if (swiftPublishJob.includes("persist-credentials: false")) {
+const swiftTagCheckout = extractWorkflowSteps(swiftReleaseWorkflow).find((step) =>
+  step.job === "swift-release" && step.name === "Checkout");
+if (swiftTagCheckout === undefined || !swiftReleaseSource.split(/\r?\n/u)
+  .slice(swiftTagCheckout.index, swiftTagCheckout.end).some((line) => line.trim() === "persist-credentials: true")) {
   fail("Swift release tag job must retain the scoped checkout credential required to push its tag");
 }
 const swiftArtifactVerificationCount = swiftReleaseSource.match(
@@ -1568,6 +1612,7 @@ for (const boundary of [
   "Verify SwiftPM manifest and downloaded artifact",
   "swift-release:",
   "Bind release manifest to verified Swift artifact",
+  "Verify published Swift dependencies",
   "Create immutable GitHub release with Swift artifact",
 ]) {
   const boundaryIndex = swiftReleaseSource.indexOf(boundary);
@@ -1641,7 +1686,6 @@ for (const coordinate of [
 assertContains("packages/kotlin/build.gradle.kts", 'kotlin("jvm") version "2.5.0"');
 assertContains("packages/kotlin/build.gradle.kts", "jvmToolchain(21)");
 assertContains("packages/kotlin/build.gradle.kts", "lockAllConfigurations()");
-assertContains("packages/kotlin/build.gradle.kts", 'api("com.google.protobuf:protobuf-javalite:4.36.2")');
 assertContains("packages/kotlin/gradle.lockfile", "org.bouncycastle:bcprov-jdk18on:1.87=kotlinBouncyCastleConfiguration");
 assertContains("packages/kotlin/build.gradle.kts", "verifyJarContainsNativeResources");
 assertContains("packages/kotlin/build.gradle.kts", "verifyJvmNativeManifest(");

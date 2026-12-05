@@ -34,7 +34,7 @@ plugins {
 }
 
 group = "me.really"
-version = "0.8.1"
+version = "0.8.2"
 
 dependencyLocking {
     lockAllConfigurations()
@@ -317,9 +317,12 @@ val writeHostNativeDigest = tasks.register("writeHostNativeDigest") {
 }
 
 dependencies {
-    implementation("me.really:crypto:[0.5.1,0.6.0)")
-    api("com.google.protobuf:protobuf-javalite:4.36.2")
-    api("com.google.protobuf:protobuf-kotlin-lite:4.36.2")
+    // Strict bounds survive Gradle conflict resolution and publish as Maven ranges.
+    implementation("me.really:crypto") { version { strictly("[0.5.1,0.6.0)") } }
+    api("com.google.protobuf:protobuf-javalite") { version { strictly("[4.36.2,5.0.0)") } }
+    api("com.google.protobuf:protobuf-kotlin-lite") { version { strictly("[4.36.2,5.0.0)") } }
+    // The compiler's runtime floor also applies to consumers of our Kotlin API.
+    api("org.jetbrains.kotlin:kotlin-stdlib") { version { strictly("[2.5.0,3.0.0)") } }
     testImplementation("com.google.code.gson:gson:2.15.0")
     testImplementation("org.junit.jupiter:junit-jupiter-api:6.1.3")
     testImplementation(kotlin("test"))

@@ -16,7 +16,7 @@ on:
         description: Release version without leading v
         required: true
         type: string
-        default: '0.8.0'
+        default: '0.8.2'
 
 permissions:
   contents: read
@@ -72,7 +72,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: reallyme/release-readiness
-          ref: 79dd0b7bb73eecaa654648434b39d74eb6f150fd
+          ref: a7af720ced150139e99c8655d160c89c25ee6fdc
           path: .release-readiness
           persist-credentials: false
 
@@ -146,7 +146,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: reallyme/release-readiness
-          ref: 79dd0b7bb73eecaa654648434b39d74eb6f150fd
+          ref: a7af720ced150139e99c8655d160c89c25ee6fdc
           path: .release-readiness
           persist-credentials: false
       - name: Fetch locked Rust dependencies
@@ -182,8 +182,18 @@ jobs:
             build/npm/reallyme-jose-${{ inputs.version }}.tgz
             build/npm/reallyme-jose-${{ inputs.version }}.tgz.sha256
 
+      - name: Verify published dependency metadata
+        shell: bash
+        working-directory: .
+        env:
+          PUBLICATION_PATH: |
+            build/npm/reallyme-jose-${{ inputs.version }}.tgz
+            build/npm/reallyme-jose-${{ inputs.version }}.tgz.sha256
+        run: node .release-readiness/scripts/run-consumer-check.mjs --check-package-dependencies npm "$PUBLICATION_PATH"
+
       - name: Verify publication privacy
         shell: bash
+        working-directory: .
         env:
           PUBLICATION_PATH: |
             build/npm/reallyme-jose-${{ inputs.version }}.tgz

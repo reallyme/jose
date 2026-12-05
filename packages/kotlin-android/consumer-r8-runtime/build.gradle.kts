@@ -15,7 +15,7 @@ android {
         minSdk = 26
         targetSdk = 37
         versionCode = 1
-        versionName = "0.8.1"
+        versionName = "0.8.2"
     }
 
     compileOptions {
@@ -49,7 +49,7 @@ if (providers.gradleProperty("reallyme.jose.androidConsumerRepository").isPresen
 }
 
 dependencies {
-    implementation("me.really:crypto-android:[0.5.1,0.6.0)")
+    implementation("me.really:crypto-android") { version { strictly("[0.5.1,0.6.0)") } }
     if (providers.gradleProperty("reallyme.jose.androidConsumerRepository").isPresent) {
         implementation("me.really:jose-android:${rootProject.version}")
     } else {

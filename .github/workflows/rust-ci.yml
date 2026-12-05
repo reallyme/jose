@@ -237,6 +237,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0
       - name: Record verified source
         id: verified
         shell: bash
@@ -244,3 +245,29 @@ jobs:
           sha=$(git rev-parse --verify HEAD)
           test "$sha" = "$GITHUB_SHA"
           printf 'sha=%s\n' "$sha" >> "$GITHUB_OUTPUT"
+
+      - name: Check merged Rust dependency changes
+        id: sdk-candidate
+        if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+        shell: bash
+        env:
+          BASE_SHA: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          if [[ "$BASE_SHA" == 0000000000000000000000000000000000000000 ]]; then
+            exit 0
+          fi
+          if [[ ! "$BASE_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+            echo '::error::The main push did not identify its base commit.'
+            exit 1
+          fi
+          # Inspect the entire push, including lock updates from an earlier
+          # commit in a rebase or a batch of merges.
+          changed=$(git diff --name-only "$BASE_SHA" "$GITHUB_SHA" -- Cargo.lock)
+          if [[ "$changed" == Cargo.lock ]]; then
+            printf 'needed=true\n' >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Require SDK dependency preflights
+        if: ${{ steps.sdk-candidate.outputs.needed == 'true' }}
+        run: echo 'The audited workspace dependency lock changed.'

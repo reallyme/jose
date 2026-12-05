@@ -8,7 +8,9 @@ Windows x86-64.
 
 ```kotlin
 repositories { mavenCentral() }
-dependencies { implementation("me.really:jose:0.8.0") }
+dependencies {
+    implementation("me.really:jose") { version { strictly("[0.8.0,0.9.0)") } }
+}
 ```
 
 The SDK loads the bundled library into an owner-restricted directory and

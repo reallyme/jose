@@ -9,6 +9,7 @@ import { copyFileSync, constants, lstatSync, mkdirSync, readFileSync, readdirSyn
 import { join, resolve } from "node:path";
 import { setTimeout } from "node:timers/promises";
 import { pathToFileURL } from "node:url";
+import { isDeepStrictEqual } from "node:util";
 import { assertPublicationPrivacy } from "./check-publication-privacy.mjs";
 
 const packages = ["reallyme-jose-proto", "reallyme-jose"];
@@ -94,6 +95,16 @@ export function registryMetadata(pkg, version, readme) {
     links: null,
     rust_version: pkg.rust_version,
   };
+}
+
+export function assertPackagedDependencies(source, packaged) {
+  if (source.name !== packaged.name || source.version !== packaged.version ||
+      packaged.dependencies.some((dependency) => dependency.source !== registrySource)) {
+    fail("unexpected-packaged-crate-dependency-source");
+  }
+  const canonical = (pkg) => registryMetadata(pkg, source.version, "").deps
+    .map((dependency) => JSON.stringify({ ...dependency, features: [...dependency.features].sort() })).sort();
+  if (!isDeepStrictEqual(canonical(source), canonical(packaged))) fail("packaging-changed-crate-dependencies");
 }
 
 function seal(input, output, version, sourceSha) {

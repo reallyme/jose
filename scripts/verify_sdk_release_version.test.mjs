@@ -66,6 +66,17 @@ test("accepts one coordinated release version across every public artifact", () 
   assert.match(result.stdout, /Rust, Swift, JVM, Android, and TypeScript package versions are bound/u);
 });
 
+test("prints the release version only after checking every SDK", () => {
+  const result = runVerifier(new Map(), "--print");
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(result.stdout.trim(), releaseVersion);
+
+  const mismatch = runVerifier(new Map([["packages/kotlin/build.gradle.kts", 'version = "0.3.1"\n']]), "--print");
+  assert.equal(mismatch.status, 1);
+  assert.equal(mismatch.stdout, "");
+  assert.match(mismatch.stderr, /packages\/kotlin\/build\.gradle\.kts is not bound to 0\.3\.0/u);
+});
+
 test("rejects a stale public Rust crate version", () => {
   const result = runVerifier(new Map([["crates/jose/Cargo.toml", 'version = "0.2.1"\n']]));
   assert.equal(result.status, 1);

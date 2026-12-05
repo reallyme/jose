@@ -5,6 +5,8 @@
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
+import { isCompatibleVersion } from "./dependency-policy.mjs";
+import { assertPackagedDependencies } from "./release_crate_archives.mjs";
 
 const MODE_INSPECT = "inspect";
 const MODE_ORDER = "order";
@@ -65,52 +67,11 @@ function isWorkspacePathDependency(dep) {
   return dep.source === null && typeof dep.path === "string" && publishable.has(dep.name);
 }
 
-function parseVersion(version) {
-  const parts = version.split(".");
-  if (parts.length !== 3) {
-    return null;
-  }
-
-  const parsed = parts.map((part) => Number.parseInt(part, 10));
-  if (parsed.some((part) => !Number.isSafeInteger(part) || part < 0)) {
-    return null;
-  }
-
-  return {
-    major: parsed[0],
-    minor: parsed[1],
-    patch: parsed[2],
-  };
-}
-
 function isCaretReqSatisfied(req, version) {
   if (!req.startsWith("^")) {
     return req === `=${version}` || req === version;
   }
-
-  const minimum = parseVersion(req.slice(1));
-  const actual = parseVersion(version);
-  if (minimum === null || actual === null) {
-    return false;
-  }
-
-  if (actual.major !== minimum.major) {
-    return false;
-  }
-
-  if (minimum.major === 0 && actual.minor !== minimum.minor) {
-    return false;
-  }
-
-  if (actual.minor < minimum.minor) {
-    return false;
-  }
-
-  if (actual.minor === minimum.minor && actual.patch < minimum.patch) {
-    return false;
-  }
-
-  return true;
+  return isCompatibleVersion(version, req.slice(1));
 }
 
 function checkPathDependencyVersions() {
@@ -307,6 +268,16 @@ function inspectPackage(pkg) {
     `${pkg.name}-${pkg.version}`,
     "Cargo.toml",
   );
+  // The archive's normalized manifest is what Cargo consumers resolve. Check
+  // it before a local path patch can mask changes to its registry requirements.
+  const archiveMetadata = run("cargo", ["metadata", "--manifest-path", manifestPath,
+    "--format-version", "1", "--no-deps", "--locked", "--offline"], { capture: true });
+  if (archiveMetadata.status !== 0) {
+    process.stderr.write(archiveMetadata.stderr);
+    process.exit(archiveMetadata.status ?? 1);
+  }
+  const [packaged] = JSON.parse(archiveMetadata.stdout).packages;
+  assertPackagedDependencies(pkg, packaged);
   const patchArgs = [];
   for (const dep of pkg.dependencies) {
     const depName = dep.package ?? dep.name;

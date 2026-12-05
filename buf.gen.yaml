@@ -33,14 +33,13 @@ plugins:
     opt:
       - target=ts
 
-  # Match the generator to the SwiftProtobuf runtime used by the Swift facade.
+  # The pinned generator sets the SwiftProtobuf runtime floor.
   - remote: buf.build/apple/swift:v1.41.0
     out: gen/swift
     opt:
       - Visibility=Public
 
-  # Java Lite and Kotlin Lite bindings are implementation details of the
-  # typed JVM facade. Pin both generators to the matching runtime release.
+  # Generated JVM bindings require at least the corresponding Lite runtime.
   - remote: buf.build/protocolbuffers/java:v36.2
     out: gen/java
     opt:
