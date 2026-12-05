@@ -726,8 +726,13 @@ assertMarkdownContains("vectors/README.md", "ES256 fixtures include valid high-S
 assertMarkdownContains("vectors/README.md", "Fixture keys use deterministic low scalars and must never be used in production.");
 assertContains("vectors/signed-jwt.json", "reallyme-jwt/kid-mismatch");
 assertContains("README.md", "small native and WASM interop anchor");
-assertContains("tools/panva-goldens/package.json", '"jose": "6.2.18"');
-assertContains("tools/panva-goldens/package-lock.json", '"version": "6.2.18"');
+const panvaVersion = readJson("tools/panva-goldens/package.json").dependencies?.jose;
+const panvaLock = readJson("tools/panva-goldens/package-lock.json");
+requireCompatibleVersion(panvaVersion, "6.2.18", "panva/jose generator");
+if (panvaLock.packages?.[""]?.dependencies?.jose !== panvaVersion ||
+    panvaLock.packages?.["node_modules/jose"]?.version !== panvaVersion) {
+  fail("panva/jose generator must be locked to its declared version");
+}
 assertContains("tools/panva-goldens/generate.mjs", "setKeyManagementParameters");
 assertContains("tools/vector-audit/Cargo.toml", 'name = "reallyme-jose-vector-audit"');
 assertContains("tools/vector-audit/src/main.rs", "PANVA_FILE");

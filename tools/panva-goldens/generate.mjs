@@ -8,8 +8,9 @@ import { mkdir, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { CompactEncrypt, CompactSign, SignJWT, importJWK } from "jose";
+import josePackage from "jose/package.json" with { type: "json" };
 
-const source = "panva/jose@6.2.18";
+const source = `panva/jose@${josePackage.version}`;
 const payloadUtf8 = "reallyme-panva-interop";
 const claims = {
   iss: "panva",
