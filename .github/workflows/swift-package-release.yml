@@ -138,6 +138,9 @@ jobs:
           path: .release-readiness
           persist-credentials: false
 
+      - name: Fetch locked Rust dependencies
+        run: cargo fetch --locked
+
       - name: Verify SwiftPM manifest and downloaded artifact
         env:
           RELEASE_VERSION: ${{ inputs.version }}

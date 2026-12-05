@@ -72,7 +72,8 @@ private func publicJWK(
     let rawKeyCompact = try jose.signJWT(claimsJSON: claims, jwkJSON: jwk, privateKey: secret)
     #expect(compact == rawKeyCompact)
     #expect(compact.split(separator: ".").last?.utf8.count == encodedSignatureBytes)
-    let result = try jose.verifyJWT(compact: compact, jwkJSON: jwk, publicKey: provider.publicKey,
+    let result = try jose.verifyJWT(
+      compact: compact, jwkJSON: jwk, publicKey: provider.publicKey,
       verification: .signatureOnly)
     #expect(result == claims)
     let header = Array("{\"alg\":\"\(jwkAlgorithm.rawValue)\"}".utf8)
@@ -109,10 +110,12 @@ private func publicJWK(
     defer { provider.close() }
     let pub = Data(publicKey).base64EncodedString().replacingOccurrences(of: "+", with: "-")
       .replacingOccurrences(of: "/", with: "_").replacingOccurrences(of: "=", with: "")
-    let jwk = Array("{\"kty\":\"AKP\",\"alg\":\"\(cryptoAlgorithm.rawValue)\",\"pub\":\"\(pub)\"}".utf8)
+    let jwk = Array(
+      "{\"kty\":\"AKP\",\"alg\":\"\(cryptoAlgorithm.rawValue)\",\"pub\":\"\(pub)\"}".utf8)
     let compact = try jose.signJWT(claimsJSON: claims, jwkJSON: jwk, provider: provider)
     #expect(compact == (try jose.signJWT(claimsJSON: claims, jwkJSON: jwk, privateKey: secret)))
-    let result = try jose.verifyJWT(compact: compact, jwkJSON: jwk, publicKey: publicKey,
+    let result = try jose.verifyJWT(
+      compact: compact, jwkJSON: jwk, publicKey: publicKey,
       verification: .signatureOnly)
     #expect(result == claims)
   }

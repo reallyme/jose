@@ -196,7 +196,7 @@ use reallyme_jose_proto::generated::proto::reallyme::jose::v1::JoseErrorReason;
       `internal fun proto${converter}(value: ${sdkKotlin}): me.really.jose.v1.${schemaName} = when (value) {\n` +
       values.map(({ name }) => `    ${sdkKotlin}.${kotlinCase(name)} -> me.really.jose.v1.${schemaName}.${prefix}${name}`).join("\n") + "\n}\n\n";
   }
-  swiftAlgorithms += "func postQuantumSignature(_ algorithm: ReallyMeJOSESignatureAlgorithm) -> (name: String, slhSeedBytes: Int?)? {\n  switch algorithm {\n" +
+  swiftAlgorithms += "func postQuantumSignature(_ algorithm: ReallyMeJOSESignatureAlgorithm) -> (\n  name: String, slhSeedBytes: Int?\n)? {\n  switch algorithm {\n" +
     postQuantum.map(({ name, label, slhSeedBytes }) => `  case .${camel(name)}: (${JSON.stringify(label)}, ${slhSeedBytes ?? "nil"})`).join("\n") +
     "\n  default: nil\n  }\n}\n";
   kotlinAlgorithms += "internal data class PostQuantumSignature(val name: String, val slhSeedBytes: Int?)\n\n" +

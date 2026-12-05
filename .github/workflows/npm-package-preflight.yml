@@ -149,6 +149,8 @@ jobs:
           ref: 79dd0b7bb73eecaa654648434b39d74eb6f150fd
           path: .release-readiness
           persist-credentials: false
+      - name: Fetch locked Rust dependencies
+        run: cargo fetch --locked
       - name: Verify release metadata
         env:
           RELEASE_VERSION: ${{ inputs.version }}

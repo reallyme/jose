@@ -47,9 +47,10 @@ public final class ReallyMeJOSECryptoSignatureProvider: ReallyMeJOSESignaturePro
     }
     do {
       let suite = try cryptoAlgorithm(algorithm)
-      var pair = try slhSeedBytes.map {
-        try deriveSlhDsaKeyPair(suite, secretKey: privateKey, seedBytes: $0, crypto: crypto)
-      } ?? crypto.deriveKeyPair(suite, secretKey: privateKey)
+      var pair =
+        try slhSeedBytes.map {
+          try deriveSlhDsaKeyPair(suite, secretKey: privateKey, seedBytes: $0, crypto: crypto)
+        } ?? crypto.deriveKeyPair(suite, secretKey: privateKey)
       let publicKey = pair.publicKey
       var returnedSecret = pair.secretKey
       // Drop the pair's alias before clearing its returned private-key copy.

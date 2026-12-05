@@ -173,7 +173,9 @@ func protoCompressionAlgorithm(
   }
 }
 
-func postQuantumSignature(_ algorithm: ReallyMeJOSESignatureAlgorithm) -> (name: String, slhSeedBytes: Int?)? {
+func postQuantumSignature(_ algorithm: ReallyMeJOSESignatureAlgorithm) -> (
+  name: String, slhSeedBytes: Int?
+)? {
   switch algorithm {
   case .mlDsa65: ("ML-DSA-65", nil)
   case .mlDsa87: ("ML-DSA-87", nil)

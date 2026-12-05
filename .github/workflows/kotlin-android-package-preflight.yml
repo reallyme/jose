@@ -270,6 +270,8 @@ jobs:
           -Preallyme.jose.nativeResourcesDir=${{ github.workspace }}/build/kotlin-native-resources
           -Preallyme.jose.requireFullNativeResources=true
           -Preallyme.maven.localReleaseRepositoryDir=${{ github.workspace }}/build/maven-release
+      - name: Fetch locked Rust dependencies
+        run: cargo fetch --locked
       - name: Verify staged Maven repository
         env:
           RELEASE_VERSION: ${{ inputs.version }}

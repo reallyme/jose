@@ -83,6 +83,9 @@ jobs:
           path: .release-readiness
           persist-credentials: false
 
+      - name: Fetch locked Rust dependencies
+        run: cargo fetch --locked
+
       - name: Check release readiness generated freshness
         run: node .release-readiness/scripts/run-consumer-check.mjs --generated-freshness --policy-only
 

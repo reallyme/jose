@@ -132,6 +132,8 @@ jobs:
         run: |
           sudo xcode-select -s /Applications/Xcode_26.6.app
           swift --version
+      - name: Fetch locked Rust dependencies
+        run: cargo fetch --locked
       - name: Build JOSE FFI dylib
         run: cargo +1.100.1 build --locked -p reallyme-jose-ffi
       - name: Enable source-tree Swift runtime FFI
