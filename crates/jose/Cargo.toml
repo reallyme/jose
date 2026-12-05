@@ -1,6 +1,6 @@
 [package]
 name = "reallyme-jose"
-version = "0.8.0"
+version = "0.8.1"
 description = "JOSE, JWT, JWS, and JWE helpers for ReallyMe identity."
 edition.workspace = true
 rust-version.workspace = true
@@ -51,6 +51,11 @@ jose-crypto = [
     "reallyme-crypto/csprng",
     "reallyme-crypto/sha2",
     "reallyme-crypto/ed25519",
+    "reallyme-crypto/ml-dsa-44",
+    "reallyme-crypto/ml-dsa-65",
+    "reallyme-crypto/ml-dsa-87",
+    "reallyme-crypto/slh-dsa",
+    "dep:ml-dsa",
     "reallyme-crypto/p256",
     "reallyme-crypto/p384",
     "reallyme-crypto/p521",
@@ -60,6 +65,8 @@ jose-crypto = [
 [dependencies]
 buffa = { workspace = true, optional = true }
 flate2 = { workspace = true }
+# Use the backend's heap-backed matrices on FFI threads with small stacks.
+ml-dsa = { workspace = true, optional = true }
 reallyme-codec = { workspace = true, features = ["base64", "base64url"] }
 reallyme-crypto = { workspace = true }
 reallyme-jose-proto = { workspace = true, features = ["generated"], optional = true }

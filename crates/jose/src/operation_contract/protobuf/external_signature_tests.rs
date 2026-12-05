@@ -17,6 +17,11 @@ use zeroize::{Zeroize, Zeroizing};
 
 const CLAIMS: &[u8] = br#"{ "sub":"synthetic", "aud":"test" }"#;
 const SECRET: [u8; 32] = [23; 32];
+const ML_DSA_SUITES: [JwtAlgorithm; 3] = [
+    JwtAlgorithm::MlDsa44,
+    JwtAlgorithm::MlDsa65,
+    JwtAlgorithm::MlDsa87,
+];
 
 fn fixture(algorithm: JwtAlgorithm, jwt: bool) -> JoseExternalSignatureInput {
     let options = JwkOptions {
@@ -50,6 +55,13 @@ fn fixture(algorithm: JwtAlgorithm, jwt: bool) -> JoseExternalSignatureInput {
                 .expect("fixture JWK");
             (key, serde_json::to_vec(&jwk).expect("fixture JSON"))
         }
+        _ => {
+            let (key, _secret) =
+                reallyme_crypto::dispatch::derive_keypair(algorithm.backend(), &SECRET)
+                    .expect("fixture key");
+            let jwk = serde_json::json!({"kty": "AKP", "alg": algorithm.as_str(), "pub": bytes_to_base64url(&key)});
+            (key, serde_json::to_vec(&jwk).expect("fixture JSON"))
+        }
     };
     let operation = if jwt {
         Operation::Jwt(Box::new(
@@ -66,6 +78,9 @@ fn fixture(algorithm: JwtAlgorithm, jwt: bool) -> JoseExternalSignatureInput {
             JwtAlgorithm::Eddsa => JoseExternalJwsAlgorithm::Eddsa,
             JwtAlgorithm::Es256 => JoseExternalJwsAlgorithm::Es256,
             JwtAlgorithm::Es256k => JoseExternalJwsAlgorithm::Es256k,
+            _ => {
+                panic!("JWT fixture required for ML-DSA")
+            }
         };
         Operation::Jws(Box::new(
             JoseJwsSignWithProviderRequest::default()
@@ -157,6 +172,52 @@ fn all_algorithms_and_both_operations_preserve_exact_bytes_and_verify() {
                 assert_eq!(complete(&fixed).expect("fixed completion"), compact);
             }
         }
+    }
+}
+
+#[test]
+fn external_ml_dsa_jwt_verifies_the_provider_signature() {
+    for algorithm in ML_DSA_SUITES {
+        let input = fixture(algorithm, true);
+        let completion = signed(&input, algorithm);
+        let compact = complete(&completion).expect("externally signed JWT");
+        let inspected = crate::jws::inspect_compact_jws(
+            &JoseJwsInspectRequest::default().with_compact(compact.compact.as_str()),
+        )
+        .expect("strict inspection");
+        assert_eq!(inspected.payload.as_slice(), CLAIMS);
+        assert_eq!(inspected.signature.len(), algorithm.signature_len());
+        let mut signature = Zeroizing::new(completion.signature.to_vec());
+        *signature.first_mut().expect("nonempty provider signature") ^= 1;
+        let altered = completion.with_signature(signature.as_slice());
+        assert_eq!(
+            complete(&altered)
+                .expect_err("wrong signature must fail")
+                .reason(),
+            Reason::JwtSigningKeyMismatch
+        );
+    }
+}
+
+#[test]
+fn external_jwt_preparation_accounts_for_the_selected_signature_width() {
+    // Leave about 1 KiB of compact capacity for the header and signature.
+    const CLAIM_BYTES: usize = (crate::jwt::MAX_COMPACT_JWT_BYTES / 4 - 256) * 3;
+    let claims = serde_json::to_vec(&serde_json::json!({"padding": "a".repeat(CLAIM_BYTES)}))
+        .expect("fixture claims");
+    for algorithm in ML_DSA_SUITES {
+        let mut input = fixture(algorithm, true);
+        let Some(Operation::Jwt(request)) = input.operation.as_mut() else {
+            panic!("JWT fixture required");
+        };
+        request.claims_json = claims.clone().into();
+        let result = prepare(&JoseExternalSignaturePrepareRequest::default().with_input(input));
+        assert_eq!(
+            result
+                .expect_err("compact JWT would exceed the size limit")
+                .reason(),
+            Reason::CommonResourceLimitExceeded,
+        );
     }
 }
 

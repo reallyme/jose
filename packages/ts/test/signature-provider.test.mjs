@@ -7,7 +7,8 @@ import test from "node:test";
 import { readFileSync } from "node:fs";
 import { installReallyMeCodecWasmProvider } from "@reallyme/codec";
 import * as codecWasm from "@reallyme/codec/wasm/reallyme_codec_wasm.js";
-import { ReallyMeJwk } from "@reallyme/crypto";
+import { installReallyMeWasmProvider, ReallyMeJwk, ReallyMeSlhDsa } from "@reallyme/crypto";
+import * as cryptoWasm from "@reallyme/crypto/wasm/reallyme_crypto_wasm.js";
 import { createReallyMeCryptoSignatureProvider, installReallyMeJoseWasmProvider,
   JoseErrorReason, JoseSignatureAlgorithm, ReallyMeJose, ReallyMeJoseError,
   ReallyMeJoseSdkErrorCode, signJwsWithProvider, signJwtWithProvider } from "../dist/index.js";
@@ -61,6 +62,70 @@ test("published Crypto SDK JWT signatures match the existing Rust route byte for
       ReallyMeJose.verifyJwt({ compact, jwkJson: options.jwkJson, publicKey: provider.publicKey,
         verification: { mode: "signatureOnly" } });
     } finally { provider.dispose(); privateKey.fill(0); }
+  }
+});
+
+test("ML-DSA provider JWTs use the selected AKP algorithm and signature size", async () => {
+  const seedWithoutProvider = secret();
+  try {
+    assert.throws(() => createReallyMeCryptoSignatureProvider(JoseSignatureAlgorithm.ML_DSA_65, seedWithoutProvider),
+      typedFailure(JoseErrorReason.PROVIDER_UNSUPPORTED));
+  } finally { seedWithoutProvider.fill(0); }
+  cryptoWasm.initSync({ module: readFileSync(new URL(import.meta.resolve("@reallyme/crypto/wasm/reallyme_crypto_wasm_bg.wasm"))) });
+  installReallyMeWasmProvider(cryptoWasm);
+  for (const [algorithm, name, signatureBytes] of [
+    [JoseSignatureAlgorithm.ML_DSA_44, "ML-DSA-44", 2420],
+    [JoseSignatureAlgorithm.ML_DSA_65, "ML-DSA-65", 3309],
+    [JoseSignatureAlgorithm.ML_DSA_87, "ML-DSA-87", 4627],
+  ]) {
+    const privateKey = secret();
+    const provider = createReallyMeCryptoSignatureProvider(algorithm, privateKey);
+    try {
+      const publicKey = provider.publicKey;
+      const jwkJson = utf8(JSON.stringify({ kty: "AKP", alg: name, pub: Buffer.from(publicKey).toString("base64url") }));
+      const options = { claimsJson: claims(), jwkJson };
+      const compact = await signJwtWithProvider(options, provider);
+      assert.equal(ReallyMeJose.signJwt({ ...options, privateKey }), compact);
+      const [header, payload, signature] = compact.split(".");
+      assert.equal(JSON.parse(Buffer.from(header, "base64url").toString()).alg, name);
+      const bytes = Buffer.from(signature, "base64url");
+      assert.equal(bytes.length, signatureBytes);
+      const verify = (token) => ReallyMeJose.verifyJwt({ compact: token, jwkJson, publicKey,
+        verification: { mode: "signatureOnly" } });
+      verify(compact);
+      const shortSignature = bytes.subarray(1).toString("base64url");
+      assert.throws(() => verify(`${header}.${payload}.${shortSignature}`), typedFailure(JoseErrorReason.JWT_INVALID_SIGNATURE));
+      await assert.rejects(signJwsWithProvider({ protectedHeaderJson: utf8(`{"alg":"${name}"}`), payload: claims() }, provider),
+        typedFailure(JoseErrorReason.PROVIDER_UNSUPPORTED));
+    } finally { provider.dispose(); privateKey.fill(0); }
+  }
+});
+
+test("SLH-DSA accepts expanded FIPS keys and verifies the exact FIPS algorithm name", async () => {
+  for (const [algorithm, name, seedBytes, signatureBytes] of [
+    [JoseSignatureAlgorithm.SLH_DSA_SHA2_128F, "SLH-DSA-SHA2-128f", 16, 17088],
+    [JoseSignatureAlgorithm.SLH_DSA_SHAKE_192F, "SLH-DSA-SHAKE-192f", 24, 35664],
+    [JoseSignatureAlgorithm.SLH_DSA_SHAKE_256F, "SLH-DSA-SHAKE-256f", 32, 49856],
+  ]) {
+    const skSeed = new Uint8Array(seedBytes).fill(23);
+    const skPrf = new Uint8Array(seedBytes).fill(24);
+    const pkSeed = new Uint8Array(seedBytes).fill(25);
+    const pair = ReallyMeSlhDsa.deriveKeyPair(name, skSeed, skPrf, pkSeed);
+    try {
+      const provider = createReallyMeCryptoSignatureProvider(algorithm, pair.secretKey);
+      try {
+        const publicKey = provider.publicKey;
+        assert.deepEqual(publicKey, pair.publicKey);
+        const jwkJson = utf8(JSON.stringify({ kty: "AKP", alg: name, pub: Buffer.from(publicKey).toString("base64url") }));
+        const options = { claimsJson: claims(), jwkJson };
+        const compact = await signJwtWithProvider(options, provider);
+        assert.equal(ReallyMeJose.signJwt({ ...options, privateKey: pair.secretKey }), compact);
+        assert.equal(Buffer.from(compact.split(".")[2], "base64url").length, signatureBytes);
+        ReallyMeJose.verifyJwt({ compact, jwkJson, publicKey, verification: { mode: "signatureOnly" } });
+      } finally { provider.dispose(); }
+      pair.secretKey[pair.secretKey.length - 1] ^= 1;
+      assert.throws(() => createReallyMeCryptoSignatureProvider(algorithm, pair.secretKey), ReallyMeJoseError);
+    } finally { pair.secretKey.fill(0); skSeed.fill(0); skPrf.fill(0); pkSeed.fill(0); }
   }
 });
 

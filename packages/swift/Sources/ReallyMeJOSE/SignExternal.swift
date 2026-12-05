@@ -15,7 +15,7 @@ extension ReallyMeJOSE {
     let publicKey = provider.publicKey
     try requireAggregateInput([protectedHeaderJSON.count, payload.count, publicKey.count])
     var jws = ReallyMeProtoJoseJwsSignWithProviderRequest()
-    jws.algorithm = externalAlgorithm(algorithm)
+    jws.algorithm = try externalAlgorithm(algorithm)
     jws.protectedHeaderJson = ReallyMeJOSEMemory.ownedData(protectedHeaderJSON)
     jws.payload = ReallyMeJOSEMemory.ownedData(payload)
     jws.allowEmbeddedJwk = allowEmbeddedJWK
@@ -111,11 +111,12 @@ extension ReallyMeJOSE {
 }
 
 private func externalAlgorithm(_ value: ReallyMeJOSESignatureAlgorithm)
-  -> ReallyMeProtoJoseExternalJwsAlgorithm
+  throws(ReallyMeJOSEError) -> ReallyMeProtoJoseExternalJwsAlgorithm
 {
   switch value {
   case .edDSA: .eddsa
   case .es256: .es256
   case .es256k: .es256K
+  default: throw .jose(branch: .provider, reason: .providerUnsupported)
   }
 }

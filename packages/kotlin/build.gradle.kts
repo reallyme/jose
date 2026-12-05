@@ -27,14 +27,14 @@ buildscript {
 }
 
 plugins {
-    kotlin("jvm") version "2.4.21"
+    kotlin("jvm") version "2.5.0"
     `java-library`
     `maven-publish`
     signing
 }
 
 group = "me.really"
-version = "0.8.0"
+version = "0.8.1"
 
 dependencyLocking {
     lockAllConfigurations()

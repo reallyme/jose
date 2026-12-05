@@ -95,4 +95,5 @@ private fun externalAlgorithm(value: ReallyMeJoseSignatureAlgorithm): JoseExtern
     ReallyMeJoseSignatureAlgorithm.ED_DSA -> JoseExternalJwsAlgorithm.JOSE_EXTERNAL_JWS_ALGORITHM_EDDSA
     ReallyMeJoseSignatureAlgorithm.ES256 -> JoseExternalJwsAlgorithm.JOSE_EXTERNAL_JWS_ALGORITHM_ES256
     ReallyMeJoseSignatureAlgorithm.ES256K -> JoseExternalJwsAlgorithm.JOSE_EXTERNAL_JWS_ALGORITHM_ES256K
+    else -> throw providerFailure()
 }

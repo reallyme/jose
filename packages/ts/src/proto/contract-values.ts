@@ -4,7 +4,28 @@
 
 // Derived from the protobuf contract. Change the schema and regenerate.
 
-import { JoseErrorReason, JoseSdkErrorCode } from "./generated/reallyme/jose/v1/jose_pb.js";
+import type { ReallyMeSignatureAlgorithm } from "@reallyme/crypto";
+import { JoseErrorReason, JoseSdkErrorCode, JoseSignatureAlgorithm } from "./generated/reallyme/jose/v1/jose_pb.js";
+
+const postQuantumSignatures = new Map<JoseSignatureAlgorithm, Readonly<{ name: ReallyMeSignatureAlgorithm; slhSeedBytes: number | null }>>([
+  [JoseSignatureAlgorithm.ML_DSA_65, { name: "ML-DSA-65", slhSeedBytes: null }],
+  [JoseSignatureAlgorithm.ML_DSA_87, { name: "ML-DSA-87", slhSeedBytes: null }],
+  [JoseSignatureAlgorithm.ML_DSA_44, { name: "ML-DSA-44", slhSeedBytes: null }],
+  [JoseSignatureAlgorithm.SLH_DSA_SHA2_128S, { name: "SLH-DSA-SHA2-128s", slhSeedBytes: 16 }],
+  [JoseSignatureAlgorithm.SLH_DSA_SHA2_128F, { name: "SLH-DSA-SHA2-128f", slhSeedBytes: 16 }],
+  [JoseSignatureAlgorithm.SLH_DSA_SHA2_192S, { name: "SLH-DSA-SHA2-192s", slhSeedBytes: 24 }],
+  [JoseSignatureAlgorithm.SLH_DSA_SHA2_192F, { name: "SLH-DSA-SHA2-192f", slhSeedBytes: 24 }],
+  [JoseSignatureAlgorithm.SLH_DSA_SHA2_256S, { name: "SLH-DSA-SHA2-256s", slhSeedBytes: 32 }],
+  [JoseSignatureAlgorithm.SLH_DSA_SHA2_256F, { name: "SLH-DSA-SHA2-256f", slhSeedBytes: 32 }],
+  [JoseSignatureAlgorithm.SLH_DSA_SHAKE_128S, { name: "SLH-DSA-SHAKE-128s", slhSeedBytes: 16 }],
+  [JoseSignatureAlgorithm.SLH_DSA_SHAKE_128F, { name: "SLH-DSA-SHAKE-128f", slhSeedBytes: 16 }],
+  [JoseSignatureAlgorithm.SLH_DSA_SHAKE_192S, { name: "SLH-DSA-SHAKE-192s", slhSeedBytes: 24 }],
+  [JoseSignatureAlgorithm.SLH_DSA_SHAKE_192F, { name: "SLH-DSA-SHAKE-192f", slhSeedBytes: 24 }],
+  [JoseSignatureAlgorithm.SLH_DSA_SHAKE_256S, { name: "SLH-DSA-SHAKE-256s", slhSeedBytes: 32 }],
+  [JoseSignatureAlgorithm.SLH_DSA_SHAKE_256F, { name: "SLH-DSA-SHAKE-256f", slhSeedBytes: 32 }],
+]);
+
+export const postQuantumSignature = (algorithm: JoseSignatureAlgorithm) => postQuantumSignatures.get(algorithm);
 
 /** Stable TypeScript error labels declared by the SDK contract. */
 export const ReallyMeJoseSdkErrorCode = Object.freeze({

@@ -26,6 +26,21 @@ function enumeration(schema, name, prefix) {
     .filter((value) => value.name !== "UNSPECIFIED");
 }
 
+function postQuantumSignatures(schema) {
+  const annotation = /\/\/ Rust variant: JwtAlgorithm\.\w+; label=((?:ML|SLH)-DSA-[^;]+); [^\n]*?public_key_bytes=(\d+);[^\n]*\n\s+JOSE_SIGNATURE_ALGORITHM_([A-Z_0-9]+) = /gu;
+  const suites = [...schema.matchAll(annotation)].map(([, label, publicBytes, name]) => ({
+    name,
+    label,
+    slhSeedBytes: label.startsWith("SLH-DSA-") ? Number(publicBytes) / 2 : null,
+  }));
+  const cases = enumeration(schema, "JoseSignatureAlgorithm", "JOSE_SIGNATURE_ALGORITHM_")
+    .filter(({ name }) => /^(?:ML|SLH)_DSA_/u.test(name));
+  if (suites.length !== cases.length || cases.some(({ name }) => !suites.some((suite) => suite.name === name))) {
+    throw new TypeError("post-quantum signature sizing is missing from the schema");
+  }
+  return suites;
+}
+
 function typescriptSdkErrorCodes(schema) {
   const prefix = "JOSE_SDK_ERROR_CODE_";
   const values = enumeration(schema, "JoseSdkErrorCode", prefix);
@@ -124,7 +139,12 @@ use reallyme_jose_proto::generated::proto::reallyme::jose::v1::JoseErrorReason;
     reasons.map(({ name }) => `        JoseErrorReason::JOSE_ERROR_REASON_${name} => Some(JoseErrorBranch::${title(branch(name))}),`).join("\n") +
     "\n        JoseErrorReason::Unspecified => None,\n    }\n}\n";
   const temporalDefaults = JSON.parse(/\/\/ Contract preset: JoseJwtTemporalOptions strict_temporal = (.+)/u.exec(schema)[1]);
-  const typescript = header + 'import { JoseErrorReason, JoseSdkErrorCode } from "./generated/reallyme/jose/v1/jose_pb.js";\n\n' +
+  const postQuantum = postQuantumSignatures(schema);
+  const typescript = header + 'import type { ReallyMeSignatureAlgorithm } from "@reallyme/crypto";\n' +
+    'import { JoseErrorReason, JoseSdkErrorCode, JoseSignatureAlgorithm } from "./generated/reallyme/jose/v1/jose_pb.js";\n\n' +
+    'const postQuantumSignatures = new Map<JoseSignatureAlgorithm, Readonly<{ name: ReallyMeSignatureAlgorithm; slhSeedBytes: number | null }>>([\n' +
+    postQuantum.map(({ name, label, slhSeedBytes }) => `  [JoseSignatureAlgorithm.${name}, { name: ${JSON.stringify(label)}, slhSeedBytes: ${slhSeedBytes} }],`).join("\n") +
+    '\n]);\n\nexport const postQuantumSignature = (algorithm: JoseSignatureAlgorithm) => postQuantumSignatures.get(algorithm);\n\n' +
     typescriptSdkErrorCodes(schema) +
     `export type ReallyMeJoseErrorBranch = ${branches.map(({ name }) => `"${name.toLowerCase()}"`).join(" | ")};\n\n` +
     `export const STRICT_TEMPORAL_DEFAULTS = Object.freeze({ requireExp: ${temporalDefaults.requireExp}, requireNbf: ${temporalDefaults.requireNbf}, requireIat: ${temporalDefaults.requireIat}, clockSkewSeconds: ${temporalDefaults.clockSkewSeconds}n, maxFutureIatSkewSeconds: ${temporalDefaults.maxFutureIatSkewSeconds}n });\n\n` +
@@ -157,7 +177,8 @@ use reallyme_jose_proto::generated::proto::reallyme::jose::v1::JoseErrorReason;
   let kotlinAlgorithms = header + "package me.really.jose\n\n";
   for (const [schemaName, prefix, swiftName, converter] of families) {
     const values = enumeration(schema, schemaName, prefix);
-    const protoSwiftCase = (name) => camel(name).replace(/^(a\d+)gcm$/u, "$1Gcm").replace(/^(es\d+)k$/u, "$1K");
+    const protoSwiftCase = (name) => camel(name).replace(/^(a\d+)gcm$/u, "$1Gcm").replace(/^(es\d+)k$/u, "$1K")
+      .replace(/^(slhDsaSha(?:2|ke)\d+)([sf])$/u, (_match, suite, speed) => suite + speed.toUpperCase());
     const swiftCase = (name) => name === "EDDSA" ? "edDSA" : camel(name).replaceAll("ecdhEs", "ecdhES").replaceAll("gcm", "GCM");
     const kotlinCase = (name) => name === "EDDSA" ? "ED_DSA" : name.replace(/^(A\d+)GCM$/u, "$1_GCM");
     const sdkSwift = `ReallyMeJOSE${swiftName}`;
@@ -175,6 +196,13 @@ use reallyme_jose_proto::generated::proto::reallyme::jose::v1::JoseErrorReason;
       `internal fun proto${converter}(value: ${sdkKotlin}): me.really.jose.v1.${schemaName} = when (value) {\n` +
       values.map(({ name }) => `    ${sdkKotlin}.${kotlinCase(name)} -> me.really.jose.v1.${schemaName}.${prefix}${name}`).join("\n") + "\n}\n\n";
   }
+  swiftAlgorithms += "func postQuantumSignature(_ algorithm: ReallyMeJOSESignatureAlgorithm) -> (name: String, slhSeedBytes: Int?)? {\n  switch algorithm {\n" +
+    postQuantum.map(({ name, label, slhSeedBytes }) => `  case .${camel(name)}: (${JSON.stringify(label)}, ${slhSeedBytes ?? "nil"})`).join("\n") +
+    "\n  default: nil\n  }\n}\n";
+  kotlinAlgorithms += "internal data class PostQuantumSignature(val name: String, val slhSeedBytes: Int?)\n\n" +
+    "internal fun postQuantumSignature(algorithm: ReallyMeJoseSignatureAlgorithm): PostQuantumSignature? = when (algorithm) {\n" +
+    postQuantum.map(({ name, label, slhSeedBytes }) => `    ReallyMeJoseSignatureAlgorithm.${name} -> PostQuantumSignature(${JSON.stringify(label)}, ${slhSeedBytes})`).join("\n") +
+    "\n    else -> null\n}\n";
   const tsGenerated = readFileSync(new URL("packages/ts/src/proto/generated/reallyme/jose/v1/jose_pb.ts", root), "utf8");
   const tsTypes = [...tsGenerated.matchAll(/^export type (\w+)/gmu)].map((value) => value[1]);
   const tsValues = [...tsGenerated.matchAll(/^export (?:const|enum) (\w+)/gmu)].map((value) => value[1]);

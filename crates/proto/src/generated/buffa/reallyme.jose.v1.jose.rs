@@ -2483,6 +2483,40 @@ pub enum JoseSignatureAlgorithm {
     /// Shared identity; compact JWS accepts only EdDSA and ES256.
     /// Rust variant: JwtAlgorithm.Es256k; label=ES256K; backend=Secp256k1; curve=secp256k1; key_type=Ec; curve_id=JOSE_NAMED_CURVE_SECP256K1; signature_bytes=64; encoding_id=JOSE_SIGNATURE_ENCODING_FIXED_WIDTH; raw_provider=false
     JOSE_SIGNATURE_ALGORITHM_ES256K = 230i32,
+    /// RFC 9964 Algorithm Key Pairs have an algorithm identifier and no curve.
+    /// ML-DSA: 300-399.
+    /// Rust variant: JwtAlgorithm.MlDsa65; label=ML-DSA-65; backend=MlDsa65; key_type=Akp; public_key_bytes=1952; curve_id=JOSE_NAMED_CURVE_UNSPECIFIED; signature_bytes=3309; encoding_id=JOSE_SIGNATURE_ENCODING_FIXED_WIDTH; raw_provider=false
+    JOSE_SIGNATURE_ALGORITHM_ML_DSA_65 = 300i32,
+    /// Rust variant: JwtAlgorithm.MlDsa87; label=ML-DSA-87; backend=MlDsa87; key_type=Akp; public_key_bytes=2592; curve_id=JOSE_NAMED_CURVE_UNSPECIFIED; signature_bytes=4627; encoding_id=JOSE_SIGNATURE_ENCODING_FIXED_WIDTH; raw_provider=false
+    JOSE_SIGNATURE_ALGORITHM_ML_DSA_87 = 310i32,
+    /// Rust variant: JwtAlgorithm.MlDsa44; label=ML-DSA-44; backend=MlDsa44; key_type=Akp; public_key_bytes=1312; curve_id=JOSE_NAMED_CURVE_UNSPECIFIED; signature_bytes=2420; encoding_id=JOSE_SIGNATURE_ENCODING_FIXED_WIDTH; raw_provider=false
+    JOSE_SIGNATURE_ALGORITHM_ML_DSA_44 = 320i32,
+    /// Pure FIPS 205 SLH-DSA with empty context. SLH-DSA: 400-499.
+    /// The JOSE profile uses the same FIPS parameter set names as the Crypto backend.
+    /// Rust variant: JwtAlgorithm.SlhDsaSha2_128s; label=SLH-DSA-SHA2-128s; backend=SlhDsaSha2_128s; key_type=Akp; public_key_bytes=32; curve_id=JOSE_NAMED_CURVE_UNSPECIFIED; signature_bytes=7856; encoding_id=JOSE_SIGNATURE_ENCODING_FIXED_WIDTH; raw_provider=false
+    JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHA2_128S = 400i32,
+    /// Rust variant: JwtAlgorithm.SlhDsaSha2_128f; label=SLH-DSA-SHA2-128f; backend=SlhDsaSha2_128f; key_type=Akp; public_key_bytes=32; curve_id=JOSE_NAMED_CURVE_UNSPECIFIED; signature_bytes=17088; encoding_id=JOSE_SIGNATURE_ENCODING_FIXED_WIDTH; raw_provider=false
+    JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHA2_128F = 401i32,
+    /// Rust variant: JwtAlgorithm.SlhDsaSha2_192s; label=SLH-DSA-SHA2-192s; backend=SlhDsaSha2_192s; key_type=Akp; public_key_bytes=48; curve_id=JOSE_NAMED_CURVE_UNSPECIFIED; signature_bytes=16224; encoding_id=JOSE_SIGNATURE_ENCODING_FIXED_WIDTH; raw_provider=false
+    JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHA2_192S = 410i32,
+    /// Rust variant: JwtAlgorithm.SlhDsaSha2_192f; label=SLH-DSA-SHA2-192f; backend=SlhDsaSha2_192f; key_type=Akp; public_key_bytes=48; curve_id=JOSE_NAMED_CURVE_UNSPECIFIED; signature_bytes=35664; encoding_id=JOSE_SIGNATURE_ENCODING_FIXED_WIDTH; raw_provider=false
+    JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHA2_192F = 411i32,
+    /// Rust variant: JwtAlgorithm.SlhDsaSha2_256s; label=SLH-DSA-SHA2-256s; backend=SlhDsaSha2_256s; key_type=Akp; public_key_bytes=64; curve_id=JOSE_NAMED_CURVE_UNSPECIFIED; signature_bytes=29792; encoding_id=JOSE_SIGNATURE_ENCODING_FIXED_WIDTH; raw_provider=false
+    JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHA2_256S = 420i32,
+    /// Rust variant: JwtAlgorithm.SlhDsaSha2_256f; label=SLH-DSA-SHA2-256f; backend=SlhDsaSha2_256f; key_type=Akp; public_key_bytes=64; curve_id=JOSE_NAMED_CURVE_UNSPECIFIED; signature_bytes=49856; encoding_id=JOSE_SIGNATURE_ENCODING_FIXED_WIDTH; raw_provider=false
+    JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHA2_256F = 421i32,
+    /// Rust variant: JwtAlgorithm.SlhDsaShake128s; label=SLH-DSA-SHAKE-128s; backend=SlhDsaShake128s; key_type=Akp; public_key_bytes=32; curve_id=JOSE_NAMED_CURVE_UNSPECIFIED; signature_bytes=7856; encoding_id=JOSE_SIGNATURE_ENCODING_FIXED_WIDTH; raw_provider=false
+    JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_128S = 430i32,
+    /// Rust variant: JwtAlgorithm.SlhDsaShake128f; label=SLH-DSA-SHAKE-128f; backend=SlhDsaShake128f; key_type=Akp; public_key_bytes=32; curve_id=JOSE_NAMED_CURVE_UNSPECIFIED; signature_bytes=17088; encoding_id=JOSE_SIGNATURE_ENCODING_FIXED_WIDTH; raw_provider=false
+    JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_128F = 431i32,
+    /// Rust variant: JwtAlgorithm.SlhDsaShake192s; label=SLH-DSA-SHAKE-192s; backend=SlhDsaShake192s; key_type=Akp; public_key_bytes=48; curve_id=JOSE_NAMED_CURVE_UNSPECIFIED; signature_bytes=16224; encoding_id=JOSE_SIGNATURE_ENCODING_FIXED_WIDTH; raw_provider=false
+    JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_192S = 440i32,
+    /// Rust variant: JwtAlgorithm.SlhDsaShake192f; label=SLH-DSA-SHAKE-192f; backend=SlhDsaShake192f; key_type=Akp; public_key_bytes=48; curve_id=JOSE_NAMED_CURVE_UNSPECIFIED; signature_bytes=35664; encoding_id=JOSE_SIGNATURE_ENCODING_FIXED_WIDTH; raw_provider=false
+    JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_192F = 441i32,
+    /// Rust variant: JwtAlgorithm.SlhDsaShake256s; label=SLH-DSA-SHAKE-256s; backend=SlhDsaShake256s; key_type=Akp; public_key_bytes=64; curve_id=JOSE_NAMED_CURVE_UNSPECIFIED; signature_bytes=29792; encoding_id=JOSE_SIGNATURE_ENCODING_FIXED_WIDTH; raw_provider=false
+    JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_256S = 450i32,
+    /// Rust variant: JwtAlgorithm.SlhDsaShake256f; label=SLH-DSA-SHAKE-256f; backend=SlhDsaShake256f; key_type=Akp; public_key_bytes=64; curve_id=JOSE_NAMED_CURVE_UNSPECIFIED; signature_bytes=49856; encoding_id=JOSE_SIGNATURE_ENCODING_FIXED_WIDTH; raw_provider=false
+    JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_256F = 451i32,
 }
 impl JoseSignatureAlgorithm {
     ///Idiomatic alias for [`Self::JOSE_SIGNATURE_ALGORITHM_UNSPECIFIED`]; `Debug` prints the variant name.
@@ -2497,6 +2531,51 @@ impl JoseSignatureAlgorithm {
     ///Idiomatic alias for [`Self::JOSE_SIGNATURE_ALGORITHM_ES256K`]; `Debug` prints the variant name.
     #[allow(non_upper_case_globals)]
     pub const Es256k: Self = Self::JOSE_SIGNATURE_ALGORITHM_ES256K;
+    ///Idiomatic alias for [`Self::JOSE_SIGNATURE_ALGORITHM_ML_DSA_65`]; `Debug` prints the variant name.
+    #[allow(non_upper_case_globals)]
+    pub const MlDsa65: Self = Self::JOSE_SIGNATURE_ALGORITHM_ML_DSA_65;
+    ///Idiomatic alias for [`Self::JOSE_SIGNATURE_ALGORITHM_ML_DSA_87`]; `Debug` prints the variant name.
+    #[allow(non_upper_case_globals)]
+    pub const MlDsa87: Self = Self::JOSE_SIGNATURE_ALGORITHM_ML_DSA_87;
+    ///Idiomatic alias for [`Self::JOSE_SIGNATURE_ALGORITHM_ML_DSA_44`]; `Debug` prints the variant name.
+    #[allow(non_upper_case_globals)]
+    pub const MlDsa44: Self = Self::JOSE_SIGNATURE_ALGORITHM_ML_DSA_44;
+    ///Idiomatic alias for [`Self::JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHA2_128S`]; `Debug` prints the variant name.
+    #[allow(non_upper_case_globals)]
+    pub const SlhDsaSha2128s: Self = Self::JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHA2_128S;
+    ///Idiomatic alias for [`Self::JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHA2_128F`]; `Debug` prints the variant name.
+    #[allow(non_upper_case_globals)]
+    pub const SlhDsaSha2128f: Self = Self::JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHA2_128F;
+    ///Idiomatic alias for [`Self::JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHA2_192S`]; `Debug` prints the variant name.
+    #[allow(non_upper_case_globals)]
+    pub const SlhDsaSha2192s: Self = Self::JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHA2_192S;
+    ///Idiomatic alias for [`Self::JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHA2_192F`]; `Debug` prints the variant name.
+    #[allow(non_upper_case_globals)]
+    pub const SlhDsaSha2192f: Self = Self::JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHA2_192F;
+    ///Idiomatic alias for [`Self::JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHA2_256S`]; `Debug` prints the variant name.
+    #[allow(non_upper_case_globals)]
+    pub const SlhDsaSha2256s: Self = Self::JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHA2_256S;
+    ///Idiomatic alias for [`Self::JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHA2_256F`]; `Debug` prints the variant name.
+    #[allow(non_upper_case_globals)]
+    pub const SlhDsaSha2256f: Self = Self::JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHA2_256F;
+    ///Idiomatic alias for [`Self::JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_128S`]; `Debug` prints the variant name.
+    #[allow(non_upper_case_globals)]
+    pub const SlhDsaShake128s: Self = Self::JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_128S;
+    ///Idiomatic alias for [`Self::JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_128F`]; `Debug` prints the variant name.
+    #[allow(non_upper_case_globals)]
+    pub const SlhDsaShake128f: Self = Self::JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_128F;
+    ///Idiomatic alias for [`Self::JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_192S`]; `Debug` prints the variant name.
+    #[allow(non_upper_case_globals)]
+    pub const SlhDsaShake192s: Self = Self::JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_192S;
+    ///Idiomatic alias for [`Self::JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_192F`]; `Debug` prints the variant name.
+    #[allow(non_upper_case_globals)]
+    pub const SlhDsaShake192f: Self = Self::JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_192F;
+    ///Idiomatic alias for [`Self::JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_256S`]; `Debug` prints the variant name.
+    #[allow(non_upper_case_globals)]
+    pub const SlhDsaShake256s: Self = Self::JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_256S;
+    ///Idiomatic alias for [`Self::JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_256F`]; `Debug` prints the variant name.
+    #[allow(non_upper_case_globals)]
+    pub const SlhDsaShake256f: Self = Self::JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_256F;
 }
 impl ::core::default::Default for JoseSignatureAlgorithm {
     fn default() -> Self {
@@ -2545,6 +2624,75 @@ impl ::buffa::Enumeration for JoseSignatureAlgorithm {
             100i32 => ::core::option::Option::Some(Self::JOSE_SIGNATURE_ALGORITHM_EDDSA),
             200i32 => ::core::option::Option::Some(Self::JOSE_SIGNATURE_ALGORITHM_ES256),
             230i32 => ::core::option::Option::Some(Self::JOSE_SIGNATURE_ALGORITHM_ES256K),
+            300i32 => {
+                ::core::option::Option::Some(Self::JOSE_SIGNATURE_ALGORITHM_ML_DSA_65)
+            }
+            310i32 => {
+                ::core::option::Option::Some(Self::JOSE_SIGNATURE_ALGORITHM_ML_DSA_87)
+            }
+            320i32 => {
+                ::core::option::Option::Some(Self::JOSE_SIGNATURE_ALGORITHM_ML_DSA_44)
+            }
+            400i32 => {
+                ::core::option::Option::Some(
+                    Self::JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHA2_128S,
+                )
+            }
+            401i32 => {
+                ::core::option::Option::Some(
+                    Self::JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHA2_128F,
+                )
+            }
+            410i32 => {
+                ::core::option::Option::Some(
+                    Self::JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHA2_192S,
+                )
+            }
+            411i32 => {
+                ::core::option::Option::Some(
+                    Self::JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHA2_192F,
+                )
+            }
+            420i32 => {
+                ::core::option::Option::Some(
+                    Self::JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHA2_256S,
+                )
+            }
+            421i32 => {
+                ::core::option::Option::Some(
+                    Self::JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHA2_256F,
+                )
+            }
+            430i32 => {
+                ::core::option::Option::Some(
+                    Self::JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_128S,
+                )
+            }
+            431i32 => {
+                ::core::option::Option::Some(
+                    Self::JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_128F,
+                )
+            }
+            440i32 => {
+                ::core::option::Option::Some(
+                    Self::JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_192S,
+                )
+            }
+            441i32 => {
+                ::core::option::Option::Some(
+                    Self::JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_192F,
+                )
+            }
+            450i32 => {
+                ::core::option::Option::Some(
+                    Self::JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_256S,
+                )
+            }
+            451i32 => {
+                ::core::option::Option::Some(
+                    Self::JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_256F,
+                )
+            }
             _ => ::core::option::Option::None,
         }
     }
@@ -2559,6 +2707,51 @@ impl ::buffa::Enumeration for JoseSignatureAlgorithm {
             Self::JOSE_SIGNATURE_ALGORITHM_EDDSA => "JOSE_SIGNATURE_ALGORITHM_EDDSA",
             Self::JOSE_SIGNATURE_ALGORITHM_ES256 => "JOSE_SIGNATURE_ALGORITHM_ES256",
             Self::JOSE_SIGNATURE_ALGORITHM_ES256K => "JOSE_SIGNATURE_ALGORITHM_ES256K",
+            Self::JOSE_SIGNATURE_ALGORITHM_ML_DSA_65 => {
+                "JOSE_SIGNATURE_ALGORITHM_ML_DSA_65"
+            }
+            Self::JOSE_SIGNATURE_ALGORITHM_ML_DSA_87 => {
+                "JOSE_SIGNATURE_ALGORITHM_ML_DSA_87"
+            }
+            Self::JOSE_SIGNATURE_ALGORITHM_ML_DSA_44 => {
+                "JOSE_SIGNATURE_ALGORITHM_ML_DSA_44"
+            }
+            Self::JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHA2_128S => {
+                "JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHA2_128S"
+            }
+            Self::JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHA2_128F => {
+                "JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHA2_128F"
+            }
+            Self::JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHA2_192S => {
+                "JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHA2_192S"
+            }
+            Self::JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHA2_192F => {
+                "JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHA2_192F"
+            }
+            Self::JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHA2_256S => {
+                "JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHA2_256S"
+            }
+            Self::JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHA2_256F => {
+                "JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHA2_256F"
+            }
+            Self::JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_128S => {
+                "JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_128S"
+            }
+            Self::JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_128F => {
+                "JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_128F"
+            }
+            Self::JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_192S => {
+                "JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_192S"
+            }
+            Self::JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_192F => {
+                "JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_192F"
+            }
+            Self::JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_256S => {
+                "JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_256S"
+            }
+            Self::JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_256F => {
+                "JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_256F"
+            }
         }
     }
     fn from_proto_name(name: &str) -> ::core::option::Option<Self> {
@@ -2575,6 +2768,75 @@ impl ::buffa::Enumeration for JoseSignatureAlgorithm {
             "JOSE_SIGNATURE_ALGORITHM_ES256K" => {
                 ::core::option::Option::Some(Self::JOSE_SIGNATURE_ALGORITHM_ES256K)
             }
+            "JOSE_SIGNATURE_ALGORITHM_ML_DSA_65" => {
+                ::core::option::Option::Some(Self::JOSE_SIGNATURE_ALGORITHM_ML_DSA_65)
+            }
+            "JOSE_SIGNATURE_ALGORITHM_ML_DSA_87" => {
+                ::core::option::Option::Some(Self::JOSE_SIGNATURE_ALGORITHM_ML_DSA_87)
+            }
+            "JOSE_SIGNATURE_ALGORITHM_ML_DSA_44" => {
+                ::core::option::Option::Some(Self::JOSE_SIGNATURE_ALGORITHM_ML_DSA_44)
+            }
+            "JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHA2_128S" => {
+                ::core::option::Option::Some(
+                    Self::JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHA2_128S,
+                )
+            }
+            "JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHA2_128F" => {
+                ::core::option::Option::Some(
+                    Self::JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHA2_128F,
+                )
+            }
+            "JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHA2_192S" => {
+                ::core::option::Option::Some(
+                    Self::JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHA2_192S,
+                )
+            }
+            "JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHA2_192F" => {
+                ::core::option::Option::Some(
+                    Self::JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHA2_192F,
+                )
+            }
+            "JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHA2_256S" => {
+                ::core::option::Option::Some(
+                    Self::JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHA2_256S,
+                )
+            }
+            "JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHA2_256F" => {
+                ::core::option::Option::Some(
+                    Self::JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHA2_256F,
+                )
+            }
+            "JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_128S" => {
+                ::core::option::Option::Some(
+                    Self::JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_128S,
+                )
+            }
+            "JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_128F" => {
+                ::core::option::Option::Some(
+                    Self::JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_128F,
+                )
+            }
+            "JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_192S" => {
+                ::core::option::Option::Some(
+                    Self::JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_192S,
+                )
+            }
+            "JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_192F" => {
+                ::core::option::Option::Some(
+                    Self::JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_192F,
+                )
+            }
+            "JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_256S" => {
+                ::core::option::Option::Some(
+                    Self::JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_256S,
+                )
+            }
+            "JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_256F" => {
+                ::core::option::Option::Some(
+                    Self::JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_256F,
+                )
+            }
             _ => ::core::option::Option::None,
         }
     }
@@ -2584,6 +2846,21 @@ impl ::buffa::Enumeration for JoseSignatureAlgorithm {
             Self::JOSE_SIGNATURE_ALGORITHM_EDDSA,
             Self::JOSE_SIGNATURE_ALGORITHM_ES256,
             Self::JOSE_SIGNATURE_ALGORITHM_ES256K,
+            Self::JOSE_SIGNATURE_ALGORITHM_ML_DSA_65,
+            Self::JOSE_SIGNATURE_ALGORITHM_ML_DSA_87,
+            Self::JOSE_SIGNATURE_ALGORITHM_ML_DSA_44,
+            Self::JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHA2_128S,
+            Self::JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHA2_128F,
+            Self::JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHA2_192S,
+            Self::JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHA2_192F,
+            Self::JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHA2_256S,
+            Self::JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHA2_256F,
+            Self::JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_128S,
+            Self::JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_128F,
+            Self::JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_192S,
+            Self::JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_192F,
+            Self::JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_256S,
+            Self::JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_256F,
         ]
     }
 }

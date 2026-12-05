@@ -9,9 +9,9 @@ use serde::de::{IgnoredAny, MapAccess, Visitor};
 use serde::{Deserialize, Serialize};
 use zeroize::{Zeroize, ZeroizeOnDrop};
 
-use crate::{Algorithm, Jwk};
+use crate::{resolve_algorithm::JwtAlgorithm, Jwk};
 
-use super::{algorithm_from_jwt_alg, error::JwtError};
+use super::error::JwtError;
 
 #[derive(Debug, Clone, Serialize)]
 pub(crate) struct JwtHeader {
@@ -108,7 +108,7 @@ pub(super) fn validate_signed_header(
     media_type: Option<&str>,
     embedded_key_header: bool,
     options: &JwtHeaderValidationOptions<'_>,
-) -> Result<Algorithm, JwtError> {
+) -> Result<JwtAlgorithm, JwtError> {
     if options.accepted_typ_values.len()
         > reallyme_jose_proto::generated::contract_values::ACCEPTED_TYPE_VALUES
     {
@@ -117,7 +117,8 @@ pub(super) fn validate_signed_header(
     if algorithm == "none" {
         return Err(JwtError::InvalidHeader);
     }
-    let algorithm = algorithm_from_jwt_alg(algorithm)?;
+    let algorithm =
+        JwtAlgorithm::from_jose_name(algorithm).ok_or(JwtError::UnsupportedAlgorithm)?;
 
     let media_type_matches = media_type.map(|typ| {
         options
@@ -244,7 +245,7 @@ impl<'a> JwtHeaderValidationOptions<'a> {
     }
 }
 
-pub(super) fn select_jwk_algorithm(jwk: &Jwk) -> Result<String, JwtError> {
+pub(super) fn select_jwk_algorithm(jwk: &Jwk) -> Result<JwtAlgorithm, JwtError> {
     let use_ = match jwk {
         Jwk::Ec(j) => j.use_.as_deref(),
         Jwk::Okp(j) => j.use_.as_deref(),
@@ -261,12 +262,11 @@ pub(super) fn select_jwk_algorithm(jwk: &Jwk) -> Result<String, JwtError> {
     }
     .ok_or(JwtError::MissingAlgorithm)?;
 
-    let selected = crate::resolve_algorithm::JwtAlgorithm::from_jose_name(alg)
-        .ok_or(JwtError::UnsupportedAlgorithm)?;
+    let selected = JwtAlgorithm::from_jose_name(alg).ok_or(JwtError::UnsupportedAlgorithm)?;
     if !selected.matches_jwk(jwk) {
         return Err(JwtError::UnsupportedAlgorithm);
     }
-    Ok(selected.as_str().to_owned())
+    Ok(selected)
 }
 
 pub(super) fn select_jwk_key_id(jwk: &Jwk) -> Option<String> {

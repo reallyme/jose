@@ -15,6 +15,7 @@ use crate::api::contract::{
 use crate::generated_contract::{ExternalJwsAlgorithm, JwtAlgorithm};
 use crate::jws::provider::{prepare_compact_jws, PreparedCompactJws};
 use crate::jwt::sign::{complete_external_jwt, prepare_external_jwt, EncodedJwtSigningInput};
+use crate::jwt::validate_public_key::jwt_public_key;
 use crate::wire::{JoseWireError, JoseWireResult};
 
 use super::jwt::header_options;
@@ -62,7 +63,7 @@ pub(crate) fn complete(
         }
         PreparedInput::Jwt(prepared, jwk) => {
             let mut compact = Zeroizing::new(
-                complete_external_jwt(prepared, algorithm.backend(), &jwk, &signature)
+                complete_external_jwt(prepared, algorithm, &jwk, &signature)
                     .map_err(|error| crate::map_failure::jwt(&error))?,
             );
             Ok(JoseCompactResult::default().with_compact(core::mem::take(&mut *compact)))
@@ -94,10 +95,9 @@ fn prepare_input(
             let options = header_options(request.header_options.as_option().cloned())?;
             let (algorithm, prepared) = prepare_external_jwt(&request.claims_json, &jwk, &options)
                 .map_err(|error| crate::map_failure::jwt(&error))?;
-            let public_key = Zeroizing::new(
-                jwk.public_key_bytes()
-                    .map_err(|_| JoseWireError::primitive_internal(Reason::JwtInvalidJwk))?,
-            );
+            let public_key =
+                jwt_public_key(algorithm, &jwk, |_| crate::jwt::JwtError::InvalidPublicKey)
+                    .map_err(|_| JoseWireError::primitive_internal(Reason::JwtInvalidJwk))?;
             if public_key.as_slice() != input.public_key.as_slice() {
                 return Err(JoseWireError::primitive_internal(
                     Reason::JwtSigningKeyMismatch,
@@ -127,6 +127,8 @@ fn validate_public_key(algorithm: JwtAlgorithm, key: &[u8]) -> JoseWireResult<()
             let _x = Zeroizing::new(x);
             let _y = Zeroizing::new(y);
         }
+        // AKP public bytes were validated and matched to the JWT JWK above.
+        _ => {}
     }
     Ok(())
 }
@@ -176,6 +178,7 @@ fn verify_signature(
             signature,
         )
         .map_err(|_| invalid()),
+        _ => Err(unsupported()),
     }
 }
 

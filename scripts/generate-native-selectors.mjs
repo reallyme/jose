@@ -32,8 +32,14 @@ export function nativeSelectors(schema, header) {
       source += `\n            _ => Err(${rejection}),\n        }\n    }\n}\n\nimpl From<${name}> for Contract {\n    fn from(value: ${name}) -> Self {\n        match value {\n`;
       source += cases.map(({ variant, value }) => `            ${name}::${variant} => Self::${value},`).join("\n") + "\n        }\n    }\n}\n\n";
       const method = (methodName, returnType, expression, access = "pub(crate)") => {
-        source += `impl ${name} {\n    /// Returns the schema-defined ${methodName.replaceAll("_", " ")}.\n    #[must_use]\n    ${access} const fn ${methodName}(self) -> ${returnType} {\n        match self {\n`;
-        source += cases.map((entry) => `            Self::${entry.variant} => ${expression(entry)},`).join("\n") + "\n        }\n    }\n}\n\n";
+        const values = cases.map((entry) => expression(entry));
+        source += `impl ${name} {\n    /// Returns the schema-defined ${methodName.replaceAll("_", " ")}.\n    #[must_use]\n    ${access} const fn ${methodName}(self) -> ${returnType} {\n`;
+        if (name === "JwtAlgorithm" && values.every((value) => value === values[0])) {
+          source += `        ${values[0]}\n`;
+        } else {
+          source += "        match self {\n" + cases.map((entry, index) => `            Self::${entry.variant} => ${values[index]},`).join("\n") + "\n        }\n";
+        }
+        source += "    }\n}\n\n";
       };
       if (cases.every(({ properties }) => properties.label !== undefined)) {
         if (name !== "JwsAlgorithm") method("as_str", "&'static str", ({ properties }) => JSON.stringify(properties.label), visibility);
@@ -48,10 +54,17 @@ export function nativeSelectors(schema, header) {
         method("signature_len", "usize", ({ properties }) => properties.signature_bytes);
       }
       if (cases.every(({ properties }) => properties.raw_provider !== undefined)) method("builtin_raw_provider", "bool", ({ properties }) => properties.raw_provider);
+      if (cases.some(({ properties }) => properties.public_key_bytes !== undefined)) {
+        method("akp_public_key_len", "Option<usize>", ({ properties }) => properties.public_key_bytes === undefined ? "None" : `Some(${properties.public_key_bytes})`);
+      }
       if (cases.every(({ properties }) => properties.claim !== undefined)) method("as_str", "&'static str", ({ properties }) => JSON.stringify(properties.claim), visibility);
       if (cases.every(({ properties }) => properties.key_type !== undefined)) {
         source += `impl ${name} {\n    pub(crate) fn matches_jwk(self, key: &crate::Jwk) -> bool {\n        match (self, key) {\n` +
-          cases.map(({ variant, properties }) => `            (Self::${variant}, crate::Jwk::${properties.key_type}(key)) => key.crv == ${JSON.stringify(properties.curve)},`).join("\n") +
+          cases.map(({ variant, properties }) => {
+            const member = properties.key_type === "Akp" ? "alg" : "crv";
+            const value = properties.key_type === "Akp" ? properties.label : properties.curve;
+            return `            (Self::${variant}, crate::Jwk::${properties.key_type}(key)) => key.${member} == ${JSON.stringify(value)},`;
+          }).join("\n") +
           "\n            _ => false,\n        }\n    }\n}\n\n";
       }
       if (cases.every(({ properties }) => properties.header !== undefined)) {

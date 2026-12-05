@@ -48,6 +48,130 @@ public enum JoseSignatureAlgorithm
    * <code>JOSE_SIGNATURE_ALGORITHM_ES256K = 230;</code>
    */
   JOSE_SIGNATURE_ALGORITHM_ES256K(230),
+  /**
+   * <pre>
+   * RFC 9964 Algorithm Key Pairs have an algorithm identifier and no curve.
+   * ML-DSA: 300-399.
+   * Rust variant: JwtAlgorithm.MlDsa65; label=ML-DSA-65; backend=MlDsa65; key_type=Akp; public_key_bytes=1952; curve_id=JOSE_NAMED_CURVE_UNSPECIFIED; signature_bytes=3309; encoding_id=JOSE_SIGNATURE_ENCODING_FIXED_WIDTH; raw_provider=false
+   * </pre>
+   *
+   * <code>JOSE_SIGNATURE_ALGORITHM_ML_DSA_65 = 300;</code>
+   */
+  JOSE_SIGNATURE_ALGORITHM_ML_DSA_65(300),
+  /**
+   * <pre>
+   * Rust variant: JwtAlgorithm.MlDsa87; label=ML-DSA-87; backend=MlDsa87; key_type=Akp; public_key_bytes=2592; curve_id=JOSE_NAMED_CURVE_UNSPECIFIED; signature_bytes=4627; encoding_id=JOSE_SIGNATURE_ENCODING_FIXED_WIDTH; raw_provider=false
+   * </pre>
+   *
+   * <code>JOSE_SIGNATURE_ALGORITHM_ML_DSA_87 = 310;</code>
+   */
+  JOSE_SIGNATURE_ALGORITHM_ML_DSA_87(310),
+  /**
+   * <pre>
+   * Rust variant: JwtAlgorithm.MlDsa44; label=ML-DSA-44; backend=MlDsa44; key_type=Akp; public_key_bytes=1312; curve_id=JOSE_NAMED_CURVE_UNSPECIFIED; signature_bytes=2420; encoding_id=JOSE_SIGNATURE_ENCODING_FIXED_WIDTH; raw_provider=false
+   * </pre>
+   *
+   * <code>JOSE_SIGNATURE_ALGORITHM_ML_DSA_44 = 320;</code>
+   */
+  JOSE_SIGNATURE_ALGORITHM_ML_DSA_44(320),
+  /**
+   * <pre>
+   * Pure FIPS 205 SLH-DSA with empty context. SLH-DSA: 400-499.
+   * The JOSE profile uses the same FIPS parameter set names as the Crypto backend.
+   * Rust variant: JwtAlgorithm.SlhDsaSha2_128s; label=SLH-DSA-SHA2-128s; backend=SlhDsaSha2_128s; key_type=Akp; public_key_bytes=32; curve_id=JOSE_NAMED_CURVE_UNSPECIFIED; signature_bytes=7856; encoding_id=JOSE_SIGNATURE_ENCODING_FIXED_WIDTH; raw_provider=false
+   * </pre>
+   *
+   * <code>JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHA2_128S = 400;</code>
+   */
+  JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHA2_128S(400),
+  /**
+   * <pre>
+   * Rust variant: JwtAlgorithm.SlhDsaSha2_128f; label=SLH-DSA-SHA2-128f; backend=SlhDsaSha2_128f; key_type=Akp; public_key_bytes=32; curve_id=JOSE_NAMED_CURVE_UNSPECIFIED; signature_bytes=17088; encoding_id=JOSE_SIGNATURE_ENCODING_FIXED_WIDTH; raw_provider=false
+   * </pre>
+   *
+   * <code>JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHA2_128F = 401;</code>
+   */
+  JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHA2_128F(401),
+  /**
+   * <pre>
+   * Rust variant: JwtAlgorithm.SlhDsaSha2_192s; label=SLH-DSA-SHA2-192s; backend=SlhDsaSha2_192s; key_type=Akp; public_key_bytes=48; curve_id=JOSE_NAMED_CURVE_UNSPECIFIED; signature_bytes=16224; encoding_id=JOSE_SIGNATURE_ENCODING_FIXED_WIDTH; raw_provider=false
+   * </pre>
+   *
+   * <code>JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHA2_192S = 410;</code>
+   */
+  JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHA2_192S(410),
+  /**
+   * <pre>
+   * Rust variant: JwtAlgorithm.SlhDsaSha2_192f; label=SLH-DSA-SHA2-192f; backend=SlhDsaSha2_192f; key_type=Akp; public_key_bytes=48; curve_id=JOSE_NAMED_CURVE_UNSPECIFIED; signature_bytes=35664; encoding_id=JOSE_SIGNATURE_ENCODING_FIXED_WIDTH; raw_provider=false
+   * </pre>
+   *
+   * <code>JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHA2_192F = 411;</code>
+   */
+  JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHA2_192F(411),
+  /**
+   * <pre>
+   * Rust variant: JwtAlgorithm.SlhDsaSha2_256s; label=SLH-DSA-SHA2-256s; backend=SlhDsaSha2_256s; key_type=Akp; public_key_bytes=64; curve_id=JOSE_NAMED_CURVE_UNSPECIFIED; signature_bytes=29792; encoding_id=JOSE_SIGNATURE_ENCODING_FIXED_WIDTH; raw_provider=false
+   * </pre>
+   *
+   * <code>JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHA2_256S = 420;</code>
+   */
+  JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHA2_256S(420),
+  /**
+   * <pre>
+   * Rust variant: JwtAlgorithm.SlhDsaSha2_256f; label=SLH-DSA-SHA2-256f; backend=SlhDsaSha2_256f; key_type=Akp; public_key_bytes=64; curve_id=JOSE_NAMED_CURVE_UNSPECIFIED; signature_bytes=49856; encoding_id=JOSE_SIGNATURE_ENCODING_FIXED_WIDTH; raw_provider=false
+   * </pre>
+   *
+   * <code>JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHA2_256F = 421;</code>
+   */
+  JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHA2_256F(421),
+  /**
+   * <pre>
+   * Rust variant: JwtAlgorithm.SlhDsaShake128s; label=SLH-DSA-SHAKE-128s; backend=SlhDsaShake128s; key_type=Akp; public_key_bytes=32; curve_id=JOSE_NAMED_CURVE_UNSPECIFIED; signature_bytes=7856; encoding_id=JOSE_SIGNATURE_ENCODING_FIXED_WIDTH; raw_provider=false
+   * </pre>
+   *
+   * <code>JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_128S = 430;</code>
+   */
+  JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_128S(430),
+  /**
+   * <pre>
+   * Rust variant: JwtAlgorithm.SlhDsaShake128f; label=SLH-DSA-SHAKE-128f; backend=SlhDsaShake128f; key_type=Akp; public_key_bytes=32; curve_id=JOSE_NAMED_CURVE_UNSPECIFIED; signature_bytes=17088; encoding_id=JOSE_SIGNATURE_ENCODING_FIXED_WIDTH; raw_provider=false
+   * </pre>
+   *
+   * <code>JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_128F = 431;</code>
+   */
+  JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_128F(431),
+  /**
+   * <pre>
+   * Rust variant: JwtAlgorithm.SlhDsaShake192s; label=SLH-DSA-SHAKE-192s; backend=SlhDsaShake192s; key_type=Akp; public_key_bytes=48; curve_id=JOSE_NAMED_CURVE_UNSPECIFIED; signature_bytes=16224; encoding_id=JOSE_SIGNATURE_ENCODING_FIXED_WIDTH; raw_provider=false
+   * </pre>
+   *
+   * <code>JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_192S = 440;</code>
+   */
+  JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_192S(440),
+  /**
+   * <pre>
+   * Rust variant: JwtAlgorithm.SlhDsaShake192f; label=SLH-DSA-SHAKE-192f; backend=SlhDsaShake192f; key_type=Akp; public_key_bytes=48; curve_id=JOSE_NAMED_CURVE_UNSPECIFIED; signature_bytes=35664; encoding_id=JOSE_SIGNATURE_ENCODING_FIXED_WIDTH; raw_provider=false
+   * </pre>
+   *
+   * <code>JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_192F = 441;</code>
+   */
+  JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_192F(441),
+  /**
+   * <pre>
+   * Rust variant: JwtAlgorithm.SlhDsaShake256s; label=SLH-DSA-SHAKE-256s; backend=SlhDsaShake256s; key_type=Akp; public_key_bytes=64; curve_id=JOSE_NAMED_CURVE_UNSPECIFIED; signature_bytes=29792; encoding_id=JOSE_SIGNATURE_ENCODING_FIXED_WIDTH; raw_provider=false
+   * </pre>
+   *
+   * <code>JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_256S = 450;</code>
+   */
+  JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_256S(450),
+  /**
+   * <pre>
+   * Rust variant: JwtAlgorithm.SlhDsaShake256f; label=SLH-DSA-SHAKE-256f; backend=SlhDsaShake256f; key_type=Akp; public_key_bytes=64; curve_id=JOSE_NAMED_CURVE_UNSPECIFIED; signature_bytes=49856; encoding_id=JOSE_SIGNATURE_ENCODING_FIXED_WIDTH; raw_provider=false
+   * </pre>
+   *
+   * <code>JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_256F = 451;</code>
+   */
+  JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_256F(451),
   UNRECOGNIZED(-1),
   ;
 
@@ -83,6 +207,130 @@ public enum JoseSignatureAlgorithm
    * <code>JOSE_SIGNATURE_ALGORITHM_ES256K = 230;</code>
    */
   public static final int JOSE_SIGNATURE_ALGORITHM_ES256K_VALUE = 230;
+  /**
+   * <pre>
+   * RFC 9964 Algorithm Key Pairs have an algorithm identifier and no curve.
+   * ML-DSA: 300-399.
+   * Rust variant: JwtAlgorithm.MlDsa65; label=ML-DSA-65; backend=MlDsa65; key_type=Akp; public_key_bytes=1952; curve_id=JOSE_NAMED_CURVE_UNSPECIFIED; signature_bytes=3309; encoding_id=JOSE_SIGNATURE_ENCODING_FIXED_WIDTH; raw_provider=false
+   * </pre>
+   *
+   * <code>JOSE_SIGNATURE_ALGORITHM_ML_DSA_65 = 300;</code>
+   */
+  public static final int JOSE_SIGNATURE_ALGORITHM_ML_DSA_65_VALUE = 300;
+  /**
+   * <pre>
+   * Rust variant: JwtAlgorithm.MlDsa87; label=ML-DSA-87; backend=MlDsa87; key_type=Akp; public_key_bytes=2592; curve_id=JOSE_NAMED_CURVE_UNSPECIFIED; signature_bytes=4627; encoding_id=JOSE_SIGNATURE_ENCODING_FIXED_WIDTH; raw_provider=false
+   * </pre>
+   *
+   * <code>JOSE_SIGNATURE_ALGORITHM_ML_DSA_87 = 310;</code>
+   */
+  public static final int JOSE_SIGNATURE_ALGORITHM_ML_DSA_87_VALUE = 310;
+  /**
+   * <pre>
+   * Rust variant: JwtAlgorithm.MlDsa44; label=ML-DSA-44; backend=MlDsa44; key_type=Akp; public_key_bytes=1312; curve_id=JOSE_NAMED_CURVE_UNSPECIFIED; signature_bytes=2420; encoding_id=JOSE_SIGNATURE_ENCODING_FIXED_WIDTH; raw_provider=false
+   * </pre>
+   *
+   * <code>JOSE_SIGNATURE_ALGORITHM_ML_DSA_44 = 320;</code>
+   */
+  public static final int JOSE_SIGNATURE_ALGORITHM_ML_DSA_44_VALUE = 320;
+  /**
+   * <pre>
+   * Pure FIPS 205 SLH-DSA with empty context. SLH-DSA: 400-499.
+   * The JOSE profile uses the same FIPS parameter set names as the Crypto backend.
+   * Rust variant: JwtAlgorithm.SlhDsaSha2_128s; label=SLH-DSA-SHA2-128s; backend=SlhDsaSha2_128s; key_type=Akp; public_key_bytes=32; curve_id=JOSE_NAMED_CURVE_UNSPECIFIED; signature_bytes=7856; encoding_id=JOSE_SIGNATURE_ENCODING_FIXED_WIDTH; raw_provider=false
+   * </pre>
+   *
+   * <code>JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHA2_128S = 400;</code>
+   */
+  public static final int JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHA2_128S_VALUE = 400;
+  /**
+   * <pre>
+   * Rust variant: JwtAlgorithm.SlhDsaSha2_128f; label=SLH-DSA-SHA2-128f; backend=SlhDsaSha2_128f; key_type=Akp; public_key_bytes=32; curve_id=JOSE_NAMED_CURVE_UNSPECIFIED; signature_bytes=17088; encoding_id=JOSE_SIGNATURE_ENCODING_FIXED_WIDTH; raw_provider=false
+   * </pre>
+   *
+   * <code>JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHA2_128F = 401;</code>
+   */
+  public static final int JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHA2_128F_VALUE = 401;
+  /**
+   * <pre>
+   * Rust variant: JwtAlgorithm.SlhDsaSha2_192s; label=SLH-DSA-SHA2-192s; backend=SlhDsaSha2_192s; key_type=Akp; public_key_bytes=48; curve_id=JOSE_NAMED_CURVE_UNSPECIFIED; signature_bytes=16224; encoding_id=JOSE_SIGNATURE_ENCODING_FIXED_WIDTH; raw_provider=false
+   * </pre>
+   *
+   * <code>JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHA2_192S = 410;</code>
+   */
+  public static final int JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHA2_192S_VALUE = 410;
+  /**
+   * <pre>
+   * Rust variant: JwtAlgorithm.SlhDsaSha2_192f; label=SLH-DSA-SHA2-192f; backend=SlhDsaSha2_192f; key_type=Akp; public_key_bytes=48; curve_id=JOSE_NAMED_CURVE_UNSPECIFIED; signature_bytes=35664; encoding_id=JOSE_SIGNATURE_ENCODING_FIXED_WIDTH; raw_provider=false
+   * </pre>
+   *
+   * <code>JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHA2_192F = 411;</code>
+   */
+  public static final int JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHA2_192F_VALUE = 411;
+  /**
+   * <pre>
+   * Rust variant: JwtAlgorithm.SlhDsaSha2_256s; label=SLH-DSA-SHA2-256s; backend=SlhDsaSha2_256s; key_type=Akp; public_key_bytes=64; curve_id=JOSE_NAMED_CURVE_UNSPECIFIED; signature_bytes=29792; encoding_id=JOSE_SIGNATURE_ENCODING_FIXED_WIDTH; raw_provider=false
+   * </pre>
+   *
+   * <code>JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHA2_256S = 420;</code>
+   */
+  public static final int JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHA2_256S_VALUE = 420;
+  /**
+   * <pre>
+   * Rust variant: JwtAlgorithm.SlhDsaSha2_256f; label=SLH-DSA-SHA2-256f; backend=SlhDsaSha2_256f; key_type=Akp; public_key_bytes=64; curve_id=JOSE_NAMED_CURVE_UNSPECIFIED; signature_bytes=49856; encoding_id=JOSE_SIGNATURE_ENCODING_FIXED_WIDTH; raw_provider=false
+   * </pre>
+   *
+   * <code>JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHA2_256F = 421;</code>
+   */
+  public static final int JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHA2_256F_VALUE = 421;
+  /**
+   * <pre>
+   * Rust variant: JwtAlgorithm.SlhDsaShake128s; label=SLH-DSA-SHAKE-128s; backend=SlhDsaShake128s; key_type=Akp; public_key_bytes=32; curve_id=JOSE_NAMED_CURVE_UNSPECIFIED; signature_bytes=7856; encoding_id=JOSE_SIGNATURE_ENCODING_FIXED_WIDTH; raw_provider=false
+   * </pre>
+   *
+   * <code>JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_128S = 430;</code>
+   */
+  public static final int JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_128S_VALUE = 430;
+  /**
+   * <pre>
+   * Rust variant: JwtAlgorithm.SlhDsaShake128f; label=SLH-DSA-SHAKE-128f; backend=SlhDsaShake128f; key_type=Akp; public_key_bytes=32; curve_id=JOSE_NAMED_CURVE_UNSPECIFIED; signature_bytes=17088; encoding_id=JOSE_SIGNATURE_ENCODING_FIXED_WIDTH; raw_provider=false
+   * </pre>
+   *
+   * <code>JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_128F = 431;</code>
+   */
+  public static final int JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_128F_VALUE = 431;
+  /**
+   * <pre>
+   * Rust variant: JwtAlgorithm.SlhDsaShake192s; label=SLH-DSA-SHAKE-192s; backend=SlhDsaShake192s; key_type=Akp; public_key_bytes=48; curve_id=JOSE_NAMED_CURVE_UNSPECIFIED; signature_bytes=16224; encoding_id=JOSE_SIGNATURE_ENCODING_FIXED_WIDTH; raw_provider=false
+   * </pre>
+   *
+   * <code>JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_192S = 440;</code>
+   */
+  public static final int JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_192S_VALUE = 440;
+  /**
+   * <pre>
+   * Rust variant: JwtAlgorithm.SlhDsaShake192f; label=SLH-DSA-SHAKE-192f; backend=SlhDsaShake192f; key_type=Akp; public_key_bytes=48; curve_id=JOSE_NAMED_CURVE_UNSPECIFIED; signature_bytes=35664; encoding_id=JOSE_SIGNATURE_ENCODING_FIXED_WIDTH; raw_provider=false
+   * </pre>
+   *
+   * <code>JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_192F = 441;</code>
+   */
+  public static final int JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_192F_VALUE = 441;
+  /**
+   * <pre>
+   * Rust variant: JwtAlgorithm.SlhDsaShake256s; label=SLH-DSA-SHAKE-256s; backend=SlhDsaShake256s; key_type=Akp; public_key_bytes=64; curve_id=JOSE_NAMED_CURVE_UNSPECIFIED; signature_bytes=29792; encoding_id=JOSE_SIGNATURE_ENCODING_FIXED_WIDTH; raw_provider=false
+   * </pre>
+   *
+   * <code>JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_256S = 450;</code>
+   */
+  public static final int JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_256S_VALUE = 450;
+  /**
+   * <pre>
+   * Rust variant: JwtAlgorithm.SlhDsaShake256f; label=SLH-DSA-SHAKE-256f; backend=SlhDsaShake256f; key_type=Akp; public_key_bytes=64; curve_id=JOSE_NAMED_CURVE_UNSPECIFIED; signature_bytes=49856; encoding_id=JOSE_SIGNATURE_ENCODING_FIXED_WIDTH; raw_provider=false
+   * </pre>
+   *
+   * <code>JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_256F = 451;</code>
+   */
+  public static final int JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_256F_VALUE = 451;
 
 
   @java.lang.Override
@@ -109,6 +357,21 @@ public enum JoseSignatureAlgorithm
       case 100: return JOSE_SIGNATURE_ALGORITHM_EDDSA;
       case 200: return JOSE_SIGNATURE_ALGORITHM_ES256;
       case 230: return JOSE_SIGNATURE_ALGORITHM_ES256K;
+      case 300: return JOSE_SIGNATURE_ALGORITHM_ML_DSA_65;
+      case 310: return JOSE_SIGNATURE_ALGORITHM_ML_DSA_87;
+      case 320: return JOSE_SIGNATURE_ALGORITHM_ML_DSA_44;
+      case 400: return JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHA2_128S;
+      case 401: return JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHA2_128F;
+      case 410: return JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHA2_192S;
+      case 411: return JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHA2_192F;
+      case 420: return JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHA2_256S;
+      case 421: return JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHA2_256F;
+      case 430: return JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_128S;
+      case 431: return JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_128F;
+      case 440: return JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_192S;
+      case 441: return JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_192F;
+      case 450: return JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_256S;
+      case 451: return JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_256F;
       default: return null;
     }
   }

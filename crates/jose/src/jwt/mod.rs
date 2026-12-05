@@ -31,6 +31,7 @@ pub(crate) mod sign;
 pub(crate) mod strict_json;
 pub(crate) mod unsigned;
 mod validate_header;
+pub(crate) mod validate_public_key;
 mod validate_registered_claims;
 mod validate_temporal_claims;
 pub(crate) mod verify;

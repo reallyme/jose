@@ -40,12 +40,16 @@ public final class ReallyMeJOSECryptoSignatureProvider: ReallyMeJOSESignaturePro
     algorithm: ReallyMeJOSESignatureAlgorithm, privateKey: [UInt8],
     crypto: ReallyMeCrypto = ReallyMeCrypto()
   ) throws(ReallyMeJOSEError) {
-    let secretKeyBytes = 32
+    let slhSeedBytes = postQuantumSignature(algorithm)?.slhSeedBytes
+    let secretKeyBytes = slhSeedBytes.map { $0 * 4 } ?? 32
     guard privateKey.count == secretKeyBytes else {
       throw .jose(branch: .primitive, reason: .jwtInvalidJwk)
     }
     do {
-      var pair = try crypto.deriveKeyPair(cryptoAlgorithm(algorithm), secretKey: privateKey)
+      let suite = try cryptoAlgorithm(algorithm)
+      var pair = try slhSeedBytes.map {
+        try deriveSlhDsaKeyPair(suite, secretKey: privateKey, seedBytes: $0, crypto: crypto)
+      } ?? crypto.deriveKeyPair(suite, secretKey: privateKey)
       let publicKey = pair.publicKey
       var returnedSecret = pair.secretKey
       // Drop the pair's alias before clearing its returned private-key copy.
@@ -107,11 +111,41 @@ public final class ReallyMeJOSECryptoSignatureProvider: ReallyMeJOSESignaturePro
 }
 
 private func cryptoAlgorithm(_ algorithm: ReallyMeJOSESignatureAlgorithm)
-  -> ReallyMeSignatureAlgorithm
+  throws(ReallyMeJOSEError) -> ReallyMeSignatureAlgorithm
 {
   switch algorithm {
-  case .edDSA: .ed25519
-  case .es256: .ecdsaP256Sha256
-  case .es256k: .ecdsaSecp256k1Sha256
+  case .edDSA: return .ed25519
+  case .es256: return .ecdsaP256Sha256
+  case .es256k: return .ecdsaSecp256k1Sha256
+  default:
+    guard let suite = postQuantumSignature(algorithm),
+      let selected = ReallyMeSignatureAlgorithm(rawValue: suite.name)
+    else { throw .jose(branch: .provider, reason: .providerUnsupported) }
+    return selected
   }
+}
+
+private func deriveSlhDsaKeyPair(
+  _ algorithm: ReallyMeSignatureAlgorithm, secretKey: [UInt8], seedBytes: Int,
+  crypto: ReallyMeCrypto
+) throws(ReallyMeCryptoError) -> ReallyMeSignatureKeyPair {
+  guard let library = crypto.providers.rustCAbiLibrary else { throw .providerFailure }
+  var skSeed = Array(secretKey.prefix(seedBytes))
+  var skPrf = Array(secretKey.dropFirst(seedBytes).prefix(seedBytes))
+  var pkSeed = Array(secretKey.dropFirst(seedBytes * 2).prefix(seedBytes))
+  defer {
+    ReallyMeJOSEMemory.clearOwned(&skSeed)
+    ReallyMeJOSEMemory.clearOwned(&skPrf)
+    ReallyMeJOSEMemory.clearOwned(&pkSeed)
+  }
+  var pair = try ReallyMeCrypto.deriveSlhDsaKeyPair(
+    algorithm, skSeed: skSeed, skPrf: skPrf, pkSeed: pkSeed, rustCAbiLibrary: library)
+  // Reject a supplied root that does not match the FIPS 205 seed components.
+  guard secretKey.suffix(seedBytes * 2).elementsEqual(pair.publicKey) else {
+    var returnedKey = pair.secretKey
+    pair = ReallyMeSignatureKeyPair(publicKey: [], secretKey: [])
+    ReallyMeJOSEMemory.clearOwned(&returnedKey)
+    throw .invalidInput
+  }
+  return pair
 }

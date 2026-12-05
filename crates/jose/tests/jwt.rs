@@ -28,6 +28,8 @@ mod signed_es256_tests;
 mod signed_es256k_tests;
 #[path = "jwt_suite/signed_header_policy_tests.rs"]
 mod signed_header_policy_tests;
+#[path = "jwt_suite/signed_post_quantum_tests.rs"]
+mod signed_post_quantum_tests;
 #[path = "jwt_suite/signed_reject_tests.rs"]
 mod signed_reject_tests;
 #[path = "jwt_suite/temporal_validation_tests.rs"]

@@ -897,6 +897,55 @@ public nonisolated enum ReallyMeProtoJoseSignatureAlgorithm: SwiftProtobuf.Enum,
   /// Shared identity; compact JWS accepts only EdDSA and ES256.
   /// Rust variant: JwtAlgorithm.Es256k; label=ES256K; backend=Secp256k1; curve=secp256k1; key_type=Ec; curve_id=JOSE_NAMED_CURVE_SECP256K1; signature_bytes=64; encoding_id=JOSE_SIGNATURE_ENCODING_FIXED_WIDTH; raw_provider=false
   case es256K // = 230
+
+  /// RFC 9964 Algorithm Key Pairs have an algorithm identifier and no curve.
+  /// ML-DSA: 300-399.
+  /// Rust variant: JwtAlgorithm.MlDsa65; label=ML-DSA-65; backend=MlDsa65; key_type=Akp; public_key_bytes=1952; curve_id=JOSE_NAMED_CURVE_UNSPECIFIED; signature_bytes=3309; encoding_id=JOSE_SIGNATURE_ENCODING_FIXED_WIDTH; raw_provider=false
+  case mlDsa65 // = 300
+
+  /// Rust variant: JwtAlgorithm.MlDsa87; label=ML-DSA-87; backend=MlDsa87; key_type=Akp; public_key_bytes=2592; curve_id=JOSE_NAMED_CURVE_UNSPECIFIED; signature_bytes=4627; encoding_id=JOSE_SIGNATURE_ENCODING_FIXED_WIDTH; raw_provider=false
+  case mlDsa87 // = 310
+
+  /// Rust variant: JwtAlgorithm.MlDsa44; label=ML-DSA-44; backend=MlDsa44; key_type=Akp; public_key_bytes=1312; curve_id=JOSE_NAMED_CURVE_UNSPECIFIED; signature_bytes=2420; encoding_id=JOSE_SIGNATURE_ENCODING_FIXED_WIDTH; raw_provider=false
+  case mlDsa44 // = 320
+
+  /// Pure FIPS 205 SLH-DSA with empty context. SLH-DSA: 400-499.
+  /// The JOSE profile uses the same FIPS parameter set names as the Crypto backend.
+  /// Rust variant: JwtAlgorithm.SlhDsaSha2_128s; label=SLH-DSA-SHA2-128s; backend=SlhDsaSha2_128s; key_type=Akp; public_key_bytes=32; curve_id=JOSE_NAMED_CURVE_UNSPECIFIED; signature_bytes=7856; encoding_id=JOSE_SIGNATURE_ENCODING_FIXED_WIDTH; raw_provider=false
+  case slhDsaSha2128S // = 400
+
+  /// Rust variant: JwtAlgorithm.SlhDsaSha2_128f; label=SLH-DSA-SHA2-128f; backend=SlhDsaSha2_128f; key_type=Akp; public_key_bytes=32; curve_id=JOSE_NAMED_CURVE_UNSPECIFIED; signature_bytes=17088; encoding_id=JOSE_SIGNATURE_ENCODING_FIXED_WIDTH; raw_provider=false
+  case slhDsaSha2128F // = 401
+
+  /// Rust variant: JwtAlgorithm.SlhDsaSha2_192s; label=SLH-DSA-SHA2-192s; backend=SlhDsaSha2_192s; key_type=Akp; public_key_bytes=48; curve_id=JOSE_NAMED_CURVE_UNSPECIFIED; signature_bytes=16224; encoding_id=JOSE_SIGNATURE_ENCODING_FIXED_WIDTH; raw_provider=false
+  case slhDsaSha2192S // = 410
+
+  /// Rust variant: JwtAlgorithm.SlhDsaSha2_192f; label=SLH-DSA-SHA2-192f; backend=SlhDsaSha2_192f; key_type=Akp; public_key_bytes=48; curve_id=JOSE_NAMED_CURVE_UNSPECIFIED; signature_bytes=35664; encoding_id=JOSE_SIGNATURE_ENCODING_FIXED_WIDTH; raw_provider=false
+  case slhDsaSha2192F // = 411
+
+  /// Rust variant: JwtAlgorithm.SlhDsaSha2_256s; label=SLH-DSA-SHA2-256s; backend=SlhDsaSha2_256s; key_type=Akp; public_key_bytes=64; curve_id=JOSE_NAMED_CURVE_UNSPECIFIED; signature_bytes=29792; encoding_id=JOSE_SIGNATURE_ENCODING_FIXED_WIDTH; raw_provider=false
+  case slhDsaSha2256S // = 420
+
+  /// Rust variant: JwtAlgorithm.SlhDsaSha2_256f; label=SLH-DSA-SHA2-256f; backend=SlhDsaSha2_256f; key_type=Akp; public_key_bytes=64; curve_id=JOSE_NAMED_CURVE_UNSPECIFIED; signature_bytes=49856; encoding_id=JOSE_SIGNATURE_ENCODING_FIXED_WIDTH; raw_provider=false
+  case slhDsaSha2256F // = 421
+
+  /// Rust variant: JwtAlgorithm.SlhDsaShake128s; label=SLH-DSA-SHAKE-128s; backend=SlhDsaShake128s; key_type=Akp; public_key_bytes=32; curve_id=JOSE_NAMED_CURVE_UNSPECIFIED; signature_bytes=7856; encoding_id=JOSE_SIGNATURE_ENCODING_FIXED_WIDTH; raw_provider=false
+  case slhDsaShake128S // = 430
+
+  /// Rust variant: JwtAlgorithm.SlhDsaShake128f; label=SLH-DSA-SHAKE-128f; backend=SlhDsaShake128f; key_type=Akp; public_key_bytes=32; curve_id=JOSE_NAMED_CURVE_UNSPECIFIED; signature_bytes=17088; encoding_id=JOSE_SIGNATURE_ENCODING_FIXED_WIDTH; raw_provider=false
+  case slhDsaShake128F // = 431
+
+  /// Rust variant: JwtAlgorithm.SlhDsaShake192s; label=SLH-DSA-SHAKE-192s; backend=SlhDsaShake192s; key_type=Akp; public_key_bytes=48; curve_id=JOSE_NAMED_CURVE_UNSPECIFIED; signature_bytes=16224; encoding_id=JOSE_SIGNATURE_ENCODING_FIXED_WIDTH; raw_provider=false
+  case slhDsaShake192S // = 440
+
+  /// Rust variant: JwtAlgorithm.SlhDsaShake192f; label=SLH-DSA-SHAKE-192f; backend=SlhDsaShake192f; key_type=Akp; public_key_bytes=48; curve_id=JOSE_NAMED_CURVE_UNSPECIFIED; signature_bytes=35664; encoding_id=JOSE_SIGNATURE_ENCODING_FIXED_WIDTH; raw_provider=false
+  case slhDsaShake192F // = 441
+
+  /// Rust variant: JwtAlgorithm.SlhDsaShake256s; label=SLH-DSA-SHAKE-256s; backend=SlhDsaShake256s; key_type=Akp; public_key_bytes=64; curve_id=JOSE_NAMED_CURVE_UNSPECIFIED; signature_bytes=29792; encoding_id=JOSE_SIGNATURE_ENCODING_FIXED_WIDTH; raw_provider=false
+  case slhDsaShake256S // = 450
+
+  /// Rust variant: JwtAlgorithm.SlhDsaShake256f; label=SLH-DSA-SHAKE-256f; backend=SlhDsaShake256f; key_type=Akp; public_key_bytes=64; curve_id=JOSE_NAMED_CURVE_UNSPECIFIED; signature_bytes=49856; encoding_id=JOSE_SIGNATURE_ENCODING_FIXED_WIDTH; raw_provider=false
+  case slhDsaShake256F // = 451
   case UNRECOGNIZED(Int)
 
   public init() {
@@ -909,6 +958,21 @@ public nonisolated enum ReallyMeProtoJoseSignatureAlgorithm: SwiftProtobuf.Enum,
     case 100: self = .eddsa
     case 200: self = .es256
     case 230: self = .es256K
+    case 300: self = .mlDsa65
+    case 310: self = .mlDsa87
+    case 320: self = .mlDsa44
+    case 400: self = .slhDsaSha2128S
+    case 401: self = .slhDsaSha2128F
+    case 410: self = .slhDsaSha2192S
+    case 411: self = .slhDsaSha2192F
+    case 420: self = .slhDsaSha2256S
+    case 421: self = .slhDsaSha2256F
+    case 430: self = .slhDsaShake128S
+    case 431: self = .slhDsaShake128F
+    case 440: self = .slhDsaShake192S
+    case 441: self = .slhDsaShake192F
+    case 450: self = .slhDsaShake256S
+    case 451: self = .slhDsaShake256F
     default: self = .UNRECOGNIZED(rawValue)
     }
   }
@@ -919,6 +983,21 @@ public nonisolated enum ReallyMeProtoJoseSignatureAlgorithm: SwiftProtobuf.Enum,
     case .eddsa: return 100
     case .es256: return 200
     case .es256K: return 230
+    case .mlDsa65: return 300
+    case .mlDsa87: return 310
+    case .mlDsa44: return 320
+    case .slhDsaSha2128S: return 400
+    case .slhDsaSha2128F: return 401
+    case .slhDsaSha2192S: return 410
+    case .slhDsaSha2192F: return 411
+    case .slhDsaSha2256S: return 420
+    case .slhDsaSha2256F: return 421
+    case .slhDsaShake128S: return 430
+    case .slhDsaShake128F: return 431
+    case .slhDsaShake192S: return 440
+    case .slhDsaShake192F: return 441
+    case .slhDsaShake256S: return 450
+    case .slhDsaShake256F: return 451
     case .UNRECOGNIZED(let i): return i
     }
   }
@@ -929,6 +1008,21 @@ public nonisolated enum ReallyMeProtoJoseSignatureAlgorithm: SwiftProtobuf.Enum,
     .eddsa,
     .es256,
     .es256K,
+    .mlDsa65,
+    .mlDsa87,
+    .mlDsa44,
+    .slhDsaSha2128S,
+    .slhDsaSha2128F,
+    .slhDsaSha2192S,
+    .slhDsaSha2192F,
+    .slhDsaSha2256S,
+    .slhDsaSha2256F,
+    .slhDsaShake128S,
+    .slhDsaShake128F,
+    .slhDsaShake192S,
+    .slhDsaShake192F,
+    .slhDsaShake256S,
+    .slhDsaShake256F,
   ]
 
 }
@@ -5177,7 +5271,7 @@ nonisolated extension ReallyMeProtoJoseErrorReason: SwiftProtobuf._ProtoNameProv
 }
 
 nonisolated extension ReallyMeProtoJoseSignatureAlgorithm: SwiftProtobuf._ProtoNameProviding {
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0JOSE_SIGNATURE_ALGORITHM_UNSPECIFIED\0\u{2}d\u{1}JOSE_SIGNATURE_ALGORITHM_EDDSA\0\u{2}d\u{1}JOSE_SIGNATURE_ALGORITHM_ES256\0\u{2}\u{1e}JOSE_SIGNATURE_ALGORITHM_ES256K\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0JOSE_SIGNATURE_ALGORITHM_UNSPECIFIED\0\u{2}d\u{1}JOSE_SIGNATURE_ALGORITHM_EDDSA\0\u{2}d\u{1}JOSE_SIGNATURE_ALGORITHM_ES256\0\u{2}\u{1e}JOSE_SIGNATURE_ALGORITHM_ES256K\0\u{2}F\u{1}JOSE_SIGNATURE_ALGORITHM_ML_DSA_65\0\u{2}\u{a}JOSE_SIGNATURE_ALGORITHM_ML_DSA_87\0\u{2}\u{a}JOSE_SIGNATURE_ALGORITHM_ML_DSA_44\0\u{2}P\u{1}JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHA2_128S\0\u{1}JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHA2_128F\0\u{2}\u{9}JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHA2_192S\0\u{1}JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHA2_192F\0\u{2}\u{9}JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHA2_256S\0\u{1}JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHA2_256F\0\u{2}\u{9}JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_128S\0\u{1}JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_128F\0\u{2}\u{9}JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_192S\0\u{1}JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_192F\0\u{2}\u{9}JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_256S\0\u{1}JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_256F\0")
 }
 
 nonisolated extension ReallyMeProtoJoseJweKeyManagementAlgorithm: SwiftProtobuf._ProtoNameProviding {

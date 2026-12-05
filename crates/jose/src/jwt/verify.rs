@@ -6,30 +6,27 @@ use serde::de::DeserializeOwned;
 
 use crate::jws::{parse_compact::build_sig_structure, suites::es256::verify_p256_jose_prehash};
 use crate::reject_duplicate_json_members::reject_duplicate_json_members;
+use crate::resolve_algorithm::JwtAlgorithm;
 use crate::verify_signed_payload::verify_signed_payload;
-use crate::{Algorithm, Jwk, Zeroizing};
+use crate::{Jwk, Zeroizing};
 use reallyme_codec::base64url::base64url_bytes_to_bytes;
 use reallyme_crypto::core::{CryptoError, CryptoErrorReason};
 use reallyme_crypto::dispatch::verify;
 
 use super::{
-    algorithm_from_jwt_alg,
     parse_compact::parse_compact_jwt,
     strict_json::{parse_sensitive_json, reject_duplicate_object_members},
     validate_header::{
         select_jwk_algorithm, select_jwk_key_id, validate_signed_header, JwtHeader,
         JwtHeaderValidationOptions,
     },
+    validate_public_key::jwt_public_key,
     validate_registered_claims::{
         validate_claims_set, validate_registered_claims, JwtClaimsValidationPolicy,
     },
     validate_temporal_claims::{validate_temporal_claims, JwtTemporalValidationPolicy},
     JwtError,
 };
-
-const ECDSA_JOSE_SIGNATURE_LEN: usize =
-    crate::resolve_algorithm::JwtAlgorithm::Es256k.signature_len();
-const ED25519_SIGNATURE_LEN: usize = crate::resolve_algorithm::JwtAlgorithm::Eddsa.signature_len();
 
 /// Decode and verify a signed JWT (signature-only).
 ///
@@ -362,7 +359,7 @@ fn authorize_jwt_header(
     jwk: &Jwk,
     public_key: &[u8],
     policy: &JwtHeaderValidationOptions<'_>,
-) -> Result<Algorithm, JwtError> {
+) -> Result<JwtAlgorithm, JwtError> {
     let header_bytes = Zeroizing::new(base64url_bytes_to_bytes(encoded_header.as_bytes())?);
     reject_duplicate_json_members(&header_bytes).map_err(|_| JwtError::InvalidHeader)?;
     let header: JwtHeader =
@@ -375,16 +372,16 @@ fn authorize_jwt_header(
             header.embedded_key_header,
             policy,
         )?,
-        algorithm_from_jwt_alg(&select_jwk_algorithm(jwk)?)?,
+        select_jwk_algorithm(jwk)?,
     )?;
     validate_jwk_key_binding(header.kid.as_deref(), crypto_alg, jwk, public_key)?;
     Ok(crypto_alg)
 }
 
 fn bind_verification_algorithm(
-    protected_algorithm: Algorithm,
-    key_algorithm: Algorithm,
-) -> Result<Algorithm, JwtError> {
+    protected_algorithm: JwtAlgorithm,
+    key_algorithm: JwtAlgorithm,
+) -> Result<JwtAlgorithm, JwtError> {
     if protected_algorithm != key_algorithm {
         return Err(JwtError::AlgorithmMismatch);
     }
@@ -399,17 +396,17 @@ mod proofs;
 
 fn validate_jwk_key_binding(
     header_kid: Option<&str>,
-    algorithm: Algorithm,
+    algorithm: JwtAlgorithm,
     jwk: &Jwk,
     public_key: &[u8],
 ) -> Result<(), JwtError> {
     let expected_kid = select_jwk_key_id(jwk);
     validate_key_id(header_kid, expected_kid.as_deref())?;
 
-    let expected_public_key = jwk.public_key_bytes().map_err(map_jwk_public_key_error)?;
+    let expected_public_key = jwt_public_key(algorithm, jwk, map_jwk_public_key_error)?;
     // WebCrypto commonly exports the same P-256 point in uncompressed SEC1.
     // Canonicalize that representation before comparing it with JWK bytes.
-    let normalized_public_key = if algorithm == Algorithm::P256 && public_key.len() == 65 {
+    let normalized_public_key = if algorithm == JwtAlgorithm::Es256 && public_key.len() == 65 {
         std::borrow::Cow::Owned(
             reallyme_crypto::p256::compress_public_key(public_key)
                 .map_err(|_| JwtError::InvalidPublicKey)?,
@@ -449,40 +446,19 @@ const fn map_jwk_public_key_error(error: CryptoError) -> JwtError {
     }
 }
 
-const fn validate_raw_signature_for_verifier(alg: Algorithm, raw: &[u8]) -> Result<(), JwtError> {
-    match alg {
-        // ES256K: JWT provides raw fixed-width r||s; dispatch verifies raw.
-        Algorithm::Secp256k1 => {
-            if raw.len() != ECDSA_JOSE_SIGNATURE_LEN {
-                return Err(JwtError::InvalidSignature);
-            }
-            Ok(())
-        }
-
-        Algorithm::Ed25519 => {
-            if raw.len() != ED25519_SIGNATURE_LEN {
-                return Err(JwtError::InvalidSignature);
-            }
-            Ok(())
-        }
-
-        _ => Err(JwtError::UnsupportedAlgorithm),
-    }
-}
-
 fn verify_jwt_signature(
-    alg: Algorithm,
+    algorithm: JwtAlgorithm,
     public_key: &[u8],
     signing_input: &[u8],
-    raw: Zeroizing<Vec<u8>>,
+    signature: Zeroizing<Vec<u8>>,
 ) -> Result<(), JwtError> {
-    match alg {
-        Algorithm::P256 => verify_p256_jose_prehash(&raw, signing_input, public_key)
-            .map_err(|_| JwtError::InvalidSignature),
-        Algorithm::Secp256k1 | Algorithm::Ed25519 => {
-            validate_raw_signature_for_verifier(alg, &raw)?;
-            verify(alg, public_key, signing_input, &raw).map_err(|_| JwtError::InvalidSignature)
-        }
-        _ => Err(JwtError::UnsupportedAlgorithm),
+    if algorithm == JwtAlgorithm::Es256 {
+        return verify_p256_jose_prehash(&signature, signing_input, public_key)
+            .map_err(|_| JwtError::InvalidSignature);
     }
+    if signature.len() != algorithm.signature_len() {
+        return Err(JwtError::InvalidSignature);
+    }
+    verify(algorithm.backend(), public_key, signing_input, &signature)
+        .map_err(|_| JwtError::InvalidSignature)
 }

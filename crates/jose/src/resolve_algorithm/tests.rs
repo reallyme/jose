@@ -51,6 +51,57 @@ fn signature_selectors_match_the_contract_and_reject_unset_and_unknown() {
             (JoseSignatureAlgorithm::Eddsa, JwtAlgorithm::Eddsa),
             (JoseSignatureAlgorithm::Es256, JwtAlgorithm::Es256),
             (JoseSignatureAlgorithm::Es256k, JwtAlgorithm::Es256k),
+            (JoseSignatureAlgorithm::MlDsa65, JwtAlgorithm::MlDsa65),
+            (JoseSignatureAlgorithm::MlDsa87, JwtAlgorithm::MlDsa87),
+            (JoseSignatureAlgorithm::MlDsa44, JwtAlgorithm::MlDsa44),
+            (
+                JoseSignatureAlgorithm::SlhDsaSha2128s,
+                JwtAlgorithm::SlhDsaSha2_128s,
+            ),
+            (
+                JoseSignatureAlgorithm::SlhDsaSha2128f,
+                JwtAlgorithm::SlhDsaSha2_128f,
+            ),
+            (
+                JoseSignatureAlgorithm::SlhDsaSha2192s,
+                JwtAlgorithm::SlhDsaSha2_192s,
+            ),
+            (
+                JoseSignatureAlgorithm::SlhDsaSha2192f,
+                JwtAlgorithm::SlhDsaSha2_192f,
+            ),
+            (
+                JoseSignatureAlgorithm::SlhDsaSha2256s,
+                JwtAlgorithm::SlhDsaSha2_256s,
+            ),
+            (
+                JoseSignatureAlgorithm::SlhDsaSha2256f,
+                JwtAlgorithm::SlhDsaSha2_256f,
+            ),
+            (
+                JoseSignatureAlgorithm::SlhDsaShake128s,
+                JwtAlgorithm::SlhDsaShake128s,
+            ),
+            (
+                JoseSignatureAlgorithm::SlhDsaShake128f,
+                JwtAlgorithm::SlhDsaShake128f,
+            ),
+            (
+                JoseSignatureAlgorithm::SlhDsaShake192s,
+                JwtAlgorithm::SlhDsaShake192s,
+            ),
+            (
+                JoseSignatureAlgorithm::SlhDsaShake192f,
+                JwtAlgorithm::SlhDsaShake192f,
+            ),
+            (
+                JoseSignatureAlgorithm::SlhDsaShake256s,
+                JwtAlgorithm::SlhDsaShake256s,
+            ),
+            (
+                JoseSignatureAlgorithm::SlhDsaShake256f,
+                JwtAlgorithm::SlhDsaShake256f,
+            ),
         ],
         JoseErrorReason::ProviderUnsupported,
     );

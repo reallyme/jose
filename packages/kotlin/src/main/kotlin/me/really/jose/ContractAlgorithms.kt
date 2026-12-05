@@ -32,6 +32,21 @@ public enum class ReallyMeJoseSignatureAlgorithm {
     ED_DSA,
     ES256,
     ES256K,
+    ML_DSA_65,
+    ML_DSA_87,
+    ML_DSA_44,
+    SLH_DSA_SHA2_128S,
+    SLH_DSA_SHA2_128F,
+    SLH_DSA_SHA2_192S,
+    SLH_DSA_SHA2_192F,
+    SLH_DSA_SHA2_256S,
+    SLH_DSA_SHA2_256F,
+    SLH_DSA_SHAKE_128S,
+    SLH_DSA_SHAKE_128F,
+    SLH_DSA_SHAKE_192S,
+    SLH_DSA_SHAKE_192F,
+    SLH_DSA_SHAKE_256S,
+    SLH_DSA_SHAKE_256F,
     ;
     public companion object {
         @JvmStatic
@@ -39,6 +54,21 @@ public enum class ReallyMeJoseSignatureAlgorithm {
             me.really.jose.v1.JoseSignatureAlgorithm.JOSE_SIGNATURE_ALGORITHM_EDDSA -> ED_DSA
             me.really.jose.v1.JoseSignatureAlgorithm.JOSE_SIGNATURE_ALGORITHM_ES256 -> ES256
             me.really.jose.v1.JoseSignatureAlgorithm.JOSE_SIGNATURE_ALGORITHM_ES256K -> ES256K
+            me.really.jose.v1.JoseSignatureAlgorithm.JOSE_SIGNATURE_ALGORITHM_ML_DSA_65 -> ML_DSA_65
+            me.really.jose.v1.JoseSignatureAlgorithm.JOSE_SIGNATURE_ALGORITHM_ML_DSA_87 -> ML_DSA_87
+            me.really.jose.v1.JoseSignatureAlgorithm.JOSE_SIGNATURE_ALGORITHM_ML_DSA_44 -> ML_DSA_44
+            me.really.jose.v1.JoseSignatureAlgorithm.JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHA2_128S -> SLH_DSA_SHA2_128S
+            me.really.jose.v1.JoseSignatureAlgorithm.JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHA2_128F -> SLH_DSA_SHA2_128F
+            me.really.jose.v1.JoseSignatureAlgorithm.JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHA2_192S -> SLH_DSA_SHA2_192S
+            me.really.jose.v1.JoseSignatureAlgorithm.JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHA2_192F -> SLH_DSA_SHA2_192F
+            me.really.jose.v1.JoseSignatureAlgorithm.JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHA2_256S -> SLH_DSA_SHA2_256S
+            me.really.jose.v1.JoseSignatureAlgorithm.JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHA2_256F -> SLH_DSA_SHA2_256F
+            me.really.jose.v1.JoseSignatureAlgorithm.JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_128S -> SLH_DSA_SHAKE_128S
+            me.really.jose.v1.JoseSignatureAlgorithm.JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_128F -> SLH_DSA_SHAKE_128F
+            me.really.jose.v1.JoseSignatureAlgorithm.JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_192S -> SLH_DSA_SHAKE_192S
+            me.really.jose.v1.JoseSignatureAlgorithm.JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_192F -> SLH_DSA_SHAKE_192F
+            me.really.jose.v1.JoseSignatureAlgorithm.JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_256S -> SLH_DSA_SHAKE_256S
+            me.really.jose.v1.JoseSignatureAlgorithm.JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_256F -> SLH_DSA_SHAKE_256F
             else -> throw ReallyMeJoseException.JoseFailure(ReallyMeJoseErrorBranch.PROVIDER, ReallyMeJoseErrorReason.PROVIDER_UNSUPPORTED)
         }
     }
@@ -48,6 +78,21 @@ internal fun protoSignatureAlgorithm(value: ReallyMeJoseSignatureAlgorithm): me.
     ReallyMeJoseSignatureAlgorithm.ED_DSA -> me.really.jose.v1.JoseSignatureAlgorithm.JOSE_SIGNATURE_ALGORITHM_EDDSA
     ReallyMeJoseSignatureAlgorithm.ES256 -> me.really.jose.v1.JoseSignatureAlgorithm.JOSE_SIGNATURE_ALGORITHM_ES256
     ReallyMeJoseSignatureAlgorithm.ES256K -> me.really.jose.v1.JoseSignatureAlgorithm.JOSE_SIGNATURE_ALGORITHM_ES256K
+    ReallyMeJoseSignatureAlgorithm.ML_DSA_65 -> me.really.jose.v1.JoseSignatureAlgorithm.JOSE_SIGNATURE_ALGORITHM_ML_DSA_65
+    ReallyMeJoseSignatureAlgorithm.ML_DSA_87 -> me.really.jose.v1.JoseSignatureAlgorithm.JOSE_SIGNATURE_ALGORITHM_ML_DSA_87
+    ReallyMeJoseSignatureAlgorithm.ML_DSA_44 -> me.really.jose.v1.JoseSignatureAlgorithm.JOSE_SIGNATURE_ALGORITHM_ML_DSA_44
+    ReallyMeJoseSignatureAlgorithm.SLH_DSA_SHA2_128S -> me.really.jose.v1.JoseSignatureAlgorithm.JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHA2_128S
+    ReallyMeJoseSignatureAlgorithm.SLH_DSA_SHA2_128F -> me.really.jose.v1.JoseSignatureAlgorithm.JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHA2_128F
+    ReallyMeJoseSignatureAlgorithm.SLH_DSA_SHA2_192S -> me.really.jose.v1.JoseSignatureAlgorithm.JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHA2_192S
+    ReallyMeJoseSignatureAlgorithm.SLH_DSA_SHA2_192F -> me.really.jose.v1.JoseSignatureAlgorithm.JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHA2_192F
+    ReallyMeJoseSignatureAlgorithm.SLH_DSA_SHA2_256S -> me.really.jose.v1.JoseSignatureAlgorithm.JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHA2_256S
+    ReallyMeJoseSignatureAlgorithm.SLH_DSA_SHA2_256F -> me.really.jose.v1.JoseSignatureAlgorithm.JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHA2_256F
+    ReallyMeJoseSignatureAlgorithm.SLH_DSA_SHAKE_128S -> me.really.jose.v1.JoseSignatureAlgorithm.JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_128S
+    ReallyMeJoseSignatureAlgorithm.SLH_DSA_SHAKE_128F -> me.really.jose.v1.JoseSignatureAlgorithm.JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_128F
+    ReallyMeJoseSignatureAlgorithm.SLH_DSA_SHAKE_192S -> me.really.jose.v1.JoseSignatureAlgorithm.JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_192S
+    ReallyMeJoseSignatureAlgorithm.SLH_DSA_SHAKE_192F -> me.really.jose.v1.JoseSignatureAlgorithm.JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_192F
+    ReallyMeJoseSignatureAlgorithm.SLH_DSA_SHAKE_256S -> me.really.jose.v1.JoseSignatureAlgorithm.JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_256S
+    ReallyMeJoseSignatureAlgorithm.SLH_DSA_SHAKE_256F -> me.really.jose.v1.JoseSignatureAlgorithm.JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_256F
 }
 
 public enum class ReallyMeJoseJweKeyManagementAlgorithm {
@@ -111,4 +156,25 @@ public enum class ReallyMeJoseJweCompressionAlgorithm {
 
 internal fun protoCompressionAlgorithm(value: ReallyMeJoseJweCompressionAlgorithm): me.really.jose.v1.JoseJweCompressionAlgorithm = when (value) {
     ReallyMeJoseJweCompressionAlgorithm.DEFLATE -> me.really.jose.v1.JoseJweCompressionAlgorithm.JOSE_JWE_COMPRESSION_ALGORITHM_DEFLATE
+}
+
+internal data class PostQuantumSignature(val name: String, val slhSeedBytes: Int?)
+
+internal fun postQuantumSignature(algorithm: ReallyMeJoseSignatureAlgorithm): PostQuantumSignature? = when (algorithm) {
+    ReallyMeJoseSignatureAlgorithm.ML_DSA_65 -> PostQuantumSignature("ML-DSA-65", null)
+    ReallyMeJoseSignatureAlgorithm.ML_DSA_87 -> PostQuantumSignature("ML-DSA-87", null)
+    ReallyMeJoseSignatureAlgorithm.ML_DSA_44 -> PostQuantumSignature("ML-DSA-44", null)
+    ReallyMeJoseSignatureAlgorithm.SLH_DSA_SHA2_128S -> PostQuantumSignature("SLH-DSA-SHA2-128s", 16)
+    ReallyMeJoseSignatureAlgorithm.SLH_DSA_SHA2_128F -> PostQuantumSignature("SLH-DSA-SHA2-128f", 16)
+    ReallyMeJoseSignatureAlgorithm.SLH_DSA_SHA2_192S -> PostQuantumSignature("SLH-DSA-SHA2-192s", 24)
+    ReallyMeJoseSignatureAlgorithm.SLH_DSA_SHA2_192F -> PostQuantumSignature("SLH-DSA-SHA2-192f", 24)
+    ReallyMeJoseSignatureAlgorithm.SLH_DSA_SHA2_256S -> PostQuantumSignature("SLH-DSA-SHA2-256s", 32)
+    ReallyMeJoseSignatureAlgorithm.SLH_DSA_SHA2_256F -> PostQuantumSignature("SLH-DSA-SHA2-256f", 32)
+    ReallyMeJoseSignatureAlgorithm.SLH_DSA_SHAKE_128S -> PostQuantumSignature("SLH-DSA-SHAKE-128s", 16)
+    ReallyMeJoseSignatureAlgorithm.SLH_DSA_SHAKE_128F -> PostQuantumSignature("SLH-DSA-SHAKE-128f", 16)
+    ReallyMeJoseSignatureAlgorithm.SLH_DSA_SHAKE_192S -> PostQuantumSignature("SLH-DSA-SHAKE-192s", 24)
+    ReallyMeJoseSignatureAlgorithm.SLH_DSA_SHAKE_192F -> PostQuantumSignature("SLH-DSA-SHAKE-192f", 24)
+    ReallyMeJoseSignatureAlgorithm.SLH_DSA_SHAKE_256S -> PostQuantumSignature("SLH-DSA-SHAKE-256s", 32)
+    ReallyMeJoseSignatureAlgorithm.SLH_DSA_SHAKE_256F -> PostQuantumSignature("SLH-DSA-SHAKE-256f", 32)
+    else -> null
 }

@@ -12,6 +12,9 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 import me.really.crypto.ReallyMeJwk
 import me.really.crypto.ReallyMeJwkAlgorithm
+import me.really.crypto.ReallyMeRustNativeProvider
+import me.really.crypto.ReallyMeSignatureAlgorithm
+import me.really.crypto.ReallyMeSlhDsa
 import me.really.jose.v1.JoseSignatureEncoding
 
 class SignatureProviderTest {
@@ -44,6 +47,62 @@ class SignatureProviderTest {
             }
             assertTrue(secret.all { it == 23.toByte() })
         } finally { secret.fill(0); claims.fill(0) }
+    }
+
+    @Test
+    fun mlDsaCryptoProvidersSignAkpJwts() {
+        ReallyMeRustNativeProvider.loadBundledLibrary()
+        val suites = listOf(
+            Triple(ReallyMeJoseSignatureAlgorithm.ML_DSA_44, ReallyMeJwkAlgorithm.ML_DSA_44, 2_420),
+            Triple(ReallyMeJoseSignatureAlgorithm.ML_DSA_65, ReallyMeJwkAlgorithm.ML_DSA_65, 3_309),
+            Triple(ReallyMeJoseSignatureAlgorithm.ML_DSA_87, ReallyMeJwkAlgorithm.ML_DSA_87, 4_627),
+        )
+        val secret = ByteArray(32) { 23 }
+        val claims = """{"sub":"synthetic"}""".toByteArray()
+        try {
+            for ((algorithm, jwkAlgorithm, signatureBytes) in suites) {
+                ReallyMeJoseCryptoSignatureProvider.software(algorithm, secret).use { provider ->
+                    val jwk = ReallyMeJwk.toJcs(ReallyMeJwk.toJwk(jwkAlgorithm, provider.publicKey)).toByteArray()
+                    val compact = ReallyMeJose.signJwt(claims, jwk, provider)
+                    assertEquals(ReallyMeJose.signJwt(claims, jwk, secret), compact)
+                    assertEquals(signatureBytes, Base64.getUrlDecoder().decode(compact.substringAfterLast('.')).size)
+                    assertContentEquals(claims, ReallyMeJose.verifyJwt(compact, jwk, provider.publicKey,
+                        verification = ReallyMeJoseJwtVerification.SignatureOnly))
+                    val failure = assertFailsWith<ReallyMeJoseException.JoseFailure> {
+                        ReallyMeJose.signJws("""{"alg":"${jwkAlgorithm.algorithmName}"}""".toByteArray(), claims, provider)
+                    }
+                    assertEquals(ReallyMeJoseErrorReason.PROVIDER_UNSUPPORTED, failure.reason)
+                }
+            }
+        } finally { secret.fill(0) }
+    }
+
+    @Test
+    fun slhDsaCryptoProvidersSignWithAnExpandedFipsKey() {
+        ReallyMeRustNativeProvider.loadBundledLibrary()
+        val claims = """{"sub":"synthetic"}""".toByteArray()
+        val suites = listOf(
+            Triple(ReallyMeJoseSignatureAlgorithm.SLH_DSA_SHA2_128F, ReallyMeSignatureAlgorithm.SLH_DSA_SHA2_128F, 16),
+            Triple(ReallyMeJoseSignatureAlgorithm.SLH_DSA_SHAKE_256F, ReallyMeSignatureAlgorithm.SLH_DSA_SHAKE_256F, 32),
+        )
+        for ((algorithm, cryptoAlgorithm, seedBytes) in suites) {
+            val skSeed = ByteArray(seedBytes) { 23 }
+            val skPrf = ByteArray(seedBytes) { 24 }
+            val pkSeed = ByteArray(seedBytes) { 25 }
+            val (publicKey, secretKey) = try {
+                ReallyMeSlhDsa.deriveKeyPair(cryptoAlgorithm, skSeed, skPrf, pkSeed)
+            } finally { skSeed.fill(0); skPrf.fill(0); pkSeed.fill(0) }
+            try {
+                val pub = Base64.getUrlEncoder().withoutPadding().encodeToString(publicKey)
+                val jwk = """{"kty":"AKP","alg":"${cryptoAlgorithm.algorithmName}","pub":"$pub"}""".toByteArray()
+                ReallyMeJoseCryptoSignatureProvider.software(algorithm, secretKey).use { provider ->
+                    val compact = ReallyMeJose.signJwt(claims, jwk, provider)
+                    assertEquals(ReallyMeJose.signJwt(claims, jwk, secretKey), compact)
+                    assertContentEquals(claims, ReallyMeJose.verifyJwt(compact, jwk, publicKey,
+                        verification = ReallyMeJoseJwtVerification.SignatureOnly))
+                }
+            } finally { secretKey.fill(0) }
+        }
     }
 
     @Test

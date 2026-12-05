@@ -15,16 +15,16 @@ const releaseVersion = "0.3.0";
 
 const writeFixture = (root, overrides = new Map()) => {
   const files = new Map([
-    ["Cargo.toml", `reallyme-jose-proto = { version = "${releaseVersion}", path = "crates/proto" }\n`],
+    ["Cargo.toml", `reallyme-jose-proto = { version = "^${releaseVersion}", path = "crates/proto" }\n`],
     ["crates/jose/Cargo.toml", `version = "${releaseVersion}"\n`],
     ["crates/proto/Cargo.toml", `version = "${releaseVersion}"\n`],
     [
       "crates/ffi/Cargo.toml",
-      `version = "${releaseVersion}"\nreallyme-jose = { version = "${releaseVersion}", path = "../jose" }\n`,
+      `version = "${releaseVersion}"\nreallyme-jose = { version = "^${releaseVersion}", path = "../jose" }\n`,
     ],
     [
       "crates/wasm/Cargo.toml",
-      `version = "${releaseVersion}"\nreallyme-jose = { version = "=${releaseVersion}", path = "../jose" }\n`,
+      `version = "${releaseVersion}"\nreallyme-jose = { version = "^${releaseVersion}", path = "../jose" }\n`,
     ],
     ["packages/kotlin/build.gradle.kts", `version = "${releaseVersion}"\n`],
     ["packages/kotlin-android/build.gradle.kts", `version = "${releaseVersion}"\n`],

@@ -22,6 +22,66 @@ fn schema_parity_and_invalid_values() {
             Contract::JOSE_SIGNATURE_ALGORITHM_ES256K,
             JwtAlgorithm::Es256k,
         ),
+        (
+            Contract::JOSE_SIGNATURE_ALGORITHM_ML_DSA_65,
+            JwtAlgorithm::MlDsa65,
+        ),
+        (
+            Contract::JOSE_SIGNATURE_ALGORITHM_ML_DSA_87,
+            JwtAlgorithm::MlDsa87,
+        ),
+        (
+            Contract::JOSE_SIGNATURE_ALGORITHM_ML_DSA_44,
+            JwtAlgorithm::MlDsa44,
+        ),
+        (
+            Contract::JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHA2_128S,
+            JwtAlgorithm::SlhDsaSha2_128s,
+        ),
+        (
+            Contract::JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHA2_128F,
+            JwtAlgorithm::SlhDsaSha2_128f,
+        ),
+        (
+            Contract::JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHA2_192S,
+            JwtAlgorithm::SlhDsaSha2_192s,
+        ),
+        (
+            Contract::JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHA2_192F,
+            JwtAlgorithm::SlhDsaSha2_192f,
+        ),
+        (
+            Contract::JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHA2_256S,
+            JwtAlgorithm::SlhDsaSha2_256s,
+        ),
+        (
+            Contract::JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHA2_256F,
+            JwtAlgorithm::SlhDsaSha2_256f,
+        ),
+        (
+            Contract::JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_128S,
+            JwtAlgorithm::SlhDsaShake128s,
+        ),
+        (
+            Contract::JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_128F,
+            JwtAlgorithm::SlhDsaShake128f,
+        ),
+        (
+            Contract::JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_192S,
+            JwtAlgorithm::SlhDsaShake192s,
+        ),
+        (
+            Contract::JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_192F,
+            JwtAlgorithm::SlhDsaShake192f,
+        ),
+        (
+            Contract::JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_256S,
+            JwtAlgorithm::SlhDsaShake256s,
+        ),
+        (
+            Contract::JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_256F,
+            JwtAlgorithm::SlhDsaShake256f,
+        ),
     ];
     for (contract, native) in cases {
         assert_eq!(

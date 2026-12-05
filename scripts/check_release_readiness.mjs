@@ -60,7 +60,7 @@ const assertRawContains = (path, needle, description) => {
   }
 };
 
-assertReallyMeReleasePackagePolicy({ version: "0.9.12" });
+assertReallyMeReleasePackagePolicy({ version: "0.9.14" });
 assertWorkflowActionsPinned();
 for (const [workflow, job] of [
   [".github/workflows/fuzz-ci.yml", "build"],
@@ -85,22 +85,23 @@ runNodeCheck("scripts/maven_central_bundle.test.mjs");
 runNodeCheck("scripts/release_crate_archives.test.mjs");
 runNodeCheck("scripts/with_maven_download_retries.test.mjs");
 
-const crateVersion = "0.8.0";
+const crateVersion = "0.8.1";
 const protoCrateVersion = crateVersion;
 const buffaVersion = "0.1.3";
 const cryptoVersion = "0.5.1";
+const rustCryptoVersion = "0.5.2";
 const cryptoCompatibleUpperBound = "0.6.0";
 const codecVersion = "0.4.7";
 const codecCompatibleUpperBound = "0.5.0";
 const npmPackageVersion = crateVersion;
 run(process.execPath, ["scripts/verify_sdk_release_version.mjs", crateVersion]);
 const rustSemverBaselineCommit = "5bef20507fb65b19ef8969b5795ddf01620ed668";
-const releaseReadinessCommit = "6846528ed9ada3f1d2a0d34004b01e9a8dcf053d";
+const releaseReadinessCommit = "79dd0b7bb73eecaa654648434b39d74eb6f150fd";
 const releaseReadinessCommand = "node .release-readiness/scripts/run-consumer-check.mjs";
 const releaseRust = "1.100.1";
 const minimumRust = "1.100.0";
 const rustWorkflow = ".github/workflows/rust-ci.yml";
-const cargoDenyInstall = `cargo +${releaseRust} install cargo-deny --version '=0.22.2' --locked --force`;
+const cargoDenyInstall = `cargo +${releaseRust} install cargo-deny --version '=0.22.3' --locked --force`;
 const releaseRustTest = `cargo +${releaseRust} test --locked --workspace --all-features`;
 const rustReleasePolicy = {
   release: { workflow: rustWorkflow, job: "rust", step: "Test on the release toolchain" },
@@ -192,7 +193,7 @@ assertContains("crates/wasm/Cargo.toml", "wasm-opt = false");
 assertContains("Cargo.toml", "[profile.release-ffi]");
 assertContains("Cargo.toml", 'inherits = "release"');
 assertContains("Cargo.toml", 'panic = "unwind"');
-assertContains("Cargo.toml", `buffa = { package = "reallyme-buffa", version = "=${buffaVersion}", features = ["json", "zeroize"] }`);
+assertContains("Cargo.toml", `buffa = { package = "reallyme-buffa", version = "^${buffaVersion}", features = ["json", "zeroize"] }`);
 assertContains("Cargo.toml", 'missing_docs = "deny"');
 for (const lint of [
   'arithmetic_side_effects = "deny"',
@@ -205,19 +206,19 @@ for (const lint of [
 }
 assertContains(
   "Cargo.toml",
-  `reallyme-codec = { version = "${codecVersion}", default-features = false }`,
+  `reallyme-codec = { version = "^${codecVersion}", default-features = false }`,
 );
 assertContains(
   "Cargo.toml",
-  `reallyme-jose-proto = { version = "${protoCrateVersion}", path = "crates/proto", default-features = false }`,
+  `reallyme-jose-proto = { version = "^${protoCrateVersion}", path = "crates/proto", default-features = false }`,
 );
 assertContains(
   "Cargo.toml",
-  `reallyme-crypto = { version = "${cryptoVersion}", default-features = false }`,
+  `reallyme-crypto = { version = "^${rustCryptoVersion}", default-features = false }`,
 );
 assertContains(
   "fuzz/Cargo.toml",
-  `reallyme-crypto = { version = "${cryptoVersion}", default-features = false, features = ["jwk"] }`,
+  `reallyme-crypto = { version = "^${rustCryptoVersion}", default-features = false, features = ["jwk"] }`,
 );
 assertNotContains("Cargo.toml", "reallyme-codec = { path");
 assertNotContains("Cargo.toml", "reallyme-crypto = { path");
@@ -238,7 +239,7 @@ assertContains(
 assertContains("crates/ffi/Cargo.toml", 'features = ["csprng"]');
 assertContains(
   "crates/ffi/Cargo.toml",
-  `reallyme-jose = { version = "${crateVersion}", path = "../jose", default-features = false, features = ["wire"] }`,
+  `reallyme-jose = { version = "^${crateVersion}", path = "../jose", default-features = false, features = ["wire"] }`,
 );
 assertContains("crates/ffi/Cargo.toml", "workspace = true");
 assertNotContains("crates/ffi/Cargo.toml", "publish = true");
@@ -445,7 +446,12 @@ assertContains(
   "crates/jose/src/jwt/mod.rs",
   "decode_verify_jwt_claims_json_signature_only_with_header_validation",
 );
-assertContains("crates/jose/src/jwt/verify.rs", "const ED25519_SIGNATURE_LEN: usize = crate::resolve_algorithm::JwtAlgorithm::Eddsa.signature_len();");
+for (const binding of [
+  "signature.len() != algorithm.signature_len()",
+  "verify(algorithm.backend(), public_key, signing_input, &signature)",
+]) {
+  assertContains("crates/jose/src/jwt/verify.rs", binding);
+}
 assertContains(
   "crates/jose/src/jws/parse_compact.rs",
   "Result<Zeroizing<Vec<u8>>, E>",
@@ -560,12 +566,12 @@ for (const dependencyLock of [lock, fuzzLock]) {
     const match = /^name = "(reallyme-(codec|crypto)(?:-[a-z0-9-]+)?)"$/mu.exec(entry);
     if (match !== null) {
       const [, name, family] = match;
-      const version = family === "codec" ? codecVersion : cryptoVersion;
+      const version = family === "codec" ? codecVersion : rustCryptoVersion;
       assertLockPackageVersion(`[[package]]${entry}`, name, version, cratesIo);
     }
   }
-  assertLockPackageVersion(dependencyLock, "reallyme-crypto", cryptoVersion, cratesIo);
-  assertLockPackageVersion(dependencyLock, "reallyme-crypto-proto", cryptoVersion, cratesIo);
+  assertLockPackageVersion(dependencyLock, "reallyme-crypto", rustCryptoVersion, cratesIo);
+  assertLockPackageVersion(dependencyLock, "reallyme-crypto-proto", rustCryptoVersion, cratesIo);
 }
 assertLockPackageVersion(lock, "reallyme-jose-proto", protoCrateVersion);
 
@@ -577,7 +583,7 @@ assertContains("README.md", "npmjs.com/package/@reallyme/jose");
 assertContains("README.md", `npm install @reallyme/jose@${npmPackageVersion}`);
 assertContains("README.md", `reallyme-jose = "${crateVersion}"`);
 assertContains("README.md", "RSA JWS and RSA JWE algorithms");
-assertContains("README.md", "JWT signing and verification for `ES256`, `ES256K`, and `EdDSA`");
+assertContains("README.md", "JWT signing and verification for `ES256`, `ES256K`, `EdDSA`, all three ML-DSA");
 assertContains("README.md", "## Crates");
 assertContains("README.md", "publishes two Rust crates");
 assertContains("README.md", "## Wire Boundary");
@@ -870,7 +876,7 @@ const protobufFirstPolicy = {
     ],
   },
 };
-for (const [name, version] of [["BUF_VERSION", "1.75.0"], ["BUFFA_VERSION", buffaVersion]]) {
+for (const [name, version] of [["BUF_VERSION", "1.76.0"], ["BUFFA_VERSION", buffaVersion]]) {
   const declarations = [...protobufWorkflowSource.matchAll(new RegExp(`^([ \\t]+)${name}: (.+)$`, "gmu"))];
   if (declarations.length !== 1 || declarations[0][1] !== "  " || declarations[0][2] !== version) {
     fail("protobuf tools must be pinned exactly once at workflow scope");
@@ -917,7 +923,7 @@ assertReallyMeProtobufReleasePolicy({
   workflow: protobufWorkflow,
   workflowMode: "delegated",
   generatedFreshnessStepRun: protobufFirstPolicy.verification.run,
-  bufVersion: "1.75.0",
+  bufVersion: "1.76.0",
   buffaVersion,
   protobufFirst: protobufFirstPolicy,
   hardeningPolicy: {
@@ -1527,7 +1533,7 @@ assertContains(swiftReleaseWorkflow, "gh release create");
 assertContains(swiftReleaseWorkflow, "--notes-file -");
 assertContains(
   swiftReleaseWorkflow,
-  `- use ReallyMe Crypto ${cryptoVersion} for the shared cryptographic operations`,
+  `- use ReallyMe Crypto ${rustCryptoVersion} in the Rust runtime and retain the Swift SDK compatibility range beginning at ${cryptoVersion}`,
 );
 assertContains(swiftReleaseWorkflow, "- use curve25519-dalek 5.1.0 to resolve RUSTSEC-2026-0620");
 assertContains(
@@ -1610,7 +1616,7 @@ for (const sdk of ["kotlin", "kotlin-android"]) {
   assertContains(`packages/${sdk}/build.gradle.kts`, "resolutionStrategy.activateDependencyLocking()");
   assertContains(`packages/${sdk}/build.gradle.kts`, "../../gradle/jvm-tool-versions.properties");
   assertContains(`packages/${sdk}/build.gradle.kts`, "resolutionStrategy.force(");
-  assertContains(`packages/${sdk}/buildscript-gradle.lockfile`, "org.jetbrains.kotlin:kotlin-gradle-plugin:2.4.21=classpath");
+  assertContains(`packages/${sdk}/buildscript-gradle.lockfile`, "org.jetbrains.kotlin:kotlin-gradle-plugin:2.5.0=classpath");
 }
 for (const coordinate of [
   "com.google.guava/guava=33.8.0-jre",
@@ -1619,7 +1625,7 @@ for (const coordinate of [
   "org.bitbucket.b_c/jose4j=0.9.7",
   "org.bouncycastle/bcprov-jdk18on=1.87",
   "org.jdom/jdom2=2.0.6.1",
-  "org.jetbrains.kotlin/kotlin-gradle-plugin=2.4.21",
+  "org.jetbrains.kotlin/kotlin-gradle-plugin=2.5.0",
 ]) {
   assertContains("gradle/jvm-tool-versions.properties", coordinate);
 }
@@ -1632,7 +1638,7 @@ for (const coordinate of [
 ]) {
   assertContains("packages/kotlin-android/buildscript-gradle.lockfile", `${coordinate}=classpath`);
 }
-assertContains("packages/kotlin/build.gradle.kts", 'kotlin("jvm") version "2.4.21"');
+assertContains("packages/kotlin/build.gradle.kts", 'kotlin("jvm") version "2.5.0"');
 assertContains("packages/kotlin/build.gradle.kts", "jvmToolchain(21)");
 assertContains("packages/kotlin/build.gradle.kts", "lockAllConfigurations()");
 assertContains("packages/kotlin/build.gradle.kts", 'api("com.google.protobuf:protobuf-javalite:4.36.2")');
@@ -2203,12 +2209,12 @@ for (const workflow of [
 }
 
 const pinnedBufDigest =
-  "BUF_LINUX_X86_64_SHA256: fad1e38d6909bbb583a4da81d8c02a01046e2cd663bde7e337dd24277393764b";
+  "BUF_LINUX_X86_64_SHA256: a5207dc47826c273d84ce310b803e802c44d5de7d00e999ab3f240905696a0b8";
 for (const workflow of [
   ".github/workflows/crates-package-preflight.yml",
   ".github/workflows/protobuf-ci.yml",
 ]) {
-  assertContains(workflow, "BUF_VERSION: 1.75.0");
+  assertContains(workflow, "BUF_VERSION: 1.76.0");
   assertContains(workflow, pinnedBufDigest);
   assertContains(workflow, "--proto '=https' --tlsv1.2");
   assertContains(workflow, "sha256sum --check --strict");
@@ -2216,7 +2222,7 @@ for (const workflow of [
 }
 
 const setupNodeAction =
-  "actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0";
+  "actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0";
 const expectedNodeSetupCounts = new Map([
   [".github/workflows/crates-package-preflight.yml", 2],
   [".github/workflows/crates-release.yml", 2],

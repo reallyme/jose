@@ -113,7 +113,7 @@ node .release-readiness/scripts/run-consumer-check.mjs
 ```
 
 The `.release-readiness` checkout is pinned to commit
-`6846528ed9ada3f1d2a0d34004b01e9a8dcf053d` (release v0.9.12) before execution.
+`79dd0b7bb73eecaa654648434b39d74eb6f150fd` (release v0.9.14) before execution.
 Package preflight also checks dependency freshness, security advisories, and
 CI action and tool pins. With cargo-audit 0.23.0 and cargo-outdated 0.20.0
 installed, run it locally before preparing a candidate:
@@ -127,7 +127,7 @@ generated bindings locally:
 
 ```sh
 RELEASE_READINESS_PUBLIC_REPO=true node ../release-readiness/scripts/run-consumer-check.mjs --check-workflows
-RELEASE_READINESS_PUBLIC_REPO=true RELEASE_VERSION=0.8.0 \
+RELEASE_READINESS_PUBLIC_REPO=true RELEASE_VERSION=0.8.1 \
   node ../release-readiness/scripts/run-consumer-check.mjs \
   --generated-freshness --release-packages --policy-only
 ```
@@ -147,11 +147,11 @@ service-discovery model. Those concerns belong to the embedding application.
 
 ```toml
 [dependencies]
-reallyme-jose = "0.8.0"
+reallyme-jose = "0.8.1"
 ```
 
 ```sh
-npm install @reallyme/jose@0.8.0
+npm install @reallyme/jose@0.8.1
 ```
 
 ## Supported JOSE Surface
@@ -161,9 +161,11 @@ npm install @reallyme/jose@0.8.0
 - built-in compact JWS for `ES256` and `EdDSA`;
 - unsigned JWT parsing, plus signed JWT verification with algorithm/key binding,
   temporal policy, and `typ` policy;
-- JWT signing and verification for `ES256`, `ES256K`, and `EdDSA`; `ES256K`
-  uses the low-S secp256k1 policy enforced by
-  `reallyme-crypto`;
+- JWT signing and verification for `ES256`, `ES256K`, `EdDSA`, all three ML-DSA
+  parameter sets, and all twelve pure SLH-DSA parameter sets. Post-quantum JWTs
+  bind fixed-width signatures to public AKP keys. The `alg` value uses the
+  exact Crypto identifier, such as `SLH-DSA-SHAKE-256f`. Peers must support the
+  selected identifier. `ES256K` uses the low-S secp256k1 policy in `reallyme-crypto`;
 - compact JWE encryption and decryption for `dir` and `ECDH-ES`;
 - AES-GCM content encryption with `A128GCM`, `A192GCM`, and `A256GCM`;
 - ECDH-ES over P-256, P-384, and P-521 in the native lane;
@@ -314,9 +316,14 @@ unauthenticated. Codec encoding and JOSE policy remain in the shared Rust core.
 
 | Signing adapter | Key custody | Algorithms |
 | --- | --- | --- |
-| Swift Crypto 0.5.1 | Owned software key or existing Secure Enclave handle | EdDSA, ES256, ES256K; Secure Enclave: ES256 |
-| Kotlin Crypto 0.5.1 | Owned software key; Android also accepts existing hardware Keystore handles | EdDSA, ES256, ES256K; Keystore: ES256 |
-| npm Crypto 0.5.1 | Owned software key; caller-supplied providers may sign asynchronously | EdDSA, ES256, ES256K |
+| Swift Crypto 0.5.1 | Owned software key or existing Secure Enclave handle | EdDSA, ES256, ES256K, ML-DSA and SLH-DSA for JWTs, ES256 for Secure Enclave |
+| Kotlin Crypto 0.5.1 | Owned software key or existing Android hardware Keystore handle | EdDSA, ES256, ES256K, ML-DSA and SLH-DSA for JWTs, ES256 for Keystore |
+| npm Crypto 0.5.1 | Owned software key or caller-supplied asynchronous provider | EdDSA, ES256, ES256K, ML-DSA and SLH-DSA for JWTs |
+
+ML-DSA signing imports a 32-byte FIPS 204 seed. SLH-DSA signing imports the
+expanded FIPS 205 private key `SK.seed || SK.prf || PK.seed || PK.root` and uses
+the empty context. Kotlin and TypeScript applications must initialize their
+Crypto native or WASM provider before importing a post-quantum key.
 
 Platform handles never enter the JOSE wire request. Provider failure does not
 select a fallback key or backend. Existing raw-key operations retain their

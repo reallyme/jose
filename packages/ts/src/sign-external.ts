@@ -8,8 +8,9 @@ import { compactOutcome, jwtHeaderOptions, malformedProviderResponse, optionalBo
   ownedBytes, throwJoseError, validateAlgorithm, withResponse } from "./facade-support.js";
 import type { ReallyMeJoseSignJwtOptions } from "./facade.js";
 import type { ReallyMeJoseSignatureProvider } from "./signature-provider.js";
+import { postQuantumSignature } from "./proto/contract-values.js";
 import { ensureAggregateLength, ensureBytes, ensureObjectFields, invalidInput, utf8Length } from "./validate.js";
-import { JoseExternalJwsAlgorithm, JoseExternalSignatureInputSchema, JoseOperationRequestSchema,
+import { JoseErrorReason, JoseExternalJwsAlgorithm, JoseExternalSignatureInputSchema, JoseOperationRequestSchema,
   JoseSignatureAlgorithm, JoseSignatureEncoding } from "./proto/generated/reallyme/jose/v1/jose_pb.js";
 import type { JoseExternalSignatureInput } from "./proto/generated/reallyme/jose/v1/jose_pb.js";
 
@@ -18,7 +19,11 @@ const externalAlgorithm = (algorithm: JoseSignatureAlgorithm): JoseExternalJwsAl
     case JoseSignatureAlgorithm.EDDSA: return JoseExternalJwsAlgorithm.EDDSA;
     case JoseSignatureAlgorithm.ES256: return JoseExternalJwsAlgorithm.ES256;
     case JoseSignatureAlgorithm.ES256K: return JoseExternalJwsAlgorithm.ES256K;
-    default: return invalidInput();
+    default:
+      if (postQuantumSignature(algorithm) !== undefined) {
+        throw new ReallyMeJoseError(ReallyMeJoseSdkErrorCode.JOSE_FAILURE, "provider", JoseErrorReason.PROVIDER_UNSUPPORTED);
+      }
+      return invalidInput();
   }
 };
 
@@ -55,7 +60,7 @@ export const signJwtWithProvider = async (
   try {
     ensureObjectFields(options, { claimsJson: true, jwkJson: true, headerOptions: true });
     const algorithm = provider.algorithm;
-    externalAlgorithm(algorithm);
+    if (postQuantumSignature(algorithm) === undefined) externalAlgorithm(algorithm);
     const claimsJson = ownedBytes(options.claimsJson, owners);
     const jwkJson = ownedBytes(options.jwkJson, owners);
     const publicKey = ownedBytes(provider.publicKey, owners);

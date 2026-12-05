@@ -4,18 +4,18 @@
 
 use super::{
     bind_verification_algorithm, validate_key_id, validate_public_key_bytes,
-    validate_signed_header, Algorithm, JwtError, JwtHeaderValidationOptions,
+    validate_signed_header, JwtAlgorithm, JwtError, JwtHeaderValidationOptions,
 };
 use crate::jwt::validate_header::{forbidden_signed_header_member, validate_header_policy};
 
 #[path = "verify_claims_proofs.rs"]
 mod claims;
 
-fn signed_algorithm() -> Algorithm {
+fn signed_algorithm() -> JwtAlgorithm {
     match kani::any::<u8>() {
-        0 => Algorithm::Ed25519,
-        1 => Algorithm::P256,
-        _ => Algorithm::Secp256k1,
+        0 => JwtAlgorithm::Eddsa,
+        1 => JwtAlgorithm::Es256,
+        _ => JwtAlgorithm::Es256k,
     }
 }
 
@@ -25,18 +25,21 @@ fn verification_dispatch_requires_matching_algorithms() {
     let key = signed_algorithm();
     let result = bind_verification_algorithm(protected, key);
     match (protected, key) {
-        (Algorithm::Ed25519, Algorithm::Ed25519) => {
+        (JwtAlgorithm::Eddsa, JwtAlgorithm::Eddsa) => {
             kani::assert(
-                matches!(result, Ok(Algorithm::Ed25519)),
+                matches!(result, Ok(JwtAlgorithm::Eddsa)),
                 "EdDSA uses Ed25519",
             );
         }
-        (Algorithm::P256, Algorithm::P256) => {
-            kani::assert(matches!(result, Ok(Algorithm::P256)), "ES256 uses P-256");
-        }
-        (Algorithm::Secp256k1, Algorithm::Secp256k1) => {
+        (JwtAlgorithm::Es256, JwtAlgorithm::Es256) => {
             kani::assert(
-                matches!(result, Ok(Algorithm::Secp256k1)),
+                matches!(result, Ok(JwtAlgorithm::Es256)),
+                "ES256 uses P-256",
+            );
+        }
+        (JwtAlgorithm::Es256k, JwtAlgorithm::Es256k) => {
+            kani::assert(
+                matches!(result, Ok(JwtAlgorithm::Es256k)),
                 "ES256K uses secp256k1",
             );
         }
@@ -49,12 +52,12 @@ fn verification_dispatch_requires_matching_algorithms() {
     }
 
     kani::cover!(
-        matches!(&result, Ok(Algorithm::Ed25519)),
+        matches!(&result, Ok(JwtAlgorithm::Eddsa)),
         "matching Ed25519"
     );
-    kani::cover!(matches!(&result, Ok(Algorithm::P256)), "matching P-256");
+    kani::cover!(matches!(&result, Ok(JwtAlgorithm::Es256)), "matching P-256");
     kani::cover!(
-        matches!(&result, Ok(Algorithm::Secp256k1)),
+        matches!(&result, Ok(JwtAlgorithm::Es256k)),
         "matching secp256k1"
     );
     kani::cover!(
