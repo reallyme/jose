@@ -15,11 +15,12 @@ use reallyme_crypto::jwk::OkpJwk;
 use serde_json::{Map, Value};
 
 use super::super::{
-    decode_verify_jwt_claims_json_with_claims_validation_and_header_validation, Algorithm, Jwk,
+    decode_verify_jwt_claims_json_with_claims_validation_and_header_validation, Jwk,
     JwtClaimsValidationPolicy, JwtError, JwtHeaderValidationOptions, JwtTemporalValidationPolicy,
     Zeroizing,
 };
 use crate::jwt::{parse_compact::CompactJwtParts, strict_json::SensitiveJsonValue};
+use crate::resolve_algorithm::JwtAlgorithm;
 
 static CALLER_PUBLIC_KEY: [u8; 1] = [0xa7];
 const CLAIMS_BYTES: &[u8] = &[2];
@@ -92,7 +93,7 @@ fn authorize_header(
     jwk: &Jwk,
     key: &[u8],
     _policy: &JwtHeaderValidationOptions<'_>,
-) -> Result<Algorithm, JwtError> {
+) -> Result<JwtAlgorithm, JwtError> {
     require_stage(Stage::Start);
     kani::assert(
         header == "h",
@@ -110,7 +111,7 @@ fn authorize_header(
         return Err(JwtError::InvalidHeader);
     }
     advance_to(Stage::HeaderAuthorized);
-    Ok(Algorithm::Ed25519)
+    Ok(JwtAlgorithm::Eddsa)
 }
 
 fn build_signing_input<E>(header: &str, payload: &str, _: E) -> Result<Zeroizing<Vec<u8>>, E> {
@@ -141,14 +142,14 @@ fn decode_segment(segment: &[u8]) -> Result<Vec<u8>, Base64UrlError> {
 }
 
 fn verify_signature(
-    algorithm: Algorithm,
+    algorithm: JwtAlgorithm,
     key: &[u8],
     signing_input: &[u8],
     signature: Zeroizing<Vec<u8>>,
 ) -> Result<(), JwtError> {
     require_stage(Stage::SignatureDecoded);
     kani::assert(
-        matches!(algorithm, Algorithm::Ed25519),
+        matches!(algorithm, JwtAlgorithm::Eddsa),
         "the authorized algorithm is used",
     );
     kani::assert(

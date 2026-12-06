@@ -1971,7 +1971,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-jose"
-version = "0.8.2"
+version = "0.8.3"
 dependencies = [
  "flate2",
  "ml-dsa",
@@ -1987,7 +1987,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-jose-ffi"
-version = "0.8.2"
+version = "0.8.3"
 dependencies = [
  "jni",
  "reallyme-buffa",
@@ -2000,7 +2000,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-jose-proto"
-version = "0.8.2"
+version = "0.8.3"
 dependencies = [
  "base64",
  "reallyme-buffa",

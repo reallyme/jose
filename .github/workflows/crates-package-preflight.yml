@@ -17,7 +17,7 @@ on:
         description: Release version without leading v
         required: true
         type: string
-        default: '0.8.2'
+        default: '0.8.3'
 
 permissions:
   contents: read
@@ -32,6 +32,8 @@ env:
   CARGO_DENY_VERSION: 0.22.3
   CARGO_NEXTEST_VERSION: 0.9.152
   CARGO_SEMVER_CHECKS_VERSION: 0.52.0
+  KANI_VERSION: "0.68.0"
+  KANI_BUNDLE_SHA256: 32e2b484d73ede0bbf64a2cf0879c4259422497d8aec4ee67d448de9ae7843d3
   EXTERNAL_TYPES_NIGHTLY: nightly-2026-03-20
   WASM_BINDGEN_CLI_VERSION: 0.2.130
   BUFFA_VERSION: 0.1.3
@@ -230,6 +232,25 @@ jobs:
 
       - name: Format
         run: cargo fmt --check
+
+      - name: Install and verify pinned Kani
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo install --locked kani-verifier --version "=$KANI_VERSION"
+          bundle="kani-$KANI_VERSION-x86_64-unknown-linux-gnu.tar.gz"
+          bundle_path="$RUNNER_TEMP/$bundle"
+          curl --fail --silent --show-error --location --retry 3 --max-time 180 \
+            --output "$bundle_path" "https://github.com/model-checking/kani/releases/download/kani-$KANI_VERSION/$bundle"
+          printf '%s  %s\n' "$KANI_BUNDLE_SHA256" "$bundle_path" | sha256sum --check --strict
+          cargo kani setup --use-local-bundle "$bundle_path"
+
+      - name: Compile JOSE proof code with Kani
+        run: |
+          cargo fetch --locked
+          CARGO_NET_OFFLINE=true cargo kani --package reallyme-jose --lib --no-default-features \
+            --features native,wire --no-codegen -Z stubbing -Z unstable-options
+          git diff --exit-code -- Cargo.lock
 
       # Clippy invokes rustc for every workspace target and feature below and
       # rejects both compiler and Clippy warnings. A separate warning-only

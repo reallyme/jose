@@ -101,7 +101,7 @@ runNodeCheck("scripts/publish_crates_in_order.test.mjs");
 runNodeCheck("scripts/release_crate_archives.test.mjs");
 runNodeCheck("scripts/with_maven_download_retries.test.mjs");
 
-const crateVersion = "0.8.2";
+const crateVersion = "0.8.3";
 const protoCrateVersion = crateVersion;
 const buffaVersion = "0.1.3";
 const cryptoVersion = "0.5.1";
@@ -765,6 +765,14 @@ assertContains(
 );
 assertContains(".github/workflows/crates-release.yml", "scripts/release_crate_archives.mjs publish");
 assertContains(".github/workflows/crates-package-preflight.yml", "scripts/release_crate_archives.mjs seal");
+assertWorkflowRunStep(
+  ".github/workflows/crates-package-preflight.yml",
+  "Compile JOSE proof code with Kani",
+  `cargo fetch --locked
+CARGO_NET_OFFLINE=true cargo kani --package reallyme-jose --lib --no-default-features \\
+  --features native,wire --no-codegen -Z stubbing -Z unstable-options
+git diff --exit-code -- Cargo.lock`,
+);
 assertNotContains(".github/workflows/crates-release.yml", "cargo publish");
 assertNotContains(".github/workflows/crates-release.yml", "git tag");
 assertNotContains(".github/workflows/crates-release.yml", "gh release create");

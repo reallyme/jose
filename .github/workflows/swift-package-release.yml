@@ -247,6 +247,5 @@ jobs:
             git push origin "refs/tags/v${RELEASE_VERSION}"
           fi
           gh release create "v${RELEASE_VERSION}" build/swift/ReallyMeJOSEFFI.xcframework.zip --verify-tag --title "ReallyMe JOSE v${RELEASE_VERSION}" --notes-file - <<'RELEASE_NOTES'
-          - allow compatible SwiftProtobuf updates and test with the committed SwiftPM lockfile
-          - refresh the Swift Crypto SDK within its compatibility range and build the XCFramework from the audited Rust lockfile
+          - fix compilation of JOSE's JWT proof harnesses when downstream Rust projects run Kani
           RELEASE_NOTES
