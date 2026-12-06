@@ -1594,9 +1594,8 @@ assertContains(swiftReleaseWorkflow, "gh release create");
 assertContains(swiftReleaseWorkflow, "--notes-file -");
 assertContains(
   swiftReleaseWorkflow,
-  "- allow compatible SwiftProtobuf updates and test with the committed SwiftPM lockfile",
+  "- fix compilation of JOSE's JWT proof harnesses when downstream Rust projects run Kani",
 );
-assertContains(swiftReleaseWorkflow, "- refresh the Swift Crypto SDK within its compatibility range and build the XCFramework from the audited Rust lockfile");
 assertContains(swiftReleaseWorkflow, 'git tag "v${RELEASE_VERSION}" "${tag_target}"');
 assertContains(swiftReleaseWorkflow, "--verify-tag");
 assertContains(
