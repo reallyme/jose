@@ -91,6 +91,11 @@ pub fn execute_operation_request_with_providers<R: SecureRandom + ?Sized>(
         RequestOperation::JwsInspect(request) => {
             jws_inspect_response(crate::jws::inspect_compact_jws(request))
         }
+        RequestOperation::JwsEncodeX509ProtectedHeader(request) => {
+            jws_encode_x509_protected_header_response(crate::jws::encode_x509_protected_header(
+                request,
+            ))
+        }
         RequestOperation::JwsFrameUnauthenticated(request) => {
             jws_frame_unauthenticated_response(crate::jws::transport::execute::frame(request))
         }
@@ -274,12 +279,10 @@ fn validate_response(
             }
         }
         Response::JwsInspect(response) => {
-            require_operation(expected_operation, JoseOperationKind::JwsInspect)?;
-            match response.outcome.as_ref() {
-                Some(JwsInspectOutcome::Result(_)) => Ok(()),
-                Some(JwsInspectOutcome::Error(error)) => validate_response_error(error),
-                None => Err(backend_output_error()),
-            }
+            validate_response_policy::validate_jws_inspect(response, expected_operation)
+        }
+        Response::JwsEncodeX509ProtectedHeader(response) => {
+            validate_response_policy::validate_jws_x509_header(response, expected_operation)
         }
         Response::JwtEncodeUnsigned(response) => {
             require_operation(expected_operation, JoseOperationKind::JwtEncodeUnsigned)?;
@@ -457,7 +460,6 @@ use crate::api::contract::__buffa::oneof::{
     jose_jwe_derive_key_response::Outcome as JweDeriveKeyOutcome,
     jose_jwe_encrypt_with_provider_response::Outcome as JweEncryptWithProviderOutcome,
     jose_jwk_thumbprint_sha256response::Outcome as JwkThumbprintSha256Outcome,
-    jose_jws_inspect_response::Outcome as JwsInspectOutcome,
     jose_jwt_claims_parse_response::Outcome as JwtClaimsParseOutcome,
     jose_jwt_sign_with_provider_response::Outcome as JwtSignWithProviderOutcome,
     jose_signature_sign_response::Outcome as SignatureSignOutcome,
@@ -472,11 +474,12 @@ use build_response::{
     external_signature_prepare_response, jwe_decrypt_response, jwe_decrypt_with_provider_response,
     jwe_derive_key_response, jwe_encrypt_response, jwe_encrypt_with_provider_response,
     jwk_thumbprint_sha256_response, jws_compose_unauthenticated_response,
-    jws_frame_unauthenticated_response, jws_inspect_response, jws_sign_response,
-    jws_sign_with_provider_response, jws_verify_response, jws_verify_with_provider_response,
-    jwt_claims_parse_response, jwt_decode_unsigned_response, jwt_encode_unsigned_response,
-    jwt_sign_response, jwt_sign_with_provider_response, jwt_verify_response,
-    signature_sign_response, signature_suite_info_response, signature_verify_response,
+    jws_encode_x509_protected_header_response, jws_frame_unauthenticated_response,
+    jws_inspect_response, jws_sign_response, jws_sign_with_provider_response, jws_verify_response,
+    jws_verify_with_provider_response, jwt_claims_parse_response, jwt_decode_unsigned_response,
+    jwt_encode_unsigned_response, jwt_sign_response, jwt_sign_with_provider_response,
+    jwt_verify_response, signature_sign_response, signature_suite_info_response,
+    signature_verify_response,
 };
 
 #[cfg(kani)]

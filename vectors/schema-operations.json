@@ -95,7 +95,7 @@
       "name": "contract-info",
       "request_json": "{\"contractInfo\":{}}",
       "request_hex": "c2b50300",
-      "response_hex": "5002c2b5036b0a690a0d80804080806020804040ac023c1209646e78c801d201dc011a0564c801ac022232e807e907f207f307f407f507f607f707d00fd10fd20fd30fda0fdb0fb817b917c217c317c417d836a01ff807f907882789272a0d64c801ac029003f403d804bc0530013a0120"
+      "response_hex": "5002c2b503760a740a1680804080806020804040ac023c0880800180800480081209646e78c801d201dc011a0564c801ac022234e807e907f207f307f407f507f607f707d00fd10fd20fd30fda0fdb0fb817b917c217c317c417d836a01ff807f90788278927fa072a0d64c801ac029003f403d804bc0530013a0120"
     },
     {
       "name": "jwk-ec",
@@ -246,6 +246,18 @@
       "request_json": "{\"externalSignaturePrepare\":{\"input\":{\"jws\":{\"protectedHeaderJson\":\"eyJhbGciOiJFUzM4NCJ9\",\"payload\":\"cGF5bG9hZA==\",\"algorithm\":\"JOSE_EXTERNAL_JWS_ALGORITHM_ES384\"},\"publicKey\":\"Apvs4qCOLNBMu5ulECpRhw9UseRQwv1Bfag+/hZwehkG\"}}}",
       "request_hex": "c2b802430a410a1c0a0f7b22616c67223a224553333834227d12077061796c6f616418651a21029bece2a08e2cd04cbb9ba5102a51870f54b1e450c2fd417da83efe16707a1906",
       "response_hex": "5002c2b802071205120308a106"
+    },
+    {
+      "name": "x509-header-leaf-first-standard-base64",
+      "request_json": "{\"jwsEncodeX509ProtectedHeader\":{\"algorithm\":100,\"typ\":\"oauth-authz-req+jwt\",\"certificateChainDer\":[\"+w==\",\"//8=\"]}}",
+      "request_hex": "d23f1e086412136f617574682d617574687a2d7265712b6a77742201fb2202ffff",
+      "response_hex": "5002d23f450a430a417b22616c67223a224553323536222c22747970223a226f617574682d617574687a2d7265712b6a7774222c22783563223a5b222b773d3d222c222f2f383d225d7d"
+    },
+    {
+      "name": "x509-header-rejects-hmac",
+      "request_json": "{\"jwsEncodeX509ProtectedHeader\":{\"algorithm\":111,\"typ\":\"oauth-authz-req+jwt\",\"certificateChainDer\":[\"+w==\",\"//8=\"]}}",
+      "request_hex": "d23f1e086f12136f617574682d617574687a2d7265712b6a77742201fb2202ffff",
+      "response_hex": "5002d23f0612040a02087a"
     }
   ]
 }

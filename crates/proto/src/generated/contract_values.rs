@@ -23,6 +23,14 @@ pub const PROTO_RECURSION_DEPTH: u32 = 64;
 pub const TEMPORAL_SKEW_SECONDS: u64 = 300;
 /// Schema-defined default temporal skew seconds.
 pub const DEFAULT_TEMPORAL_SKEW_SECONDS: u64 = 60;
+/// Schema-defined x509 header certificates.
+pub const X509_HEADER_CERTIFICATES: usize = 8;
+/// Schema-defined x509 header certificate bytes.
+pub const X509_HEADER_CERTIFICATE_BYTES: usize = 16384;
+/// Schema-defined x509 header chain bytes.
+pub const X509_HEADER_CHAIN_BYTES: usize = 65536;
+/// Schema-defined x509 header text bytes.
+pub const X509_HEADER_TEXT_BYTES: usize = 1024;
 /// Schema-defined accepted type values.
 pub const ACCEPTED_TYPE_VALUES: usize = 32;
 

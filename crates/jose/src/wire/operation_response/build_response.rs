@@ -15,6 +15,7 @@ use crate::api::contract::__buffa::oneof::{
     jose_jwe_encrypt_response::Outcome as JweEncryptOutcome,
     jose_jwe_encrypt_with_provider_response::Outcome as JweEncryptWithProviderOutcome,
     jose_jwk_thumbprint_sha256response::Outcome as JwkThumbprintSha256Outcome,
+    jose_jws_encode_x509protected_header_response::Outcome as JwsEncodeX509ProtectedHeaderOutcome,
     jose_jws_inspect_response::Outcome as JwsInspectOutcome,
     jose_jws_sign_response::Outcome as JwsSignOutcome,
     jose_jws_verify_response::Outcome as JwsVerifyOutcome,
@@ -31,12 +32,14 @@ use crate::api::contract::{
     JoseCompactResult, JoseContractInfoResponse, JoseContractInfoResult, JoseInspectedCompactJws,
     JoseJweDecryptResponse, JoseJweDecryptWithProviderResponse, JoseJweDeriveKeyResponse,
     JoseJweEncryptResponse, JoseJweEncryptWithProviderResponse, JoseJwePlaintextResult,
-    JoseJwkThumbprintSha256Response, JoseJwkThumbprintSha256Result, JoseJwsInspectResponse,
-    JoseJwsSignResponse, JoseJwsVerifyResponse, JoseJwtClaimsResult, JoseJwtDecodeUnsignedResponse,
-    JoseJwtEncodeUnsignedResponse, JoseJwtSignResponse, JoseJwtSignWithProviderResponse,
-    JoseJwtVerifyResponse, JoseOperationResponse, JoseSecretBytes, JoseSignatureResult,
-    JoseSignatureSignResponse, JoseSignatureSuiteInfoResponse, JoseSignatureSuiteInfoResult,
-    JoseSignatureVerifyResponse, JoseValidationResult, JoseVerifyResult,
+    JoseJwkThumbprintSha256Response, JoseJwkThumbprintSha256Result,
+    JoseJwsEncodeX509ProtectedHeaderResponse, JoseJwsInspectResponse, JoseJwsSignResponse,
+    JoseJwsVerifyResponse, JoseJwsX509ProtectedHeaderResult, JoseJwtClaimsResult,
+    JoseJwtDecodeUnsignedResponse, JoseJwtEncodeUnsignedResponse, JoseJwtSignResponse,
+    JoseJwtSignWithProviderResponse, JoseJwtVerifyResponse, JoseOperationResponse, JoseSecretBytes,
+    JoseSignatureResult, JoseSignatureSignResponse, JoseSignatureSuiteInfoResponse,
+    JoseSignatureSuiteInfoResult, JoseSignatureVerifyResponse, JoseValidationResult,
+    JoseVerifyResult,
 };
 
 pub(super) fn jws_frame_unauthenticated_response(
@@ -196,6 +199,20 @@ pub(super) fn jws_inspect_response(
     canonical_response(Response::JwsInspect(Box::new(JoseJwsInspectResponse {
         outcome: Some(outcome),
     })))
+}
+
+pub(super) fn jws_encode_x509_protected_header_response(
+    result: JoseWireResult<JoseJwsX509ProtectedHeaderResult>,
+) -> JoseOperationResponse {
+    let outcome = match result {
+        Ok(result) => JwsEncodeX509ProtectedHeaderOutcome::Result(Box::new(result)),
+        Err(error) => JwsEncodeX509ProtectedHeaderOutcome::Error(Box::new(jose_error(error))),
+    };
+    canonical_response(Response::JwsEncodeX509ProtectedHeader(Box::new(
+        JoseJwsEncodeX509ProtectedHeaderResponse {
+            outcome: Some(outcome),
+        },
+    )))
 }
 
 pub(super) fn jwt_encode_unsigned_response(
@@ -434,6 +451,9 @@ pub(super) fn operation_scoped_backend_error(
         Some(Response::JwsSignWithProvider(_)) => jws_sign_with_provider_response(Err(error)),
         Some(Response::JwsVerifyWithProvider(_)) => jws_verify_with_provider_response(Err(error)),
         Some(Response::JwsInspect(_)) => jws_inspect_response(Err(error)),
+        Some(Response::JwsEncodeX509ProtectedHeader(_)) => {
+            jws_encode_x509_protected_header_response(Err(error))
+        }
         Some(Response::JwtEncodeUnsigned(_)) => jwt_encode_unsigned_response(Err(error)),
         Some(Response::JwtDecodeUnsigned(_)) => jwt_decode_unsigned_response(Err(error)),
         Some(Response::JwtSign(_)) => jwt_sign_response(Err(error)),

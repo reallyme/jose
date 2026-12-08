@@ -183,6 +183,9 @@ pub mod jose_operation_response {
                 Self::JwsComposeUnauthenticated(value) => {
                     ::buffa::sensitive::Zeroize::zeroize(&mut **value)
                 }
+                Self::JwsEncodeX509ProtectedHeader(value) => {
+                    ::buffa::sensitive::Zeroize::zeroize(&mut **value)
+                }
                 Self::JwtSignWithProvider(value) => {
                     ::buffa::sensitive::Zeroize::zeroize(&mut **value)
                 }
@@ -320,6 +323,13 @@ pub mod jose_operation_response {
                 >,
             >,
         ),
+        JwsEncodeX509ProtectedHeader(
+            ::buffa::alloc::boxed::Box<
+                super::super::super::super::__buffa::view::JoseJwsEncodeX509ProtectedHeaderResponseView<
+                    'a,
+                >,
+            >,
+        ),
         JwtSignWithProvider(
             ::buffa::alloc::boxed::Box<
                 super::super::super::super::__buffa::view::JoseJwtSignWithProviderResponseView<
@@ -440,6 +450,9 @@ pub mod jose_operation_request {
                     ::buffa::sensitive::Zeroize::zeroize(&mut **value)
                 }
                 Self::JwsComposeUnauthenticated(value) => {
+                    ::buffa::sensitive::Zeroize::zeroize(&mut **value)
+                }
+                Self::JwsEncodeX509ProtectedHeader(value) => {
                     ::buffa::sensitive::Zeroize::zeroize(&mut **value)
                 }
                 Self::JwtSignWithProvider(value) => {
@@ -578,6 +591,13 @@ pub mod jose_operation_request {
                 >,
             >,
         ),
+        JwsEncodeX509ProtectedHeader(
+            ::buffa::alloc::boxed::Box<
+                super::super::super::super::__buffa::view::JoseJwsEncodeX509ProtectedHeaderRequestView<
+                    'a,
+                >,
+            >,
+        ),
         JwtSignWithProvider(
             ::buffa::alloc::boxed::Box<
                 super::super::super::super::__buffa::view::JoseJwtSignWithProviderRequestView<
@@ -645,6 +665,44 @@ pub mod jose_operation_request {
     impl<'a> ::core::fmt::Debug for Operation<'a> {
         fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
             f.write_str("Operation([REDACTED])")
+        }
+    }
+}
+pub mod jose_jws_encode_x509protected_header_response {
+    #[allow(unused_imports)]
+    use super::*;
+    impl<'a> ::buffa::sensitive::Zeroize for Outcome<'a> {
+        fn zeroize(&mut self) {
+            match self {
+                Self::Result(value) => ::buffa::sensitive::Zeroize::zeroize(&mut **value),
+                Self::Error(value) => ::buffa::sensitive::Zeroize::zeroize(&mut **value),
+            }
+        }
+    }
+    impl<'a> ::buffa::sensitive::ZeroizeOnDrop for Outcome<'a> {}
+    impl<'a> ::core::ops::Drop for Outcome<'a> {
+        fn drop(&mut self) {
+            ::buffa::sensitive::Zeroize::zeroize(self);
+        }
+    }
+    #[derive(Clone)]
+    pub enum Outcome<'a> {
+        Result(
+            ::buffa::alloc::boxed::Box<
+                super::super::super::super::__buffa::view::JoseJwsX509ProtectedHeaderResultView<
+                    'a,
+                >,
+            >,
+        ),
+        Error(
+            ::buffa::alloc::boxed::Box<
+                super::super::super::super::__buffa::view::JoseErrorView<'a>,
+            >,
+        ),
+    }
+    impl<'a> ::core::fmt::Debug for Outcome<'a> {
+        fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+            f.write_str("Outcome([REDACTED])")
         }
     }
 }

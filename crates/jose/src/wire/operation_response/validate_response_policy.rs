@@ -41,6 +41,32 @@ pub(super) fn validate_response_error(error: &JoseError) -> JoseWireResult<()> {
     validate_jose_error(error).map_err(|_| backend_output_error())
 }
 
+pub(super) fn validate_jws_inspect(
+    response: &crate::api::contract::JoseJwsInspectResponse,
+    expected: JoseOperationKind,
+) -> JoseWireResult<()> {
+    use crate::api::contract::__buffa::oneof::jose_jws_inspect_response::Outcome;
+    require_operation(expected, JoseOperationKind::JwsInspect)?;
+    match response.outcome.as_ref() {
+        Some(Outcome::Result(_)) => Ok(()),
+        Some(Outcome::Error(error)) => validate_response_error(error),
+        None => Err(backend_output_error()),
+    }
+}
+
+pub(super) fn validate_jws_x509_header(
+    response: &crate::api::contract::JoseJwsEncodeX509ProtectedHeaderResponse,
+    expected: JoseOperationKind,
+) -> JoseWireResult<()> {
+    use crate::api::contract::__buffa::oneof::jose_jws_encode_x509protected_header_response::Outcome;
+    require_operation(expected, JoseOperationKind::JwsEncodeX509ProtectedHeader)?;
+    match response.outcome.as_ref() {
+        Some(Outcome::Result(result)) if !result.protected_header_json.is_empty() => Ok(()),
+        Some(Outcome::Error(error)) => validate_response_error(error),
+        _ => Err(backend_output_error()),
+    }
+}
+
 fn validate_transport_reason(
     reason: EnumValue<crate::api::contract::JoseJwsTransportErrorReason>,
     error: Option<&JoseError>,

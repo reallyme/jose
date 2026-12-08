@@ -58,6 +58,10 @@ export const JWK_THUMBPRINT_MEMBER_BYTES = 8192;
 export const PROTO_RECURSION_DEPTH = 64;
 export const TEMPORAL_SKEW_SECONDS = 300n;
 export const DEFAULT_TEMPORAL_SKEW_SECONDS = 60n;
+export const X509_HEADER_CERTIFICATES = 8;
+export const X509_HEADER_CERTIFICATE_BYTES = 16384;
+export const X509_HEADER_CHAIN_BYTES = 65536;
+export const X509_HEADER_TEXT_BYTES = 1024;
 export const ACCEPTED_TYPE_VALUES = 32;
 
 export const errorBranch = (reason: JoseErrorReason): ReallyMeJoseErrorBranch | undefined => {

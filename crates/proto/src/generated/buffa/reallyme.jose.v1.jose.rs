@@ -4021,6 +4021,10 @@ pub enum JoseContractLimit {
     JOSE_CONTRACT_LIMIT_PROTO_RECURSION_DEPTH = 64i32,
     JOSE_CONTRACT_LIMIT_TEMPORAL_SKEW_SECONDS = 300i32,
     JOSE_CONTRACT_LIMIT_DEFAULT_TEMPORAL_SKEW_SECONDS = 60i32,
+    JOSE_CONTRACT_LIMIT_X509_HEADER_CERTIFICATES = 8i32,
+    JOSE_CONTRACT_LIMIT_X509_HEADER_CERTIFICATE_BYTES = 16384i32,
+    JOSE_CONTRACT_LIMIT_X509_HEADER_CHAIN_BYTES = 65536i32,
+    JOSE_CONTRACT_LIMIT_X509_HEADER_TEXT_BYTES = 1024i32,
 }
 impl JoseContractLimit {
     ///Idiomatic alias for [`Self::JOSE_CONTRACT_LIMIT_UNSPECIFIED`]; `Debug` prints the variant name.
@@ -4047,6 +4051,18 @@ impl JoseContractLimit {
     ///Idiomatic alias for [`Self::JOSE_CONTRACT_LIMIT_DEFAULT_TEMPORAL_SKEW_SECONDS`]; `Debug` prints the variant name.
     #[allow(non_upper_case_globals)]
     pub const DefaultTemporalSkewSeconds: Self = Self::JOSE_CONTRACT_LIMIT_DEFAULT_TEMPORAL_SKEW_SECONDS;
+    ///Idiomatic alias for [`Self::JOSE_CONTRACT_LIMIT_X509_HEADER_CERTIFICATES`]; `Debug` prints the variant name.
+    #[allow(non_upper_case_globals)]
+    pub const X509HeaderCertificates: Self = Self::JOSE_CONTRACT_LIMIT_X509_HEADER_CERTIFICATES;
+    ///Idiomatic alias for [`Self::JOSE_CONTRACT_LIMIT_X509_HEADER_CERTIFICATE_BYTES`]; `Debug` prints the variant name.
+    #[allow(non_upper_case_globals)]
+    pub const X509HeaderCertificateBytes: Self = Self::JOSE_CONTRACT_LIMIT_X509_HEADER_CERTIFICATE_BYTES;
+    ///Idiomatic alias for [`Self::JOSE_CONTRACT_LIMIT_X509_HEADER_CHAIN_BYTES`]; `Debug` prints the variant name.
+    #[allow(non_upper_case_globals)]
+    pub const X509HeaderChainBytes: Self = Self::JOSE_CONTRACT_LIMIT_X509_HEADER_CHAIN_BYTES;
+    ///Idiomatic alias for [`Self::JOSE_CONTRACT_LIMIT_X509_HEADER_TEXT_BYTES`]; `Debug` prints the variant name.
+    #[allow(non_upper_case_globals)]
+    pub const X509HeaderTextBytes: Self = Self::JOSE_CONTRACT_LIMIT_X509_HEADER_TEXT_BYTES;
 }
 impl ::core::default::Default for JoseContractLimit {
     fn default() -> Self {
@@ -4121,6 +4137,26 @@ impl ::buffa::Enumeration for JoseContractLimit {
                     Self::JOSE_CONTRACT_LIMIT_DEFAULT_TEMPORAL_SKEW_SECONDS,
                 )
             }
+            8i32 => {
+                ::core::option::Option::Some(
+                    Self::JOSE_CONTRACT_LIMIT_X509_HEADER_CERTIFICATES,
+                )
+            }
+            16384i32 => {
+                ::core::option::Option::Some(
+                    Self::JOSE_CONTRACT_LIMIT_X509_HEADER_CERTIFICATE_BYTES,
+                )
+            }
+            65536i32 => {
+                ::core::option::Option::Some(
+                    Self::JOSE_CONTRACT_LIMIT_X509_HEADER_CHAIN_BYTES,
+                )
+            }
+            1024i32 => {
+                ::core::option::Option::Some(
+                    Self::JOSE_CONTRACT_LIMIT_X509_HEADER_TEXT_BYTES,
+                )
+            }
             _ => ::core::option::Option::None,
         }
     }
@@ -4150,6 +4186,18 @@ impl ::buffa::Enumeration for JoseContractLimit {
             }
             Self::JOSE_CONTRACT_LIMIT_DEFAULT_TEMPORAL_SKEW_SECONDS => {
                 "JOSE_CONTRACT_LIMIT_DEFAULT_TEMPORAL_SKEW_SECONDS"
+            }
+            Self::JOSE_CONTRACT_LIMIT_X509_HEADER_CERTIFICATES => {
+                "JOSE_CONTRACT_LIMIT_X509_HEADER_CERTIFICATES"
+            }
+            Self::JOSE_CONTRACT_LIMIT_X509_HEADER_CERTIFICATE_BYTES => {
+                "JOSE_CONTRACT_LIMIT_X509_HEADER_CERTIFICATE_BYTES"
+            }
+            Self::JOSE_CONTRACT_LIMIT_X509_HEADER_CHAIN_BYTES => {
+                "JOSE_CONTRACT_LIMIT_X509_HEADER_CHAIN_BYTES"
+            }
+            Self::JOSE_CONTRACT_LIMIT_X509_HEADER_TEXT_BYTES => {
+                "JOSE_CONTRACT_LIMIT_X509_HEADER_TEXT_BYTES"
             }
         }
     }
@@ -4189,6 +4237,26 @@ impl ::buffa::Enumeration for JoseContractLimit {
                     Self::JOSE_CONTRACT_LIMIT_DEFAULT_TEMPORAL_SKEW_SECONDS,
                 )
             }
+            "JOSE_CONTRACT_LIMIT_X509_HEADER_CERTIFICATES" => {
+                ::core::option::Option::Some(
+                    Self::JOSE_CONTRACT_LIMIT_X509_HEADER_CERTIFICATES,
+                )
+            }
+            "JOSE_CONTRACT_LIMIT_X509_HEADER_CERTIFICATE_BYTES" => {
+                ::core::option::Option::Some(
+                    Self::JOSE_CONTRACT_LIMIT_X509_HEADER_CERTIFICATE_BYTES,
+                )
+            }
+            "JOSE_CONTRACT_LIMIT_X509_HEADER_CHAIN_BYTES" => {
+                ::core::option::Option::Some(
+                    Self::JOSE_CONTRACT_LIMIT_X509_HEADER_CHAIN_BYTES,
+                )
+            }
+            "JOSE_CONTRACT_LIMIT_X509_HEADER_TEXT_BYTES" => {
+                ::core::option::Option::Some(
+                    Self::JOSE_CONTRACT_LIMIT_X509_HEADER_TEXT_BYTES,
+                )
+            }
             _ => ::core::option::Option::None,
         }
     }
@@ -4202,6 +4270,10 @@ impl ::buffa::Enumeration for JoseContractLimit {
             Self::JOSE_CONTRACT_LIMIT_PROTO_RECURSION_DEPTH,
             Self::JOSE_CONTRACT_LIMIT_TEMPORAL_SKEW_SECONDS,
             Self::JOSE_CONTRACT_LIMIT_DEFAULT_TEMPORAL_SKEW_SECONDS,
+            Self::JOSE_CONTRACT_LIMIT_X509_HEADER_CERTIFICATES,
+            Self::JOSE_CONTRACT_LIMIT_X509_HEADER_CERTIFICATE_BYTES,
+            Self::JOSE_CONTRACT_LIMIT_X509_HEADER_CHAIN_BYTES,
+            Self::JOSE_CONTRACT_LIMIT_X509_HEADER_TEXT_BYTES,
         ]
     }
 }
@@ -4621,6 +4693,8 @@ pub enum JoseOperationKind {
     JOSE_OPERATION_KIND_EXTERNAL_SIGNATURE_PREPARE = 5000i32,
     /// Rust variant: JoseOperationKind.ExternalSignatureComplete
     JOSE_OPERATION_KIND_EXTERNAL_SIGNATURE_COMPLETE = 5001i32,
+    /// Rust variant: JoseOperationKind.JwsEncodeX509ProtectedHeader
+    JOSE_OPERATION_KIND_JWS_ENCODE_X509_PROTECTED_HEADER = 1018i32,
 }
 impl JoseOperationKind {
     ///Idiomatic alias for [`Self::JOSE_OPERATION_KIND_UNSPECIFIED`]; `Debug` prints the variant name.
@@ -4701,6 +4775,9 @@ impl JoseOperationKind {
     ///Idiomatic alias for [`Self::JOSE_OPERATION_KIND_EXTERNAL_SIGNATURE_COMPLETE`]; `Debug` prints the variant name.
     #[allow(non_upper_case_globals)]
     pub const ExternalSignatureComplete: Self = Self::JOSE_OPERATION_KIND_EXTERNAL_SIGNATURE_COMPLETE;
+    ///Idiomatic alias for [`Self::JOSE_OPERATION_KIND_JWS_ENCODE_X509_PROTECTED_HEADER`]; `Debug` prints the variant name.
+    #[allow(non_upper_case_globals)]
+    pub const JwsEncodeX509ProtectedHeader: Self = Self::JOSE_OPERATION_KIND_JWS_ENCODE_X509_PROTECTED_HEADER;
 }
 impl ::core::default::Default for JoseOperationKind {
     fn default() -> Self {
@@ -4837,6 +4914,11 @@ impl ::buffa::Enumeration for JoseOperationKind {
                     Self::JOSE_OPERATION_KIND_EXTERNAL_SIGNATURE_COMPLETE,
                 )
             }
+            1018i32 => {
+                ::core::option::Option::Some(
+                    Self::JOSE_OPERATION_KIND_JWS_ENCODE_X509_PROTECTED_HEADER,
+                )
+            }
             _ => ::core::option::Option::None,
         }
     }
@@ -4906,6 +4988,9 @@ impl ::buffa::Enumeration for JoseOperationKind {
             }
             Self::JOSE_OPERATION_KIND_EXTERNAL_SIGNATURE_COMPLETE => {
                 "JOSE_OPERATION_KIND_EXTERNAL_SIGNATURE_COMPLETE"
+            }
+            Self::JOSE_OPERATION_KIND_JWS_ENCODE_X509_PROTECTED_HEADER => {
+                "JOSE_OPERATION_KIND_JWS_ENCODE_X509_PROTECTED_HEADER"
             }
         }
     }
@@ -5015,6 +5100,11 @@ impl ::buffa::Enumeration for JoseOperationKind {
                     Self::JOSE_OPERATION_KIND_EXTERNAL_SIGNATURE_COMPLETE,
                 )
             }
+            "JOSE_OPERATION_KIND_JWS_ENCODE_X509_PROTECTED_HEADER" => {
+                ::core::option::Option::Some(
+                    Self::JOSE_OPERATION_KIND_JWS_ENCODE_X509_PROTECTED_HEADER,
+                )
+            }
             _ => ::core::option::Option::None,
         }
     }
@@ -5046,6 +5136,7 @@ impl ::buffa::Enumeration for JoseOperationKind {
             Self::JOSE_OPERATION_KIND_JWS_COMPOSE_UNAUTHENTICATED,
             Self::JOSE_OPERATION_KIND_EXTERNAL_SIGNATURE_PREPARE,
             Self::JOSE_OPERATION_KIND_EXTERNAL_SIGNATURE_COMPLETE,
+            Self::JOSE_OPERATION_KIND_JWS_ENCODE_X509_PROTECTED_HEADER,
         ]
     }
 }
@@ -10210,6 +10301,7 @@ const _: fn() = || {
     __requires_wipe_owner::<JoseJwsInspectResponse>();
     __requires_wipe_owner::<JoseJwsTransportFrameResponse>();
     __requires_wipe_owner::<JoseJwsTransportComposeResponse>();
+    __requires_wipe_owner::<JoseJwsEncodeX509ProtectedHeaderResponse>();
     __requires_wipe_owner::<JoseJwtSignWithProviderResponse>();
     __requires_wipe_owner::<JoseJwtClaimsParseResponse>();
     __requires_wipe_owner::<JoseJweDeriveKeyResponse>();
@@ -10403,6 +10495,16 @@ impl ::buffa::Message for JoseOperationResponse {
                             + inner as u64;
                 }
                 __buffa::oneof::jose_operation_response::Response::JwsComposeUnauthenticated(
+                    x,
+                ) => {
+                    let __slot = __cache.reserve();
+                    let inner = x.compute_size(__cache);
+                    __cache.set(__slot, inner);
+                    size
+                        += 2u64 + ::buffa::encoding::varint_len(inner as u64) as u64
+                            + inner as u64;
+                }
+                __buffa::oneof::jose_operation_response::Response::JwsEncodeX509ProtectedHeader(
                     x,
                 ) => {
                     let __slot = __cache.reserve();
@@ -10662,6 +10764,16 @@ impl ::buffa::Message for JoseOperationResponse {
                 ) => {
                     ::buffa::types::put_len_delimited_header(
                         1017u32,
+                        u64::from(__cache.consume_next()),
+                        buf,
+                    );
+                    x.write_to(__cache, buf);
+                }
+                __buffa::oneof::jose_operation_response::Response::JwsEncodeX509ProtectedHeader(
+                    x,
+                ) => {
+                    ::buffa::types::put_len_delimited_header(
+                        1018u32,
                         u64::from(__cache.consume_next()),
                         buf,
                     );
@@ -11143,6 +11255,28 @@ impl ::buffa::Message for JoseOperationResponse {
                     ::buffa::Message::merge_length_delimited(&mut val, buf, ctx)?;
                     self.response = ::core::option::Option::Some(
                         __buffa::oneof::jose_operation_response::Response::JwsComposeUnauthenticated(
+                            ::buffa::alloc::boxed::Box::new(val),
+                        ),
+                    );
+                }
+            }
+            1018u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                if let ::core::option::Option::Some(
+                    __buffa::oneof::jose_operation_response::Response::JwsEncodeX509ProtectedHeader(
+                        ref mut existing,
+                    ),
+                ) = self.response
+                {
+                    ::buffa::Message::merge_length_delimited(&mut **existing, buf, ctx)?;
+                } else {
+                    let mut val = ::core::default::Default::default();
+                    ::buffa::Message::merge_length_delimited(&mut val, buf, ctx)?;
+                    self.response = ::core::option::Option::Some(
+                        __buffa::oneof::jose_operation_response::Response::JwsEncodeX509ProtectedHeader(
                             ::buffa::alloc::boxed::Box::new(val),
                         ),
                     );
@@ -11838,6 +11972,32 @@ impl<'de> ::serde::Deserialize<'de> for JoseOperationResponse {
                                 __r.response = Some(__variant);
                             }
                         }
+                        "jwsEncodeX509ProtectedHeader"
+                        | "jws_encode_x509_protected_header" => {
+                            let v: ::core::option::Option<
+                                JoseJwsEncodeX509ProtectedHeaderResponse,
+                            > = map
+                                .next_value_seed(
+                                    ::buffa::json_helpers::NullableDeserializeSeed(
+                                        ::buffa::json_helpers::DefaultDeserializeSeed::<
+                                            JoseJwsEncodeX509ProtectedHeaderResponse,
+                                        >::new(),
+                                    ),
+                                )?;
+                            if let Some(v) = v {
+                                let __variant = __buffa::oneof::jose_operation_response::Response::JwsEncodeX509ProtectedHeader(
+                                    ::buffa::alloc::boxed::Box::new(v),
+                                );
+                                if __r.response.is_some() {
+                                    return Err(
+                                        ::serde::de::Error::custom(
+                                            "multiple oneof fields set for 'response'",
+                                        ),
+                                    );
+                                }
+                                __r.response = Some(__variant);
+                            }
+                        }
                         "jwtSignWithProvider" | "jwt_sign_with_provider" => {
                             let v: ::core::option::Option<
                                 JoseJwtSignWithProviderResponse,
@@ -12171,6 +12331,7 @@ const _: fn() = || {
     __requires_wipe_owner::<JoseJwsInspectRequest>();
     __requires_wipe_owner::<JoseJwsTransportFrameRequest>();
     __requires_wipe_owner::<JoseJwsTransportComposeRequest>();
+    __requires_wipe_owner::<JoseJwsEncodeX509ProtectedHeaderRequest>();
     __requires_wipe_owner::<JoseJwtSignWithProviderRequest>();
     __requires_wipe_owner::<JoseJwtClaimsParseRequest>();
     __requires_wipe_owner::<JoseJweDeriveKeyRequest>();
@@ -12349,6 +12510,16 @@ impl ::buffa::Message for JoseOperationRequest {
                             + inner as u64;
                 }
                 __buffa::oneof::jose_operation_request::Operation::JwsComposeUnauthenticated(
+                    x,
+                ) => {
+                    let __slot = __cache.reserve();
+                    let inner = x.compute_size(__cache);
+                    __cache.set(__slot, inner);
+                    size
+                        += 2u64 + ::buffa::encoding::varint_len(inner as u64) as u64
+                            + inner as u64;
+                }
+                __buffa::oneof::jose_operation_request::Operation::JwsEncodeX509ProtectedHeader(
                     x,
                 ) => {
                     let __slot = __cache.reserve();
@@ -12594,6 +12765,16 @@ impl ::buffa::Message for JoseOperationRequest {
                 ) => {
                     ::buffa::types::put_len_delimited_header(
                         1017u32,
+                        u64::from(__cache.consume_next()),
+                        buf,
+                    );
+                    x.write_to(__cache, buf);
+                }
+                __buffa::oneof::jose_operation_request::Operation::JwsEncodeX509ProtectedHeader(
+                    x,
+                ) => {
+                    ::buffa::types::put_len_delimited_header(
+                        1018u32,
                         u64::from(__cache.consume_next()),
                         buf,
                     );
@@ -13044,6 +13225,28 @@ impl ::buffa::Message for JoseOperationRequest {
                     ::buffa::Message::merge_length_delimited(&mut val, buf, ctx)?;
                     self.operation = ::core::option::Option::Some(
                         __buffa::oneof::jose_operation_request::Operation::JwsComposeUnauthenticated(
+                            ::buffa::alloc::boxed::Box::new(val),
+                        ),
+                    );
+                }
+            }
+            1018u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                if let ::core::option::Option::Some(
+                    __buffa::oneof::jose_operation_request::Operation::JwsEncodeX509ProtectedHeader(
+                        ref mut existing,
+                    ),
+                ) = self.operation
+                {
+                    ::buffa::Message::merge_length_delimited(&mut **existing, buf, ctx)?;
+                } else {
+                    let mut val = ::core::default::Default::default();
+                    ::buffa::Message::merge_length_delimited(&mut val, buf, ctx)?;
+                    self.operation = ::core::option::Option::Some(
+                        __buffa::oneof::jose_operation_request::Operation::JwsEncodeX509ProtectedHeader(
                             ::buffa::alloc::boxed::Box::new(val),
                         ),
                     );
@@ -13683,6 +13886,32 @@ impl<'de> ::serde::Deserialize<'de> for JoseOperationRequest {
                                 )?;
                             if let Some(v) = v {
                                 let __variant = __buffa::oneof::jose_operation_request::Operation::JwsComposeUnauthenticated(
+                                    ::buffa::alloc::boxed::Box::new(v),
+                                );
+                                if __r.operation.is_some() {
+                                    return Err(
+                                        ::serde::de::Error::custom(
+                                            "multiple oneof fields set for 'operation'",
+                                        ),
+                                    );
+                                }
+                                __r.operation = Some(__variant);
+                            }
+                        }
+                        "jwsEncodeX509ProtectedHeader"
+                        | "jws_encode_x509_protected_header" => {
+                            let v: ::core::option::Option<
+                                JoseJwsEncodeX509ProtectedHeaderRequest,
+                            > = map
+                                .next_value_seed(
+                                    ::buffa::json_helpers::NullableDeserializeSeed(
+                                        ::buffa::json_helpers::DefaultDeserializeSeed::<
+                                            JoseJwsEncodeX509ProtectedHeaderRequest,
+                                        >::new(),
+                                    ),
+                                )?;
+                            if let Some(v) = v {
+                                let __variant = __buffa::oneof::jose_operation_request::Operation::JwsEncodeX509ProtectedHeader(
                                     ::buffa::alloc::boxed::Box::new(v),
                                 );
                                 if __r.operation.is_some() {
@@ -14556,6 +14785,1091 @@ pub const __JOSE_JWS_SIGN_WITH_PROVIDER_REQUEST_JSON_ANY: ::buffa::type_registry
     from_json: ::buffa::type_registry::any_from_json::<JoseJwsSignWithProviderRequest>,
     is_wkt: false,
 };
+/// Encode a compact JWS protected header with an X.509 certificate chain.
+/// Rust adapter: jws/encode_x509_protected_header.rs#encode_x509_protected_header
+#[derive(Clone, PartialEq, Default)]
+#[derive(::serde::Serialize)]
+pub struct JoseJwsEncodeX509ProtectedHeaderRequest {
+    /// An asymmetric external signing registration.
+    ///
+    /// Field 1: `algorithm`
+    #[serde(
+        rename = "algorithm",
+        with = "::buffa::json_helpers::guarded_enum::open",
+        skip_serializing_if = "::buffa::json_helpers::skip_if::is_default_enum_value"
+    )]
+    #[serde(default)]
+    pub algorithm: ::buffa::EnumValue<JoseExternalJwsAlgorithm>,
+    /// SENSITIVE: nonempty caller type, bounded by X509_HEADER_TEXT_BYTES.
+    ///
+    /// Field 2: `typ`
+    #[serde(
+        rename = "typ",
+        with = "::buffa::json_helpers::string_policy",
+        skip_serializing_if = "::buffa::json_helpers::skip_if::is_empty_str"
+    )]
+    #[serde(default)]
+    pub typ: crate::SecretString,
+    /// SENSITIVE: optional caller key identifier, bounded by X509_HEADER_TEXT_BYTES.
+    ///
+    /// Field 3: `kid`
+    #[serde(
+        rename = "kid",
+        with = "::buffa::json_helpers::opt_string_policy",
+        skip_serializing_if = "::core::option::Option::is_none"
+    )]
+    #[serde(default)]
+    pub kid: ::core::option::Option<crate::SecretString>,
+    /// SENSITIVE: nonempty, caller-validated DER certificates in leaf-first order.
+    /// Limits apply to the count, each certificate and aggregate DER bytes.
+    /// Certificates are encoded verbatim. Chain validation and key binding are
+    /// the responsibility of the caller or its trust provider.
+    ///
+    /// Field 4: `certificate_chain_der`
+    #[serde(
+        rename = "certificateChainDer",
+        alias = "certificate_chain_der",
+        with = "::buffa::json_helpers::list_bytes_policy",
+        skip_serializing_if = "::buffa::json_helpers::skip_if::is_empty_vec"
+    )]
+    #[serde(default)]
+    pub certificate_chain_der: ::buffa::sensitive::List<crate::SecretBytes>,
+}
+impl ::core::fmt::Debug for JoseJwsEncodeX509ProtectedHeaderRequest {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+        f.debug_struct("JoseJwsEncodeX509ProtectedHeaderRequest")
+            .field("algorithm", &::core::format_args!("[REDACTED]"))
+            .field("typ", &::core::format_args!("[REDACTED]"))
+            .field("kid", &::core::format_args!("[REDACTED]"))
+            .field("certificate_chain_der", &::core::format_args!("[REDACTED]"))
+            .finish()
+    }
+}
+impl JoseJwsEncodeX509ProtectedHeaderRequest {
+    /// Protobuf type URL for this message, for use with `Any::pack` and
+    /// `Any::unpack_if`.
+    ///
+    /// Format: `type.googleapis.com/<fully.qualified.TypeName>`
+    pub const TYPE_URL: &'static str = "type.googleapis.com/reallyme.jose.v1.JoseJwsEncodeX509ProtectedHeaderRequest";
+}
+impl JoseJwsEncodeX509ProtectedHeaderRequest {
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::algorithm`] to `value`, consuming and returning `self`.
+    pub fn with_algorithm(
+        mut self,
+        value: impl ::core::convert::Into<::buffa::EnumValue<JoseExternalJwsAlgorithm>>,
+    ) -> Self {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.algorithm);
+        self.algorithm = value.into();
+        self
+    }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::typ`] to `value`, consuming and returning `self`.
+    pub fn with_typ(
+        mut self,
+        value: impl ::core::convert::Into<crate::SecretString>,
+    ) -> Self {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.typ);
+        self.typ = value.into();
+        self
+    }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::kid`] to `Some(value)`, consuming and returning `self`.
+    pub fn with_kid(
+        mut self,
+        value: impl ::core::convert::Into<crate::SecretString>,
+    ) -> Self {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.kid);
+        self.kid = ::core::option::Option::Some(value.into());
+        self
+    }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::certificate_chain_der`] to `value`, consuming and returning `self`.
+    pub fn with_certificate_chain_der(
+        mut self,
+        value: impl ::core::convert::Into<::buffa::sensitive::List<crate::SecretBytes>>,
+    ) -> Self {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.certificate_chain_der);
+        self.certificate_chain_der = value.into();
+        self
+    }
+}
+const _: fn() = || {
+    fn __requires_wipe_owner<
+        T: ::buffa::sensitive::Zeroize + ::buffa::sensitive::ZeroizeOnDrop,
+    >() {}
+    __requires_wipe_owner::<crate::SecretString>();
+    __requires_wipe_owner::<crate::SecretString>();
+    __requires_wipe_owner::<crate::SecretBytes>();
+    __requires_wipe_owner::<::buffa::sensitive::List<crate::SecretBytes>>();
+};
+impl ::buffa::sensitive::Zeroize for JoseJwsEncodeX509ProtectedHeaderRequest {
+    fn zeroize(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.algorithm);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.typ);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.kid);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.certificate_chain_der);
+    }
+}
+impl ::buffa::sensitive::ZeroizeOnDrop for JoseJwsEncodeX509ProtectedHeaderRequest {}
+impl ::core::ops::Drop for JoseJwsEncodeX509ProtectedHeaderRequest {
+    fn drop(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
+    }
+}
+::buffa::impl_default_instance!(JoseJwsEncodeX509ProtectedHeaderRequest);
+impl ::buffa::MessageName for JoseJwsEncodeX509ProtectedHeaderRequest {
+    const PACKAGE: &'static str = "reallyme.jose.v1";
+    const NAME: &'static str = "JoseJwsEncodeX509ProtectedHeaderRequest";
+    const FULL_NAME: &'static str = "reallyme.jose.v1.JoseJwsEncodeX509ProtectedHeaderRequest";
+    const TYPE_URL: &'static str = "type.googleapis.com/reallyme.jose.v1.JoseJwsEncodeX509ProtectedHeaderRequest";
+}
+impl ::buffa::Message for JoseJwsEncodeX509ProtectedHeaderRequest {
+    /// Returns the total encoded size in bytes.
+    ///
+    /// Accumulates in `u64` (which cannot overflow for in-memory
+    /// data) and saturates to `u32` at return, so a message whose
+    /// encoded size exceeds the 2 GiB protobuf limit yields a value
+    /// above [`::buffa::MAX_MESSAGE_BYTES`] that the encode entry
+    /// points reject, never a silently wrapped size.
+    #[allow(clippy::let_and_return)]
+    fn compute_size(&self, _cache: &mut ::buffa::SizeCache) -> u32 {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        let mut size = 0u64;
+        {
+            let val = self.algorithm.to_i32();
+            if val != 0 {
+                size += 1u64 + ::buffa::types::int32_encoded_len(val) as u64;
+            }
+        }
+        if !self.typ.is_empty() {
+            size += 1u64 + ::buffa::types::string_encoded_len(&self.typ) as u64;
+        }
+        if let ::core::option::Option::Some(ref v) = self.kid {
+            size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
+        }
+        for v in self.certificate_chain_der.iter() {
+            size += 1u64 + ::buffa::types::bytes_encoded_len(v) as u64;
+        }
+        ::buffa::saturate_size(size)
+    }
+    fn write_to(
+        &self,
+        _cache: &mut ::buffa::SizeCache,
+        buf: &mut impl ::buffa::EncodeSink,
+    ) {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        {
+            let val = self.algorithm.to_i32();
+            if val != 0 {
+                ::buffa::types::put_int32_field(1u32, val, buf);
+            }
+        }
+        if !self.typ.is_empty() {
+            ::buffa::types::put_string_field(2u32, &self.typ, buf);
+        }
+        if let ::core::option::Option::Some(ref v) = self.kid {
+            ::buffa::types::put_string_field(3u32, v, buf);
+        }
+        for v in self.certificate_chain_der.iter() {
+            ::buffa::types::put_shared_bytes_field(4u32, v, buf);
+        }
+    }
+    fn merge_field(
+        &mut self,
+        tag: ::buffa::encoding::Tag,
+        buf: &mut impl ::buffa::bytes::Buf,
+        ctx: ::buffa::DecodeContext<'_>,
+    ) -> ::core::result::Result<(), ::buffa::DecodeError> {
+        #[allow(unused_imports)]
+        use ::buffa::bytes::Buf as _;
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        match tag.field_number() {
+            1u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                self.algorithm = ::buffa::EnumValue::from(
+                    ::buffa::types::decode_int32(buf)?,
+                );
+            }
+            2u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                self.typ = ::buffa::types::decode_string_to_ctx(buf, ctx)?;
+            }
+            3u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                self.kid = ::core::option::Option::Some(
+                    ::buffa::types::decode_string_to_ctx(buf, ctx)?,
+                );
+            }
+            4u32 => {
+                #[allow(unused_imports)]
+                use ::buffa::ProtoList as _;
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                let __elem = ::buffa::types::decode_bytes_to_ctx(buf, ctx)?;
+                ctx.register_element_memory(
+                    ::buffa::__private::element_footprint(&__elem),
+                )?;
+                self.certificate_chain_der.push(__elem);
+            }
+            _ => {
+                ::buffa::encoding::skip_unknown_field(tag, buf, ctx)?;
+            }
+        }
+        ::core::result::Result::Ok(())
+    }
+    fn clear(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
+        self.algorithm = ::buffa::EnumValue::from(0);
+        self.typ = ::core::default::Default::default();
+        self.kid = ::core::option::Option::None;
+        ::buffa::ProtoList::clear(&mut self.certificate_chain_der);
+    }
+}
+impl<'de> ::serde::Deserialize<'de> for JoseJwsEncodeX509ProtectedHeaderRequest {
+    fn deserialize<__D: ::serde::Deserializer<'de>>(
+        d: __D,
+    ) -> ::core::result::Result<Self, __D::Error> {
+        struct _V;
+        impl<'de> ::serde::de::Visitor<'de> for _V {
+            type Value = JoseJwsEncodeX509ProtectedHeaderRequest;
+            fn expecting(
+                &self,
+                f: &mut ::core::fmt::Formatter<'_>,
+            ) -> ::core::fmt::Result {
+                f.write_str("struct JoseJwsEncodeX509ProtectedHeaderRequest")
+            }
+            fn visit_none<__E: ::serde::de::Error>(
+                self,
+            ) -> ::core::result::Result<JoseJwsEncodeX509ProtectedHeaderRequest, __E> {
+                ::serde::de::Visitor::visit_map(
+                    self,
+                    ::serde::de::value::MapDeserializer::<
+                        _,
+                        __E,
+                    >::new(
+                        ::core::iter::empty::<
+                            (::core::primitive::u8, ::core::primitive::u8),
+                        >(),
+                    ),
+                )
+            }
+            fn visit_enum<__A: ::serde::de::EnumAccess<'de>>(
+                self,
+                tagged: __A,
+            ) -> ::core::result::Result<Self::Value, __A::Error> {
+                ::buffa::json_helpers::deserialize_tagged(self, tagged)
+            }
+            #[allow(clippy::field_reassign_with_default)]
+            fn visit_map<__A: ::serde::de::MapAccess<'de>>(
+                self,
+                mut map: __A,
+            ) -> ::core::result::Result<
+                JoseJwsEncodeX509ProtectedHeaderRequest,
+                __A::Error,
+            > {
+                #[allow(unused_mut)]
+                let mut __r = <JoseJwsEncodeX509ProtectedHeaderRequest as ::core::default::Default>::default();
+                let mut __f_algorithm = false;
+                let mut __f_typ = false;
+                let mut __f_kid = false;
+                let mut __f_certificate_chain_der = false;
+                #[allow(clippy::never_loop)]
+                while let ::core::option::Option::Some(key) = map
+                    .next_key::<::buffa::alloc::string::String>()?
+                {
+                    let key = ::buffa::sensitive::Zeroizing::new(key);
+                    if key.as_str() == ::buffa::json_helpers::SERDE_JSON_NUMBER_KEY {
+                        return ::core::result::Result::Err(
+                            <__A::Error as ::serde::de::Error>::invalid_type(
+                                ::serde::de::Unexpected::Other("number"),
+                                &self,
+                            ),
+                        );
+                    }
+                    match key.as_str() {
+                        "algorithm" => {
+                            if __f_algorithm {
+                                return ::core::result::Result::Err(
+                                    <__A::Error as ::serde::de::Error>::duplicate_field(
+                                        "algorithm",
+                                    ),
+                                );
+                            }
+                            __f_algorithm = true;
+                            let value = {
+                                struct _S;
+                                impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
+                                    type Value = ::buffa::EnumValue<JoseExternalJwsAlgorithm>;
+                                    fn deserialize<__D: ::serde::Deserializer<'de>>(
+                                        self,
+                                        d: __D,
+                                    ) -> ::core::result::Result<
+                                        ::buffa::EnumValue<JoseExternalJwsAlgorithm>,
+                                        __D::Error,
+                                    > {
+                                        ::buffa::json_helpers::guarded_enum::open::deserialize(d)
+                                    }
+                                }
+                                map.next_value_seed(_S)?
+                            };
+                            ::buffa::sensitive::Zeroize::zeroize(&mut __r.algorithm);
+                            __r.algorithm = value;
+                        }
+                        "typ" => {
+                            if __f_typ {
+                                return ::core::result::Result::Err(
+                                    <__A::Error as ::serde::de::Error>::duplicate_field("typ"),
+                                );
+                            }
+                            __f_typ = true;
+                            let value = {
+                                struct _S;
+                                impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
+                                    type Value = crate::SecretString;
+                                    fn deserialize<__D: ::serde::Deserializer<'de>>(
+                                        self,
+                                        d: __D,
+                                    ) -> ::core::result::Result<
+                                        crate::SecretString,
+                                        __D::Error,
+                                    > {
+                                        ::buffa::json_helpers::string_policy::deserialize(d)
+                                    }
+                                }
+                                map.next_value_seed(_S)?
+                            };
+                            ::buffa::sensitive::Zeroize::zeroize(&mut __r.typ);
+                            __r.typ = value;
+                        }
+                        "kid" => {
+                            if __f_kid {
+                                return ::core::result::Result::Err(
+                                    <__A::Error as ::serde::de::Error>::duplicate_field("kid"),
+                                );
+                            }
+                            __f_kid = true;
+                            let value = {
+                                struct _S;
+                                impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
+                                    type Value = ::core::option::Option<crate::SecretString>;
+                                    fn deserialize<__D: ::serde::Deserializer<'de>>(
+                                        self,
+                                        d: __D,
+                                    ) -> ::core::result::Result<
+                                        ::core::option::Option<crate::SecretString>,
+                                        __D::Error,
+                                    > {
+                                        ::buffa::json_helpers::opt_string_policy::deserialize(d)
+                                    }
+                                }
+                                map.next_value_seed(_S)?
+                            };
+                            ::buffa::sensitive::Zeroize::zeroize(&mut __r.kid);
+                            __r.kid = value;
+                        }
+                        "certificateChainDer" | "certificate_chain_der" => {
+                            if __f_certificate_chain_der {
+                                return ::core::result::Result::Err(
+                                    <__A::Error as ::serde::de::Error>::duplicate_field(
+                                        "certificate_chain_der",
+                                    ),
+                                );
+                            }
+                            __f_certificate_chain_der = true;
+                            let value = {
+                                struct _S;
+                                impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
+                                    type Value = ::buffa::sensitive::List<crate::SecretBytes>;
+                                    fn deserialize<__D: ::serde::Deserializer<'de>>(
+                                        self,
+                                        d: __D,
+                                    ) -> ::core::result::Result<
+                                        ::buffa::sensitive::List<crate::SecretBytes>,
+                                        __D::Error,
+                                    > {
+                                        ::buffa::json_helpers::list_bytes_policy::deserialize(d)
+                                    }
+                                }
+                                map.next_value_seed(_S)?
+                            };
+                            ::buffa::sensitive::Zeroize::zeroize(
+                                &mut __r.certificate_chain_der,
+                            );
+                            __r.certificate_chain_der = value;
+                        }
+                        __unknown => {
+                            return ::core::result::Result::Err(
+                                <__A::Error as ::serde::de::Error>::custom(
+                                    ::buffa::sensitive::JsonErrorReason::UnknownField,
+                                ),
+                            );
+                        }
+                    }
+                }
+                ::core::result::Result::Ok(__r)
+            }
+            ::buffa::json_helpers::reject_other_json_kinds!(
+                bool, i64, u64, i128, u128, f64, str, string, bytes, byte_buf, unit, seq
+            );
+        }
+        if d.is_human_readable() { d.deserialize_any(_V) } else { d.deserialize_map(_V) }
+    }
+}
+impl ::buffa::json_helpers::ProtoElemJson for JoseJwsEncodeX509ProtectedHeaderRequest {
+    fn serialize_proto_json<__S: ::serde::Serializer>(
+        v: &Self,
+        s: __S,
+    ) -> ::core::result::Result<__S::Ok, __S::Error> {
+        ::serde::Serialize::serialize(v, s)
+    }
+    fn deserialize_proto_json<'de, __D: ::serde::Deserializer<'de>>(
+        d: __D,
+    ) -> ::core::result::Result<Self, __D::Error> {
+        <Self as ::serde::Deserialize>::deserialize(d)
+    }
+}
+#[doc(hidden)]
+pub const __JOSE_JWS_ENCODE_X509PROTECTED_HEADER_REQUEST_JSON_ANY: ::buffa::type_registry::JsonAnyEntry = ::buffa::type_registry::JsonAnyEntry {
+    type_url: "type.googleapis.com/reallyme.jose.v1.JoseJwsEncodeX509ProtectedHeaderRequest",
+    to_json: ::buffa::type_registry::any_to_json::<
+        JoseJwsEncodeX509ProtectedHeaderRequest,
+    >,
+    from_json: ::buffa::type_registry::any_from_json::<
+        JoseJwsEncodeX509ProtectedHeaderRequest,
+    >,
+    is_wkt: false,
+};
+#[derive(Clone, PartialEq, Default)]
+#[derive(::serde::Serialize)]
+pub struct JoseJwsX509ProtectedHeaderResult {
+    /// SENSITIVE: exact compact UTF-8 JSON in alg, typ, kid (if present), x5c
+    /// order. Each x5c entry uses padded standard Base64. Pass these bytes directly
+    /// to JoseJwsSignWithProviderRequest.protected_header_json.
+    ///
+    /// Field 1: `protected_header_json`
+    #[serde(
+        rename = "protectedHeaderJson",
+        alias = "protected_header_json",
+        with = "::buffa::json_helpers::bytes_policy",
+        skip_serializing_if = "::buffa::json_helpers::skip_if::is_empty_bytes"
+    )]
+    #[serde(default)]
+    pub protected_header_json: crate::SecretBytes,
+}
+impl ::core::fmt::Debug for JoseJwsX509ProtectedHeaderResult {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+        f.debug_struct("JoseJwsX509ProtectedHeaderResult")
+            .field("protected_header_json", &::core::format_args!("[REDACTED]"))
+            .finish()
+    }
+}
+impl JoseJwsX509ProtectedHeaderResult {
+    /// Protobuf type URL for this message, for use with `Any::pack` and
+    /// `Any::unpack_if`.
+    ///
+    /// Format: `type.googleapis.com/<fully.qualified.TypeName>`
+    pub const TYPE_URL: &'static str = "type.googleapis.com/reallyme.jose.v1.JoseJwsX509ProtectedHeaderResult";
+}
+impl JoseJwsX509ProtectedHeaderResult {
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::protected_header_json`] to `value`, consuming and returning `self`.
+    pub fn with_protected_header_json(
+        mut self,
+        value: impl ::core::convert::Into<crate::SecretBytes>,
+    ) -> Self {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.protected_header_json);
+        self.protected_header_json = value.into();
+        self
+    }
+}
+const _: fn() = || {
+    fn __requires_wipe_owner<
+        T: ::buffa::sensitive::Zeroize + ::buffa::sensitive::ZeroizeOnDrop,
+    >() {}
+    __requires_wipe_owner::<crate::SecretBytes>();
+};
+impl ::buffa::sensitive::Zeroize for JoseJwsX509ProtectedHeaderResult {
+    fn zeroize(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.protected_header_json);
+    }
+}
+impl ::buffa::sensitive::ZeroizeOnDrop for JoseJwsX509ProtectedHeaderResult {}
+impl ::core::ops::Drop for JoseJwsX509ProtectedHeaderResult {
+    fn drop(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
+    }
+}
+::buffa::impl_default_instance!(JoseJwsX509ProtectedHeaderResult);
+impl ::buffa::MessageName for JoseJwsX509ProtectedHeaderResult {
+    const PACKAGE: &'static str = "reallyme.jose.v1";
+    const NAME: &'static str = "JoseJwsX509ProtectedHeaderResult";
+    const FULL_NAME: &'static str = "reallyme.jose.v1.JoseJwsX509ProtectedHeaderResult";
+    const TYPE_URL: &'static str = "type.googleapis.com/reallyme.jose.v1.JoseJwsX509ProtectedHeaderResult";
+}
+impl ::buffa::Message for JoseJwsX509ProtectedHeaderResult {
+    /// Returns the total encoded size in bytes.
+    ///
+    /// Accumulates in `u64` (which cannot overflow for in-memory
+    /// data) and saturates to `u32` at return, so a message whose
+    /// encoded size exceeds the 2 GiB protobuf limit yields a value
+    /// above [`::buffa::MAX_MESSAGE_BYTES`] that the encode entry
+    /// points reject, never a silently wrapped size.
+    #[allow(clippy::let_and_return)]
+    fn compute_size(&self, _cache: &mut ::buffa::SizeCache) -> u32 {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        let mut size = 0u64;
+        if !self.protected_header_json.is_empty() {
+            size
+                += 1u64
+                    + ::buffa::types::bytes_encoded_len(&self.protected_header_json)
+                        as u64;
+        }
+        ::buffa::saturate_size(size)
+    }
+    fn write_to(
+        &self,
+        _cache: &mut ::buffa::SizeCache,
+        buf: &mut impl ::buffa::EncodeSink,
+    ) {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        if !self.protected_header_json.is_empty() {
+            ::buffa::types::put_shared_bytes_field(
+                1u32,
+                &self.protected_header_json,
+                buf,
+            );
+        }
+    }
+    fn merge_field(
+        &mut self,
+        tag: ::buffa::encoding::Tag,
+        buf: &mut impl ::buffa::bytes::Buf,
+        ctx: ::buffa::DecodeContext<'_>,
+    ) -> ::core::result::Result<(), ::buffa::DecodeError> {
+        #[allow(unused_imports)]
+        use ::buffa::bytes::Buf as _;
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        match tag.field_number() {
+            1u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                self.protected_header_json = ::buffa::types::decode_bytes_to_ctx(
+                    buf,
+                    ctx,
+                )?;
+            }
+            _ => {
+                ::buffa::encoding::skip_unknown_field(tag, buf, ctx)?;
+            }
+        }
+        ::core::result::Result::Ok(())
+    }
+    fn clear(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
+        self.protected_header_json = ::core::default::Default::default();
+    }
+}
+impl<'de> ::serde::Deserialize<'de> for JoseJwsX509ProtectedHeaderResult {
+    fn deserialize<__D: ::serde::Deserializer<'de>>(
+        d: __D,
+    ) -> ::core::result::Result<Self, __D::Error> {
+        struct _V;
+        impl<'de> ::serde::de::Visitor<'de> for _V {
+            type Value = JoseJwsX509ProtectedHeaderResult;
+            fn expecting(
+                &self,
+                f: &mut ::core::fmt::Formatter<'_>,
+            ) -> ::core::fmt::Result {
+                f.write_str("struct JoseJwsX509ProtectedHeaderResult")
+            }
+            fn visit_none<__E: ::serde::de::Error>(
+                self,
+            ) -> ::core::result::Result<JoseJwsX509ProtectedHeaderResult, __E> {
+                ::serde::de::Visitor::visit_map(
+                    self,
+                    ::serde::de::value::MapDeserializer::<
+                        _,
+                        __E,
+                    >::new(
+                        ::core::iter::empty::<
+                            (::core::primitive::u8, ::core::primitive::u8),
+                        >(),
+                    ),
+                )
+            }
+            fn visit_enum<__A: ::serde::de::EnumAccess<'de>>(
+                self,
+                tagged: __A,
+            ) -> ::core::result::Result<Self::Value, __A::Error> {
+                ::buffa::json_helpers::deserialize_tagged(self, tagged)
+            }
+            #[allow(clippy::field_reassign_with_default)]
+            fn visit_map<__A: ::serde::de::MapAccess<'de>>(
+                self,
+                mut map: __A,
+            ) -> ::core::result::Result<JoseJwsX509ProtectedHeaderResult, __A::Error> {
+                #[allow(unused_mut)]
+                let mut __r = <JoseJwsX509ProtectedHeaderResult as ::core::default::Default>::default();
+                let mut __f_protected_header_json = false;
+                #[allow(clippy::never_loop)]
+                while let ::core::option::Option::Some(key) = map
+                    .next_key::<::buffa::alloc::string::String>()?
+                {
+                    let key = ::buffa::sensitive::Zeroizing::new(key);
+                    if key.as_str() == ::buffa::json_helpers::SERDE_JSON_NUMBER_KEY {
+                        return ::core::result::Result::Err(
+                            <__A::Error as ::serde::de::Error>::invalid_type(
+                                ::serde::de::Unexpected::Other("number"),
+                                &self,
+                            ),
+                        );
+                    }
+                    match key.as_str() {
+                        "protectedHeaderJson" | "protected_header_json" => {
+                            if __f_protected_header_json {
+                                return ::core::result::Result::Err(
+                                    <__A::Error as ::serde::de::Error>::duplicate_field(
+                                        "protected_header_json",
+                                    ),
+                                );
+                            }
+                            __f_protected_header_json = true;
+                            let value = {
+                                struct _S;
+                                impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
+                                    type Value = crate::SecretBytes;
+                                    fn deserialize<__D: ::serde::Deserializer<'de>>(
+                                        self,
+                                        d: __D,
+                                    ) -> ::core::result::Result<
+                                        crate::SecretBytes,
+                                        __D::Error,
+                                    > {
+                                        ::buffa::json_helpers::bytes_policy::deserialize(d)
+                                    }
+                                }
+                                map.next_value_seed(_S)?
+                            };
+                            ::buffa::sensitive::Zeroize::zeroize(
+                                &mut __r.protected_header_json,
+                            );
+                            __r.protected_header_json = value;
+                        }
+                        __unknown => {
+                            return ::core::result::Result::Err(
+                                <__A::Error as ::serde::de::Error>::custom(
+                                    ::buffa::sensitive::JsonErrorReason::UnknownField,
+                                ),
+                            );
+                        }
+                    }
+                }
+                ::core::result::Result::Ok(__r)
+            }
+            ::buffa::json_helpers::reject_other_json_kinds!(
+                bool, i64, u64, i128, u128, f64, str, string, bytes, byte_buf, unit, seq
+            );
+        }
+        if d.is_human_readable() { d.deserialize_any(_V) } else { d.deserialize_map(_V) }
+    }
+}
+impl ::buffa::json_helpers::ProtoElemJson for JoseJwsX509ProtectedHeaderResult {
+    fn serialize_proto_json<__S: ::serde::Serializer>(
+        v: &Self,
+        s: __S,
+    ) -> ::core::result::Result<__S::Ok, __S::Error> {
+        ::serde::Serialize::serialize(v, s)
+    }
+    fn deserialize_proto_json<'de, __D: ::serde::Deserializer<'de>>(
+        d: __D,
+    ) -> ::core::result::Result<Self, __D::Error> {
+        <Self as ::serde::Deserialize>::deserialize(d)
+    }
+}
+#[doc(hidden)]
+pub const __JOSE_JWS_X509PROTECTED_HEADER_RESULT_JSON_ANY: ::buffa::type_registry::JsonAnyEntry = ::buffa::type_registry::JsonAnyEntry {
+    type_url: "type.googleapis.com/reallyme.jose.v1.JoseJwsX509ProtectedHeaderResult",
+    to_json: ::buffa::type_registry::any_to_json::<JoseJwsX509ProtectedHeaderResult>,
+    from_json: ::buffa::type_registry::any_from_json::<JoseJwsX509ProtectedHeaderResult>,
+    is_wkt: false,
+};
+#[derive(Clone, PartialEq, Default)]
+#[derive(::serde::Serialize)]
+pub struct JoseJwsEncodeX509ProtectedHeaderResponse {
+    #[serde(flatten)]
+    pub outcome: ::core::option::Option<
+        __buffa::oneof::jose_jws_encode_x509protected_header_response::Outcome,
+    >,
+}
+impl ::core::fmt::Debug for JoseJwsEncodeX509ProtectedHeaderResponse {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+        f.debug_struct("JoseJwsEncodeX509ProtectedHeaderResponse")
+            .field("outcome", &::core::format_args!("[REDACTED]"))
+            .finish()
+    }
+}
+impl JoseJwsEncodeX509ProtectedHeaderResponse {
+    /// Protobuf type URL for this message, for use with `Any::pack` and
+    /// `Any::unpack_if`.
+    ///
+    /// Format: `type.googleapis.com/<fully.qualified.TypeName>`
+    pub const TYPE_URL: &'static str = "type.googleapis.com/reallyme.jose.v1.JoseJwsEncodeX509ProtectedHeaderResponse";
+}
+impl JoseJwsEncodeX509ProtectedHeaderResponse {
+    /// Sets this oneof, wiping an earlier value before replacement.
+    #[must_use]
+    pub fn with_outcome(
+        mut self,
+        value: __buffa::oneof::jose_jws_encode_x509protected_header_response::Outcome,
+    ) -> Self {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.outcome);
+        self.outcome = ::core::option::Option::Some(value);
+        self
+    }
+}
+const _: fn() = || {
+    fn __requires_wipe_owner<
+        T: ::buffa::sensitive::Zeroize + ::buffa::sensitive::ZeroizeOnDrop,
+    >() {}
+    __requires_wipe_owner::<JoseJwsX509ProtectedHeaderResult>();
+    __requires_wipe_owner::<JoseError>();
+};
+impl ::buffa::sensitive::Zeroize for JoseJwsEncodeX509ProtectedHeaderResponse {
+    fn zeroize(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.outcome);
+    }
+}
+impl ::buffa::sensitive::ZeroizeOnDrop for JoseJwsEncodeX509ProtectedHeaderResponse {}
+impl ::core::ops::Drop for JoseJwsEncodeX509ProtectedHeaderResponse {
+    fn drop(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
+    }
+}
+::buffa::impl_default_instance!(JoseJwsEncodeX509ProtectedHeaderResponse);
+impl ::buffa::MessageName for JoseJwsEncodeX509ProtectedHeaderResponse {
+    const PACKAGE: &'static str = "reallyme.jose.v1";
+    const NAME: &'static str = "JoseJwsEncodeX509ProtectedHeaderResponse";
+    const FULL_NAME: &'static str = "reallyme.jose.v1.JoseJwsEncodeX509ProtectedHeaderResponse";
+    const TYPE_URL: &'static str = "type.googleapis.com/reallyme.jose.v1.JoseJwsEncodeX509ProtectedHeaderResponse";
+}
+impl ::buffa::Message for JoseJwsEncodeX509ProtectedHeaderResponse {
+    /// Returns the total encoded size in bytes.
+    ///
+    /// Accumulates in `u64` (which cannot overflow for in-memory
+    /// data) and saturates to `u32` at return, so a message whose
+    /// encoded size exceeds the 2 GiB protobuf limit yields a value
+    /// above [`::buffa::MAX_MESSAGE_BYTES`] that the encode entry
+    /// points reject, never a silently wrapped size.
+    #[allow(clippy::let_and_return)]
+    fn compute_size(&self, __cache: &mut ::buffa::SizeCache) -> u32 {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        let mut size = 0u64;
+        if let ::core::option::Option::Some(ref v) = self.outcome {
+            match v {
+                __buffa::oneof::jose_jws_encode_x509protected_header_response::Outcome::Result(
+                    x,
+                ) => {
+                    let __slot = __cache.reserve();
+                    let inner = x.compute_size(__cache);
+                    __cache.set(__slot, inner);
+                    size
+                        += 1u64 + ::buffa::encoding::varint_len(inner as u64) as u64
+                            + inner as u64;
+                }
+                __buffa::oneof::jose_jws_encode_x509protected_header_response::Outcome::Error(
+                    x,
+                ) => {
+                    let __slot = __cache.reserve();
+                    let inner = x.compute_size(__cache);
+                    __cache.set(__slot, inner);
+                    size
+                        += 1u64 + ::buffa::encoding::varint_len(inner as u64) as u64
+                            + inner as u64;
+                }
+            }
+        }
+        ::buffa::saturate_size(size)
+    }
+    fn write_to(
+        &self,
+        __cache: &mut ::buffa::SizeCache,
+        buf: &mut impl ::buffa::EncodeSink,
+    ) {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        if let ::core::option::Option::Some(ref v) = self.outcome {
+            match v {
+                __buffa::oneof::jose_jws_encode_x509protected_header_response::Outcome::Result(
+                    x,
+                ) => {
+                    ::buffa::types::put_len_delimited_header(
+                        1u32,
+                        u64::from(__cache.consume_next()),
+                        buf,
+                    );
+                    x.write_to(__cache, buf);
+                }
+                __buffa::oneof::jose_jws_encode_x509protected_header_response::Outcome::Error(
+                    x,
+                ) => {
+                    ::buffa::types::put_len_delimited_header(
+                        2u32,
+                        u64::from(__cache.consume_next()),
+                        buf,
+                    );
+                    x.write_to(__cache, buf);
+                }
+            }
+        }
+    }
+    fn merge_field(
+        &mut self,
+        tag: ::buffa::encoding::Tag,
+        buf: &mut impl ::buffa::bytes::Buf,
+        ctx: ::buffa::DecodeContext<'_>,
+    ) -> ::core::result::Result<(), ::buffa::DecodeError> {
+        #[allow(unused_imports)]
+        use ::buffa::bytes::Buf as _;
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        match tag.field_number() {
+            1u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                if let ::core::option::Option::Some(
+                    __buffa::oneof::jose_jws_encode_x509protected_header_response::Outcome::Result(
+                        ref mut existing,
+                    ),
+                ) = self.outcome
+                {
+                    ::buffa::Message::merge_length_delimited(&mut **existing, buf, ctx)?;
+                } else {
+                    let mut val = ::core::default::Default::default();
+                    ::buffa::Message::merge_length_delimited(&mut val, buf, ctx)?;
+                    self.outcome = ::core::option::Option::Some(
+                        __buffa::oneof::jose_jws_encode_x509protected_header_response::Outcome::Result(
+                            ::buffa::alloc::boxed::Box::new(val),
+                        ),
+                    );
+                }
+            }
+            2u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                if let ::core::option::Option::Some(
+                    __buffa::oneof::jose_jws_encode_x509protected_header_response::Outcome::Error(
+                        ref mut existing,
+                    ),
+                ) = self.outcome
+                {
+                    ::buffa::Message::merge_length_delimited(&mut **existing, buf, ctx)?;
+                } else {
+                    let mut val = ::core::default::Default::default();
+                    ::buffa::Message::merge_length_delimited(&mut val, buf, ctx)?;
+                    self.outcome = ::core::option::Option::Some(
+                        __buffa::oneof::jose_jws_encode_x509protected_header_response::Outcome::Error(
+                            ::buffa::alloc::boxed::Box::new(val),
+                        ),
+                    );
+                }
+            }
+            _ => {
+                ::buffa::encoding::skip_unknown_field(tag, buf, ctx)?;
+            }
+        }
+        ::core::result::Result::Ok(())
+    }
+    fn clear(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
+        self.outcome = ::core::option::Option::None;
+    }
+}
+impl<'de> ::serde::Deserialize<'de> for JoseJwsEncodeX509ProtectedHeaderResponse {
+    fn deserialize<__D: ::serde::Deserializer<'de>>(
+        d: __D,
+    ) -> ::core::result::Result<Self, __D::Error> {
+        struct _V;
+        impl<'de> ::serde::de::Visitor<'de> for _V {
+            type Value = JoseJwsEncodeX509ProtectedHeaderResponse;
+            fn expecting(
+                &self,
+                f: &mut ::core::fmt::Formatter<'_>,
+            ) -> ::core::fmt::Result {
+                f.write_str("struct JoseJwsEncodeX509ProtectedHeaderResponse")
+            }
+            fn visit_none<__E: ::serde::de::Error>(
+                self,
+            ) -> ::core::result::Result<JoseJwsEncodeX509ProtectedHeaderResponse, __E> {
+                ::serde::de::Visitor::visit_map(
+                    self,
+                    ::serde::de::value::MapDeserializer::<
+                        _,
+                        __E,
+                    >::new(
+                        ::core::iter::empty::<
+                            (::core::primitive::u8, ::core::primitive::u8),
+                        >(),
+                    ),
+                )
+            }
+            fn visit_enum<__A: ::serde::de::EnumAccess<'de>>(
+                self,
+                tagged: __A,
+            ) -> ::core::result::Result<Self::Value, __A::Error> {
+                ::buffa::json_helpers::deserialize_tagged(self, tagged)
+            }
+            #[allow(clippy::field_reassign_with_default)]
+            fn visit_map<__A: ::serde::de::MapAccess<'de>>(
+                self,
+                mut map: __A,
+            ) -> ::core::result::Result<
+                JoseJwsEncodeX509ProtectedHeaderResponse,
+                __A::Error,
+            > {
+                #[allow(unused_mut)]
+                let mut __r = <JoseJwsEncodeX509ProtectedHeaderResponse as ::core::default::Default>::default();
+                #[allow(clippy::never_loop)]
+                while let ::core::option::Option::Some(key) = map
+                    .next_key::<::buffa::alloc::string::String>()?
+                {
+                    let key = ::buffa::sensitive::Zeroizing::new(key);
+                    if key.as_str() == ::buffa::json_helpers::SERDE_JSON_NUMBER_KEY {
+                        return ::core::result::Result::Err(
+                            <__A::Error as ::serde::de::Error>::invalid_type(
+                                ::serde::de::Unexpected::Other("number"),
+                                &self,
+                            ),
+                        );
+                    }
+                    match key.as_str() {
+                        "result" => {
+                            let v: ::core::option::Option<
+                                JoseJwsX509ProtectedHeaderResult,
+                            > = map
+                                .next_value_seed(
+                                    ::buffa::json_helpers::NullableDeserializeSeed(
+                                        ::buffa::json_helpers::DefaultDeserializeSeed::<
+                                            JoseJwsX509ProtectedHeaderResult,
+                                        >::new(),
+                                    ),
+                                )?;
+                            if let Some(v) = v {
+                                let __variant = __buffa::oneof::jose_jws_encode_x509protected_header_response::Outcome::Result(
+                                    ::buffa::alloc::boxed::Box::new(v),
+                                );
+                                if __r.outcome.is_some() {
+                                    return Err(
+                                        ::serde::de::Error::custom(
+                                            "multiple oneof fields set for 'outcome'",
+                                        ),
+                                    );
+                                }
+                                __r.outcome = Some(__variant);
+                            }
+                        }
+                        "error" => {
+                            let v: ::core::option::Option<JoseError> = map
+                                .next_value_seed(
+                                    ::buffa::json_helpers::NullableDeserializeSeed(
+                                        ::buffa::json_helpers::DefaultDeserializeSeed::<
+                                            JoseError,
+                                        >::new(),
+                                    ),
+                                )?;
+                            if let Some(v) = v {
+                                let __variant = __buffa::oneof::jose_jws_encode_x509protected_header_response::Outcome::Error(
+                                    ::buffa::alloc::boxed::Box::new(v),
+                                );
+                                if __r.outcome.is_some() {
+                                    return Err(
+                                        ::serde::de::Error::custom(
+                                            "multiple oneof fields set for 'outcome'",
+                                        ),
+                                    );
+                                }
+                                __r.outcome = Some(__variant);
+                            }
+                        }
+                        __unknown => {
+                            return ::core::result::Result::Err(
+                                <__A::Error as ::serde::de::Error>::custom(
+                                    ::buffa::sensitive::JsonErrorReason::UnknownField,
+                                ),
+                            );
+                        }
+                    }
+                }
+                ::core::result::Result::Ok(__r)
+            }
+            ::buffa::json_helpers::reject_other_json_kinds!(
+                bool, i64, u64, i128, u128, f64, str, string, bytes, byte_buf, unit, seq
+            );
+        }
+        if d.is_human_readable() { d.deserialize_any(_V) } else { d.deserialize_map(_V) }
+    }
+}
+impl ::buffa::json_helpers::ProtoElemJson for JoseJwsEncodeX509ProtectedHeaderResponse {
+    fn serialize_proto_json<__S: ::serde::Serializer>(
+        v: &Self,
+        s: __S,
+    ) -> ::core::result::Result<__S::Ok, __S::Error> {
+        ::serde::Serialize::serialize(v, s)
+    }
+    fn deserialize_proto_json<'de, __D: ::serde::Deserializer<'de>>(
+        d: __D,
+    ) -> ::core::result::Result<Self, __D::Error> {
+        <Self as ::serde::Deserialize>::deserialize(d)
+    }
+}
+#[doc(hidden)]
+pub const __JOSE_JWS_ENCODE_X509PROTECTED_HEADER_RESPONSE_JSON_ANY: ::buffa::type_registry::JsonAnyEntry = ::buffa::type_registry::JsonAnyEntry {
+    type_url: "type.googleapis.com/reallyme.jose.v1.JoseJwsEncodeX509ProtectedHeaderResponse",
+    to_json: ::buffa::type_registry::any_to_json::<
+        JoseJwsEncodeX509ProtectedHeaderResponse,
+    >,
+    from_json: ::buffa::type_registry::any_from_json::<
+        JoseJwsEncodeX509ProtectedHeaderResponse,
+    >,
+    is_wkt: false,
+};
+pub mod jose_jws_encode_x509protected_header_response {
+    #[allow(unused_imports)]
+    use super::*;
+    #[doc(inline)]
+    pub use super::__buffa::oneof::jose_jws_encode_x509protected_header_response::Outcome;
+    #[doc(inline)]
+    pub use super::__buffa::view::oneof::jose_jws_encode_x509protected_header_response::Outcome as OutcomeView;
+}
 /// Inspect compact framing and canonical base64url without authenticating it.
 /// Rust adapter: jws/provider.rs#inspect_compact_jws
 /// Rust adapter: jws/provider.rs#compact_jws_signing_parts

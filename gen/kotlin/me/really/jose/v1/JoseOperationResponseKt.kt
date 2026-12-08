@@ -519,6 +519,30 @@ public object JoseOperationResponseKt {
     }
 
     /**
+     * `.reallyme.jose.v1.JoseJwsEncodeX509ProtectedHeaderResponse jws_encode_x509_protected_header = 1018 [json_name = "jwsEncodeX509ProtectedHeader"];`
+     */
+    public var jwsEncodeX509ProtectedHeader: me.really.jose.v1.JoseJwsEncodeX509ProtectedHeaderResponse
+      @kotlin.jvm.JvmName("getJwsEncodeX509ProtectedHeader")
+        get() = _builder.jwsEncodeX509ProtectedHeader
+      @kotlin.jvm.JvmName("setJwsEncodeX509ProtectedHeader")
+        set(value) {
+        _builder.jwsEncodeX509ProtectedHeader = value
+      }
+    /**
+     * `.reallyme.jose.v1.JoseJwsEncodeX509ProtectedHeaderResponse jws_encode_x509_protected_header = 1018 [json_name = "jwsEncodeX509ProtectedHeader"];`
+     */
+    public fun clearJwsEncodeX509ProtectedHeader() {
+      _builder.clearJwsEncodeX509ProtectedHeader()
+    }
+    /**
+     * `.reallyme.jose.v1.JoseJwsEncodeX509ProtectedHeaderResponse jws_encode_x509_protected_header = 1018 [json_name = "jwsEncodeX509ProtectedHeader"];`
+     * @return Whether the jwsEncodeX509ProtectedHeader field is set.
+     */
+    public fun hasJwsEncodeX509ProtectedHeader(): kotlin.Boolean {
+      return _builder.hasJwsEncodeX509ProtectedHeader()
+    }
+
+    /**
      * `.reallyme.jose.v1.JoseJwtSignWithProviderResponse jwt_sign_with_provider = 2010 [json_name = "jwtSignWithProvider"];`
      */
     public var jwtSignWithProvider: me.really.jose.v1.JoseJwtSignWithProviderResponse
@@ -795,6 +819,9 @@ public val me.really.jose.v1.JoseOperationResponseOrBuilder.jwsFrameUnauthentica
 
 public val me.really.jose.v1.JoseOperationResponseOrBuilder.jwsComposeUnauthenticatedOrNull: me.really.jose.v1.JoseJwsTransportComposeResponse?
   get() = if (hasJwsComposeUnauthenticated()) getJwsComposeUnauthenticated() else null
+
+public val me.really.jose.v1.JoseOperationResponseOrBuilder.jwsEncodeX509ProtectedHeaderOrNull: me.really.jose.v1.JoseJwsEncodeX509ProtectedHeaderResponse?
+  get() = if (hasJwsEncodeX509ProtectedHeader()) getJwsEncodeX509ProtectedHeader() else null
 
 public val me.really.jose.v1.JoseOperationResponseOrBuilder.jwtSignWithProviderOrNull: me.really.jose.v1.JoseJwtSignWithProviderResponse?
   get() = if (hasJwtSignWithProvider()) getJwtSignWithProvider() else null

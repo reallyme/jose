@@ -7,6 +7,7 @@ use reallyme_jose::api::contract::__buffa::oneof::{
     jose_jwe_decrypt_with_provider_response::Outcome as JweDecryptWithProviderOutcome,
     jose_jwe_derive_key_response::Outcome as JweDeriveKeyOutcome,
     jose_jwe_encrypt_with_provider_response::Outcome as JweEncryptWithProviderOutcome,
+    jose_jws_encode_x509protected_header_response::Outcome as JwsEncodeX509ProtectedHeaderOutcome,
     jose_jws_inspect_response::Outcome as JwsInspectOutcome,
     jose_jwt_claims_parse_response::Outcome as JwtClaimsParseOutcome,
     jose_jwt_sign_with_provider_response::Outcome as JwtSignWithProviderOutcome,
@@ -105,6 +106,11 @@ fn normalize_response(response: JoseOperationResponse) -> Vec<u8> {
             Some(JwsInspectOutcome::Result(result)) => normalized_result(result.as_ref()),
             Some(JwsInspectOutcome::Error(error)) => normalized_error(error),
             None => panic!("JWS inspect response omitted its outcome"),
+        },
+        Response::JwsEncodeX509ProtectedHeader(response) => match response.outcome.as_ref() {
+            Some(JwsEncodeX509ProtectedHeaderOutcome::Result(result)) => normalized_result(result.as_ref()),
+            Some(JwsEncodeX509ProtectedHeaderOutcome::Error(error)) => normalized_error(error),
+            None => panic!("X.509 protected header response omitted its outcome"),
         },
         Response::JwtEncodeUnsigned(response) => match response.outcome.as_ref() {
             Some(JwtEncodeUnsignedOutcome::Result(result)) => normalized_result(result.as_ref()),

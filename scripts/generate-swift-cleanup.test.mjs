@@ -33,6 +33,7 @@ message JoseJwtRequest {
   optional JoseJwsResult input = 1;
   repeated JoseJwsResult receipts = 2;
   bytes private_key = 3;
+  repeated bytes certificates = 4;
 }
 message JoseOperationRequest {
   oneof operation {
@@ -48,6 +49,7 @@ message JoseOperationRequest {
     "if message.hasInput { clearSensitiveFields(&message.input) }",
     "for index in message.receipts.indices { clearSensitiveFields(&message.receipts[index]) }",
     "ReallyMeJOSEMemory.clearOwned(&message.privateKey)",
+    "for index in message.certificates.indices { ReallyMeJOSEMemory.clearOwned(&message.certificates[index]) }",
   ]) {
     assert.ok(jwt.includes(cleanup));
     assert.ok(jwt.indexOf(cleanup) < jwt.indexOf("message = ReallyMeProtoJoseJwtRequest()"));

@@ -13,6 +13,10 @@ enum JoseContractValues {
   static let protoRecursionDepth: Int = 64
   static let temporalSkewSeconds: UInt64 = 300
   static let defaultTemporalSkewSeconds: UInt64 = 60
+  static let x509HeaderCertificates: Int = 8
+  static let x509HeaderCertificateBytes: Int = 16_384
+  static let x509HeaderChainBytes: Int = 65_536
+  static let x509HeaderTextBytes: Int = 1_024
   static let acceptedTypeValues: Int = 32
 }
 

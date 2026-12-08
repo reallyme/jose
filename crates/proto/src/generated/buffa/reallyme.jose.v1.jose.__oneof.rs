@@ -299,6 +299,11 @@ pub mod jose_operation_response {
                 super::super::super::JoseJwsTransportComposeResponse,
             >,
         ),
+        JwsEncodeX509ProtectedHeader(
+            ::buffa::alloc::boxed::Box<
+                super::super::super::JoseJwsEncodeX509ProtectedHeaderResponse,
+            >,
+        ),
         JwtSignWithProvider(
             ::buffa::alloc::boxed::Box<
                 super::super::super::JoseJwtSignWithProviderResponse,
@@ -394,6 +399,9 @@ pub mod jose_operation_response {
                     ::buffa::sensitive::Zeroize::zeroize(&mut **value)
                 }
                 Self::JwsComposeUnauthenticated(value) => {
+                    ::buffa::sensitive::Zeroize::zeroize(&mut **value)
+                }
+                Self::JwsEncodeX509ProtectedHeader(value) => {
                     ::buffa::sensitive::Zeroize::zeroize(&mut **value)
                 }
                 Self::JwtSignWithProvider(value) => {
@@ -586,6 +594,24 @@ pub mod jose_operation_response {
             Self::Some(Response::from(v))
         }
     }
+    impl ::core::convert::From<
+        super::super::super::JoseJwsEncodeX509ProtectedHeaderResponse,
+    > for Response {
+        fn from(
+            v: super::super::super::JoseJwsEncodeX509ProtectedHeaderResponse,
+        ) -> Self {
+            Self::JwsEncodeX509ProtectedHeader(::buffa::alloc::boxed::Box::new(v))
+        }
+    }
+    impl ::core::convert::From<
+        super::super::super::JoseJwsEncodeX509ProtectedHeaderResponse,
+    > for ::core::option::Option<Response> {
+        fn from(
+            v: super::super::super::JoseJwsEncodeX509ProtectedHeaderResponse,
+        ) -> Self {
+            Self::Some(Response::from(v))
+        }
+    }
     impl ::core::convert::From<super::super::super::JoseJwtSignWithProviderResponse>
     for Response {
         fn from(v: super::super::super::JoseJwtSignWithProviderResponse) -> Self {
@@ -741,6 +767,9 @@ pub mod jose_operation_response {
                 Self::JwsComposeUnauthenticated(v) => {
                     map.serialize_entry("jwsComposeUnauthenticated", &**v)?;
                 }
+                Self::JwsEncodeX509ProtectedHeader(v) => {
+                    map.serialize_entry("jwsEncodeX509ProtectedHeader", &**v)?;
+                }
                 Self::JwtSignWithProvider(v) => {
                     map.serialize_entry("jwtSignWithProvider", &**v)?;
                 }
@@ -824,6 +853,11 @@ pub mod jose_operation_request {
         JwsComposeUnauthenticated(
             ::buffa::alloc::boxed::Box<
                 super::super::super::JoseJwsTransportComposeRequest,
+            >,
+        ),
+        JwsEncodeX509ProtectedHeader(
+            ::buffa::alloc::boxed::Box<
+                super::super::super::JoseJwsEncodeX509ProtectedHeaderRequest,
             >,
         ),
         JwtSignWithProvider(
@@ -920,6 +954,9 @@ pub mod jose_operation_request {
                     ::buffa::sensitive::Zeroize::zeroize(&mut **value)
                 }
                 Self::JwsComposeUnauthenticated(value) => {
+                    ::buffa::sensitive::Zeroize::zeroize(&mut **value)
+                }
+                Self::JwsEncodeX509ProtectedHeader(value) => {
                     ::buffa::sensitive::Zeroize::zeroize(&mut **value)
                 }
                 Self::JwtSignWithProvider(value) => {
@@ -1147,6 +1184,24 @@ pub mod jose_operation_request {
             Self::Some(Operation::from(v))
         }
     }
+    impl ::core::convert::From<
+        super::super::super::JoseJwsEncodeX509ProtectedHeaderRequest,
+    > for Operation {
+        fn from(
+            v: super::super::super::JoseJwsEncodeX509ProtectedHeaderRequest,
+        ) -> Self {
+            Self::JwsEncodeX509ProtectedHeader(::buffa::alloc::boxed::Box::new(v))
+        }
+    }
+    impl ::core::convert::From<
+        super::super::super::JoseJwsEncodeX509ProtectedHeaderRequest,
+    > for ::core::option::Option<Operation> {
+        fn from(
+            v: super::super::super::JoseJwsEncodeX509ProtectedHeaderRequest,
+        ) -> Self {
+            Self::Some(Operation::from(v))
+        }
+    }
     impl ::core::convert::From<super::super::super::JoseJwtSignWithProviderRequest>
     for Operation {
         fn from(v: super::super::super::JoseJwtSignWithProviderRequest) -> Self {
@@ -1311,6 +1366,9 @@ pub mod jose_operation_request {
                 Self::JwsComposeUnauthenticated(v) => {
                     map.serialize_entry("jwsComposeUnauthenticated", &**v)?;
                 }
+                Self::JwsEncodeX509ProtectedHeader(v) => {
+                    map.serialize_entry("jwsEncodeX509ProtectedHeader", &**v)?;
+                }
                 Self::JwtSignWithProvider(v) => {
                     map.serialize_entry("jwtSignWithProvider", &**v)?;
                 }
@@ -1337,6 +1395,80 @@ pub mod jose_operation_request {
                 }
                 Self::ContractInfo(v) => {
                     map.serialize_entry("contractInfo", &**v)?;
+                }
+            }
+            map.end()
+        }
+    }
+}
+pub mod jose_jws_encode_x509protected_header_response {
+    #[allow(unused_imports)]
+    use super::*;
+    #[derive(Clone, PartialEq)]
+    pub enum Outcome {
+        Result(
+            ::buffa::alloc::boxed::Box<
+                super::super::super::JoseJwsX509ProtectedHeaderResult,
+            >,
+        ),
+        Error(::buffa::alloc::boxed::Box<super::super::super::JoseError>),
+    }
+    impl ::core::fmt::Debug for Outcome {
+        fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+            f.write_str("Outcome([REDACTED])")
+        }
+    }
+    impl ::buffa::sensitive::Zeroize for Outcome {
+        fn zeroize(&mut self) {
+            match self {
+                Self::Result(value) => ::buffa::sensitive::Zeroize::zeroize(&mut **value),
+                Self::Error(value) => ::buffa::sensitive::Zeroize::zeroize(&mut **value),
+            }
+        }
+    }
+    impl ::buffa::sensitive::ZeroizeOnDrop for Outcome {}
+    impl ::core::ops::Drop for Outcome {
+        fn drop(&mut self) {
+            ::buffa::sensitive::Zeroize::zeroize(self);
+        }
+    }
+    impl ::buffa::Oneof for Outcome {}
+    impl ::core::convert::From<super::super::super::JoseJwsX509ProtectedHeaderResult>
+    for Outcome {
+        fn from(v: super::super::super::JoseJwsX509ProtectedHeaderResult) -> Self {
+            Self::Result(::buffa::alloc::boxed::Box::new(v))
+        }
+    }
+    impl ::core::convert::From<super::super::super::JoseJwsX509ProtectedHeaderResult>
+    for ::core::option::Option<Outcome> {
+        fn from(v: super::super::super::JoseJwsX509ProtectedHeaderResult) -> Self {
+            Self::Some(Outcome::from(v))
+        }
+    }
+    impl ::core::convert::From<super::super::super::JoseError> for Outcome {
+        fn from(v: super::super::super::JoseError) -> Self {
+            Self::Error(::buffa::alloc::boxed::Box::new(v))
+        }
+    }
+    impl ::core::convert::From<super::super::super::JoseError>
+    for ::core::option::Option<Outcome> {
+        fn from(v: super::super::super::JoseError) -> Self {
+            Self::Some(Outcome::from(v))
+        }
+    }
+    impl ::serde::Serialize for Outcome {
+        fn serialize<__S: ::serde::Serializer>(
+            &self,
+            s: __S,
+        ) -> ::core::result::Result<__S::Ok, __S::Error> {
+            use ::serde::ser::SerializeMap;
+            let mut map = s.serialize_map(Some(1))?;
+            match self {
+                Self::Result(v) => {
+                    map.serialize_entry("result", &**v)?;
+                }
+                Self::Error(v) => {
+                    map.serialize_entry("error", &**v)?;
                 }
             }
             map.end()

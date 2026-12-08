@@ -34,7 +34,11 @@ export function swiftCleanup(schema, header) {
     const statements = [];
     for (const [, cardinality, type, field] of ordinary.matchAll(/^\s*(?:(optional|repeated)\s+)?(\w+)\s+(\w+)\s*=/gmu)) {
       const property = camel(field);
-      if (type === "bytes") statements.push(`  ReallyMeJOSEMemory.clearOwned(&message.${property})`);
+      if (type === "bytes") {
+        statements.push(cardinality === "repeated"
+          ? `  for index in message.${property}.indices { ReallyMeJOSEMemory.clearOwned(&message.${property}[index]) }`
+          : `  ReallyMeJOSEMemory.clearOwned(&message.${property})`);
+      }
       if (messageNames.has(type)) {
         if (cardinality === "repeated") statements.push(`  for index in message.${property}.indices { clearSensitiveFields(&message.${property}[index]) }`);
         else {

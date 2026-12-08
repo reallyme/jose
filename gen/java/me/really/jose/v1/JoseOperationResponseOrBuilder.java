@@ -241,6 +241,17 @@ public interface JoseOperationResponseOrBuilder extends
   me.really.jose.v1.JoseJwsTransportComposeResponse getJwsComposeUnauthenticated();
 
   /**
+   * <code>.reallyme.jose.v1.JoseJwsEncodeX509ProtectedHeaderResponse jws_encode_x509_protected_header = 1018 [json_name = "jwsEncodeX509ProtectedHeader"];</code>
+   * @return Whether the jwsEncodeX509ProtectedHeader field is set.
+   */
+  boolean hasJwsEncodeX509ProtectedHeader();
+  /**
+   * <code>.reallyme.jose.v1.JoseJwsEncodeX509ProtectedHeaderResponse jws_encode_x509_protected_header = 1018 [json_name = "jwsEncodeX509ProtectedHeader"];</code>
+   * @return The jwsEncodeX509ProtectedHeader.
+   */
+  me.really.jose.v1.JoseJwsEncodeX509ProtectedHeaderResponse getJwsEncodeX509ProtectedHeader();
+
+  /**
    * <code>.reallyme.jose.v1.JoseJwtSignWithProviderResponse jwt_sign_with_provider = 2010 [json_name = "jwtSignWithProvider"];</code>
    * @return Whether the jwtSignWithProvider field is set.
    */

@@ -44,6 +44,7 @@ public  final class JoseOperationResponse extends
         || (hasJwsInspect() && getJwsInspect().reallyMeHasUnknownFieldsForValidation())
         || (hasJwsFrameUnauthenticated() && getJwsFrameUnauthenticated().reallyMeHasUnknownFieldsForValidation())
         || (hasJwsComposeUnauthenticated() && getJwsComposeUnauthenticated().reallyMeHasUnknownFieldsForValidation())
+        || (hasJwsEncodeX509ProtectedHeader() && getJwsEncodeX509ProtectedHeader().reallyMeHasUnknownFieldsForValidation())
         || (hasJwtSignWithProvider() && getJwtSignWithProvider().reallyMeHasUnknownFieldsForValidation())
         || (hasJwtClaimsParse() && getJwtClaimsParse().reallyMeHasUnknownFieldsForValidation())
         || (hasJweDeriveKey() && getJweDeriveKey().reallyMeHasUnknownFieldsForValidation())
@@ -88,6 +89,7 @@ public  final class JoseOperationResponse extends
     JWS_INSPECT(1015),
     JWS_FRAME_UNAUTHENTICATED(1016),
     JWS_COMPOSE_UNAUTHENTICATED(1017),
+    JWS_ENCODE_X509_PROTECTED_HEADER(1018),
     JWT_SIGN_WITH_PROVIDER(2010),
     JWT_CLAIMS_PARSE(2011),
     JWE_DERIVE_KEY(3010),
@@ -129,6 +131,7 @@ public  final class JoseOperationResponse extends
         case 1015: return JWS_INSPECT;
         case 1016: return JWS_FRAME_UNAUTHENTICATED;
         case 1017: return JWS_COMPOSE_UNAUTHENTICATED;
+        case 1018: return JWS_ENCODE_X509_PROTECTED_HEADER;
         case 2010: return JWT_SIGN_WITH_PROVIDER;
         case 2011: return JWT_CLAIMS_PARSE;
         case 3010: return JWE_DERIVE_KEY;
@@ -1127,6 +1130,56 @@ public  final class JoseOperationResponse extends
    */
   private void clearJwsComposeUnauthenticated() {
     if (responseCase_ == 1017) {
+      responseCase_ = 0;
+      response_ = null;
+    }
+  }
+
+  public static final int JWS_ENCODE_X509_PROTECTED_HEADER_FIELD_NUMBER = 1018;
+  /**
+   * <code>.reallyme.jose.v1.JoseJwsEncodeX509ProtectedHeaderResponse jws_encode_x509_protected_header = 1018 [json_name = "jwsEncodeX509ProtectedHeader"];</code>
+   */
+  @java.lang.Override
+  public boolean hasJwsEncodeX509ProtectedHeader() {
+    return responseCase_ == 1018;
+  }
+  /**
+   * <code>.reallyme.jose.v1.JoseJwsEncodeX509ProtectedHeaderResponse jws_encode_x509_protected_header = 1018 [json_name = "jwsEncodeX509ProtectedHeader"];</code>
+   */
+  @java.lang.Override
+  public me.really.jose.v1.JoseJwsEncodeX509ProtectedHeaderResponse getJwsEncodeX509ProtectedHeader() {
+    if (responseCase_ == 1018) {
+       return (me.really.jose.v1.JoseJwsEncodeX509ProtectedHeaderResponse) response_;
+    }
+    return me.really.jose.v1.JoseJwsEncodeX509ProtectedHeaderResponse.getDefaultInstance();
+  }
+  /**
+   * <code>.reallyme.jose.v1.JoseJwsEncodeX509ProtectedHeaderResponse jws_encode_x509_protected_header = 1018 [json_name = "jwsEncodeX509ProtectedHeader"];</code>
+   */
+  private void setJwsEncodeX509ProtectedHeader(me.really.jose.v1.JoseJwsEncodeX509ProtectedHeaderResponse value) {
+    java.util.Objects.requireNonNull(value);
+    response_ = value;
+    responseCase_ = 1018;
+  }
+  /**
+   * <code>.reallyme.jose.v1.JoseJwsEncodeX509ProtectedHeaderResponse jws_encode_x509_protected_header = 1018 [json_name = "jwsEncodeX509ProtectedHeader"];</code>
+   */
+  private void mergeJwsEncodeX509ProtectedHeader(me.really.jose.v1.JoseJwsEncodeX509ProtectedHeaderResponse value) {
+    java.util.Objects.requireNonNull(value);
+    if (responseCase_ == 1018 &&
+        response_ != me.really.jose.v1.JoseJwsEncodeX509ProtectedHeaderResponse.getDefaultInstance()) {
+      response_ = me.really.jose.v1.JoseJwsEncodeX509ProtectedHeaderResponse.newBuilder((me.really.jose.v1.JoseJwsEncodeX509ProtectedHeaderResponse) response_)
+          .mergeFrom(value).buildPartial();
+    } else {
+      response_ = value;
+    }
+    responseCase_ = 1018;
+  }
+  /**
+   * <code>.reallyme.jose.v1.JoseJwsEncodeX509ProtectedHeaderResponse jws_encode_x509_protected_header = 1018 [json_name = "jwsEncodeX509ProtectedHeader"];</code>
+   */
+  private void clearJwsEncodeX509ProtectedHeader() {
+    if (responseCase_ == 1018) {
       responseCase_ = 0;
       response_ = null;
     }
@@ -2660,6 +2713,54 @@ public  final class JoseOperationResponse extends
     }
 
     /**
+     * <code>.reallyme.jose.v1.JoseJwsEncodeX509ProtectedHeaderResponse jws_encode_x509_protected_header = 1018 [json_name = "jwsEncodeX509ProtectedHeader"];</code>
+     */
+    @java.lang.Override
+    public boolean hasJwsEncodeX509ProtectedHeader() {
+      return instance.hasJwsEncodeX509ProtectedHeader();
+    }
+    /**
+     * <code>.reallyme.jose.v1.JoseJwsEncodeX509ProtectedHeaderResponse jws_encode_x509_protected_header = 1018 [json_name = "jwsEncodeX509ProtectedHeader"];</code>
+     */
+    @java.lang.Override
+    public me.really.jose.v1.JoseJwsEncodeX509ProtectedHeaderResponse getJwsEncodeX509ProtectedHeader() {
+      return instance.getJwsEncodeX509ProtectedHeader();
+    }
+    /**
+     * <code>.reallyme.jose.v1.JoseJwsEncodeX509ProtectedHeaderResponse jws_encode_x509_protected_header = 1018 [json_name = "jwsEncodeX509ProtectedHeader"];</code>
+     */
+    public Builder setJwsEncodeX509ProtectedHeader(me.really.jose.v1.JoseJwsEncodeX509ProtectedHeaderResponse value) {
+      copyOnWrite();
+      instance.setJwsEncodeX509ProtectedHeader(value);
+      return this;
+    }
+    /**
+     * <code>.reallyme.jose.v1.JoseJwsEncodeX509ProtectedHeaderResponse jws_encode_x509_protected_header = 1018 [json_name = "jwsEncodeX509ProtectedHeader"];</code>
+     */
+    public Builder setJwsEncodeX509ProtectedHeader(
+        me.really.jose.v1.JoseJwsEncodeX509ProtectedHeaderResponse.Builder builderForValue) {
+      copyOnWrite();
+      instance.setJwsEncodeX509ProtectedHeader(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.reallyme.jose.v1.JoseJwsEncodeX509ProtectedHeaderResponse jws_encode_x509_protected_header = 1018 [json_name = "jwsEncodeX509ProtectedHeader"];</code>
+     */
+    public Builder mergeJwsEncodeX509ProtectedHeader(me.really.jose.v1.JoseJwsEncodeX509ProtectedHeaderResponse value) {
+      copyOnWrite();
+      instance.mergeJwsEncodeX509ProtectedHeader(value);
+      return this;
+    }
+    /**
+     * <code>.reallyme.jose.v1.JoseJwsEncodeX509ProtectedHeaderResponse jws_encode_x509_protected_header = 1018 [json_name = "jwsEncodeX509ProtectedHeader"];</code>
+     */
+    public Builder clearJwsEncodeX509ProtectedHeader() {
+      copyOnWrite();
+      instance.clearJwsEncodeX509ProtectedHeader();
+      return this;
+    }
+
+    /**
      * <code>.reallyme.jose.v1.JoseJwtSignWithProviderResponse jwt_sign_with_provider = 2010 [json_name = "jwtSignWithProvider"];</code>
      */
     @java.lang.Override
@@ -3121,6 +3222,7 @@ public  final class JoseOperationResponse extends
             me.really.jose.v1.JoseJwsInspectResponse.class,
             me.really.jose.v1.JoseJwsTransportFrameResponse.class,
             me.really.jose.v1.JoseJwsTransportComposeResponse.class,
+            me.really.jose.v1.JoseJwsEncodeX509ProtectedHeaderResponse.class,
             me.really.jose.v1.JoseJwtEncodeUnsignedResponse.class,
             me.really.jose.v1.JoseJwtDecodeUnsignedResponse.class,
             me.really.jose.v1.JoseJwtSignResponse.class,
@@ -3138,11 +3240,11 @@ public  final class JoseOperationResponse extends
             me.really.jose.v1.JoseContractInfoResponse.class,
           };
           java.lang.String info =
-              "\u0000\u001b\u0001\u0000\n\u1b58\u001b\u0000\u0000\u0000\n\f\u0384<\u0000\u03e8<" +
+              "\u0000\u001c\u0001\u0000\n\u1b58\u001c\u0000\u0000\u0000\n\f\u0384<\u0000\u03e8<" +
               "\u0000\u03e9<\u0000\u03f2<\u0000\u03f3<\u0000\u03f4<\u0000\u03f5<\u0000\u03f6<\u0000" +
-              "\u03f7<\u0000\u03f8<\u0000\u03f9<\u0000\u07d0<\u0000\u07d1<\u0000\u07d2<\u0000\u07d3" +
-              "<\u0000\u07da<\u0000\u07db<\u0000\u0bb8<\u0000\u0bb9<\u0000\u0bc2<\u0000\u0bc3<\u0000" +
-              "\u0bc4<\u0000\u0fa0<\u0000\u1388<\u0000\u1389<\u0000\u1b58<\u0000";
+              "\u03f7<\u0000\u03f8<\u0000\u03f9<\u0000\u03fa<\u0000\u07d0<\u0000\u07d1<\u0000\u07d2" +
+              "<\u0000\u07d3<\u0000\u07da<\u0000\u07db<\u0000\u0bb8<\u0000\u0bb9<\u0000\u0bc2<\u0000" +
+              "\u0bc3<\u0000\u0bc4<\u0000\u0fa0<\u0000\u1388<\u0000\u1389<\u0000\u1b58<\u0000";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

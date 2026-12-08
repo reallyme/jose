@@ -69,6 +69,25 @@ func clearSensitiveFields(_ message: inout ReallyMeProtoJoseJwsSignWithProviderR
   message = ReallyMeProtoJoseJwsSignWithProviderRequest()
 }
 
+func clearSensitiveFields(_ message: inout ReallyMeProtoJoseJwsEncodeX509ProtectedHeaderRequest) {
+  for index in message.certificateChainDer.indices { ReallyMeJOSEMemory.clearOwned(&message.certificateChainDer[index]) }
+  message = ReallyMeProtoJoseJwsEncodeX509ProtectedHeaderRequest()
+}
+
+func clearSensitiveFields(_ message: inout ReallyMeProtoJoseJwsX509ProtectedHeaderResult) {
+  ReallyMeJOSEMemory.clearOwned(&message.protectedHeaderJson)
+  message = ReallyMeProtoJoseJwsX509ProtectedHeaderResult()
+}
+
+func clearSensitiveFields(_ message: inout ReallyMeProtoJoseJwsEncodeX509ProtectedHeaderResponse) {
+  switch message.outcome {
+  case .result: clearSensitiveFields(&message.result)
+  case .error: clearSensitiveFields(&message.error)
+  case nil: break
+  }
+  message = ReallyMeProtoJoseJwsEncodeX509ProtectedHeaderResponse()
+}
+
 func clearSensitiveFields(_ message: inout ReallyMeProtoJoseJwsInspectRequest) {
   message = ReallyMeProtoJoseJwsInspectRequest()
 }

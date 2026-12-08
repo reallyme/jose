@@ -60,6 +60,8 @@ pub enum JoseOperationKind {
     ExternalSignaturePrepare,
     /// Schema-defined ExternalSignatureComplete identity.
     ExternalSignatureComplete,
+    /// Schema-defined JwsEncodeX509ProtectedHeader identity.
+    JwsEncodeX509ProtectedHeader,
 }
 
 impl TryFrom<buffa::EnumValue<crate::api::contract::JoseOperationKind>> for JoseOperationKind {
@@ -112,6 +114,9 @@ impl TryFrom<buffa::EnumValue<crate::api::contract::JoseOperationKind>> for Jose
             }
             Some(Contract::JOSE_OPERATION_KIND_EXTERNAL_SIGNATURE_COMPLETE) => {
                 Ok(Self::ExternalSignatureComplete)
+            }
+            Some(Contract::JOSE_OPERATION_KIND_JWS_ENCODE_X509_PROTECTED_HEADER) => {
+                Ok(Self::JwsEncodeX509ProtectedHeader)
             }
             _ => Err(crate::wire::JoseWireError::backend_internal(
                 crate::api::contract::JoseErrorReason::JOSE_ERROR_REASON_BACKEND_INTERNAL,
@@ -167,6 +172,9 @@ impl From<JoseOperationKind> for Contract {
             }
             JoseOperationKind::ExternalSignatureComplete => {
                 Self::JOSE_OPERATION_KIND_EXTERNAL_SIGNATURE_COMPLETE
+            }
+            JoseOperationKind::JwsEncodeX509ProtectedHeader => {
+                Self::JOSE_OPERATION_KIND_JWS_ENCODE_X509_PROTECTED_HEADER
             }
         }
     }

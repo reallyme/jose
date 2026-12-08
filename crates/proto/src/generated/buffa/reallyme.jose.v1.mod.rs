@@ -50,6 +50,13 @@ pub mod __buffa {
         reg.register_json_any(super::__JOSE_OPERATION_RESPONSE_JSON_ANY);
         reg.register_json_any(super::__JOSE_OPERATION_REQUEST_JSON_ANY);
         reg.register_json_any(super::__JOSE_JWS_SIGN_WITH_PROVIDER_REQUEST_JSON_ANY);
+        reg.register_json_any(
+            super::__JOSE_JWS_ENCODE_X509PROTECTED_HEADER_REQUEST_JSON_ANY,
+        );
+        reg.register_json_any(super::__JOSE_JWS_X509PROTECTED_HEADER_RESULT_JSON_ANY);
+        reg.register_json_any(
+            super::__JOSE_JWS_ENCODE_X509PROTECTED_HEADER_RESPONSE_JSON_ANY,
+        );
         reg.register_json_any(super::__JOSE_JWS_INSPECT_REQUEST_JSON_ANY);
         reg.register_json_any(super::__JOSE_INSPECTED_COMPACT_JWS_JSON_ANY);
         reg.register_json_any(super::__JOSE_JWS_INSPECT_RESPONSE_JSON_ANY);
@@ -164,6 +171,12 @@ pub use self::__buffa::view::JoseOperationResponseView;
 pub use self::__buffa::view::JoseOperationRequestView;
 #[doc(inline)]
 pub use self::__buffa::view::JoseJwsSignWithProviderRequestView;
+#[doc(inline)]
+pub use self::__buffa::view::JoseJwsEncodeX509ProtectedHeaderRequestView;
+#[doc(inline)]
+pub use self::__buffa::view::JoseJwsX509ProtectedHeaderResultView;
+#[doc(inline)]
+pub use self::__buffa::view::JoseJwsEncodeX509ProtectedHeaderResponseView;
 #[doc(inline)]
 pub use self::__buffa::view::JoseJwsInspectRequestView;
 #[doc(inline)]

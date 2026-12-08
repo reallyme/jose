@@ -221,6 +221,14 @@ public enum JoseOperationKind
    * <code>JOSE_OPERATION_KIND_EXTERNAL_SIGNATURE_COMPLETE = 5001;</code>
    */
   JOSE_OPERATION_KIND_EXTERNAL_SIGNATURE_COMPLETE(5001),
+  /**
+   * <pre>
+   * Rust variant: JoseOperationKind.JwsEncodeX509ProtectedHeader
+   * </pre>
+   *
+   * <code>JOSE_OPERATION_KIND_JWS_ENCODE_X509_PROTECTED_HEADER = 1018;</code>
+   */
+  JOSE_OPERATION_KIND_JWS_ENCODE_X509_PROTECTED_HEADER(1018),
   UNRECOGNIZED(-1),
   ;
 
@@ -429,6 +437,14 @@ public enum JoseOperationKind
    * <code>JOSE_OPERATION_KIND_EXTERNAL_SIGNATURE_COMPLETE = 5001;</code>
    */
   public static final int JOSE_OPERATION_KIND_EXTERNAL_SIGNATURE_COMPLETE_VALUE = 5001;
+  /**
+   * <pre>
+   * Rust variant: JoseOperationKind.JwsEncodeX509ProtectedHeader
+   * </pre>
+   *
+   * <code>JOSE_OPERATION_KIND_JWS_ENCODE_X509_PROTECTED_HEADER = 1018;</code>
+   */
+  public static final int JOSE_OPERATION_KIND_JWS_ENCODE_X509_PROTECTED_HEADER_VALUE = 1018;
 
 
   @java.lang.Override
@@ -477,6 +493,7 @@ public enum JoseOperationKind
       case 1017: return JOSE_OPERATION_KIND_JWS_COMPOSE_UNAUTHENTICATED;
       case 5000: return JOSE_OPERATION_KIND_EXTERNAL_SIGNATURE_PREPARE;
       case 5001: return JOSE_OPERATION_KIND_EXTERNAL_SIGNATURE_COMPLETE;
+      case 1018: return JOSE_OPERATION_KIND_JWS_ENCODE_X509_PROTECTED_HEADER;
       default: return null;
     }
   }

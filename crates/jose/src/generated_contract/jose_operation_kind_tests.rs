@@ -110,6 +110,10 @@ fn schema_parity_and_invalid_values() {
             Contract::JOSE_OPERATION_KIND_EXTERNAL_SIGNATURE_COMPLETE,
             JoseOperationKind::ExternalSignatureComplete,
         ),
+        (
+            Contract::JOSE_OPERATION_KIND_JWS_ENCODE_X509_PROTECTED_HEADER,
+            JoseOperationKind::JwsEncodeX509ProtectedHeader,
+        ),
     ];
     for (contract, native) in cases {
         assert_eq!(

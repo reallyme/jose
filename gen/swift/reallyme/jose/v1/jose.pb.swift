@@ -1468,6 +1468,10 @@ public nonisolated enum ReallyMeProtoJoseContractLimit: SwiftProtobuf.Enum, Swif
   case protoRecursionDepth // = 64
   case temporalSkewSeconds // = 300
   case defaultTemporalSkewSeconds // = 60
+  case x509HeaderCertificates // = 8
+  case x509HeaderCertificateBytes // = 16384
+  case x509HeaderChainBytes // = 65536
+  case x509HeaderTextBytes // = 1024
   case UNRECOGNIZED(Int)
 
   public init() {
@@ -1477,11 +1481,15 @@ public nonisolated enum ReallyMeProtoJoseContractLimit: SwiftProtobuf.Enum, Swif
   public init?(rawValue: Int) {
     switch rawValue {
     case 0: self = .unspecified
+    case 8: self = .x509HeaderCertificates
     case 32: self = .responseOverheadBytes
     case 60: self = .defaultTemporalSkewSeconds
     case 64: self = .protoRecursionDepth
     case 300: self = .temporalSkewSeconds
+    case 1024: self = .x509HeaderTextBytes
     case 8192: self = .jwkThumbprintMemberBytes
+    case 16384: self = .x509HeaderCertificateBytes
+    case 65536: self = .x509HeaderChainBytes
     case 1048576: self = .compactBytes
     case 1572864: self = .protoJsonBytes
     default: self = .UNRECOGNIZED(rawValue)
@@ -1491,11 +1499,15 @@ public nonisolated enum ReallyMeProtoJoseContractLimit: SwiftProtobuf.Enum, Swif
   public var rawValue: Int {
     switch self {
     case .unspecified: return 0
+    case .x509HeaderCertificates: return 8
     case .responseOverheadBytes: return 32
     case .defaultTemporalSkewSeconds: return 60
     case .protoRecursionDepth: return 64
     case .temporalSkewSeconds: return 300
+    case .x509HeaderTextBytes: return 1024
     case .jwkThumbprintMemberBytes: return 8192
+    case .x509HeaderCertificateBytes: return 16384
+    case .x509HeaderChainBytes: return 65536
     case .compactBytes: return 1048576
     case .protoJsonBytes: return 1572864
     case .UNRECOGNIZED(let i): return i
@@ -1512,6 +1524,10 @@ public nonisolated enum ReallyMeProtoJoseContractLimit: SwiftProtobuf.Enum, Swif
     .protoRecursionDepth,
     .temporalSkewSeconds,
     .defaultTemporalSkewSeconds,
+    .x509HeaderCertificates,
+    .x509HeaderCertificateBytes,
+    .x509HeaderChainBytes,
+    .x509HeaderTextBytes,
   ]
 
 }
@@ -1750,6 +1766,9 @@ public nonisolated enum ReallyMeProtoJoseOperationKind: SwiftProtobuf.Enum, Swif
 
   /// Rust variant: JoseOperationKind.ExternalSignatureComplete
   case externalSignatureComplete // = 5001
+
+  /// Rust variant: JoseOperationKind.JwsEncodeX509ProtectedHeader
+  case jwsEncodeX509ProtectedHeader // = 1018
   case UNRECOGNIZED(Int)
 
   public init() {
@@ -1769,6 +1788,7 @@ public nonisolated enum ReallyMeProtoJoseOperationKind: SwiftProtobuf.Enum, Swif
     case 1015: self = .jwsInspect
     case 1016: self = .jwsFrameUnauthenticated
     case 1017: self = .jwsComposeUnauthenticated
+    case 1018: self = .jwsEncodeX509ProtectedHeader
     case 2000: self = .jwtEncodeUnsigned
     case 2001: self = .jwtDecodeUnsigned
     case 2002: self = .jwtSign
@@ -1801,6 +1821,7 @@ public nonisolated enum ReallyMeProtoJoseOperationKind: SwiftProtobuf.Enum, Swif
     case .jwsInspect: return 1015
     case .jwsFrameUnauthenticated: return 1016
     case .jwsComposeUnauthenticated: return 1017
+    case .jwsEncodeX509ProtectedHeader: return 1018
     case .jwtEncodeUnsigned: return 2000
     case .jwtDecodeUnsigned: return 2001
     case .jwtSign: return 2002
@@ -1848,6 +1869,7 @@ public nonisolated enum ReallyMeProtoJoseOperationKind: SwiftProtobuf.Enum, Swif
     .jwsComposeUnauthenticated,
     .externalSignaturePrepare,
     .externalSignatureComplete,
+    .jwsEncodeX509ProtectedHeader,
   ]
 
 }
@@ -2543,6 +2565,14 @@ public nonisolated struct ReallyMeProtoJoseOperationResponse: Sendable {
     set {response = .jwsComposeUnauthenticated(newValue)}
   }
 
+  public var jwsEncodeX509ProtectedHeader: ReallyMeProtoJoseJwsEncodeX509ProtectedHeaderResponse {
+    get {
+      if case .jwsEncodeX509ProtectedHeader(let v)? = response {return v}
+      return ReallyMeProtoJoseJwsEncodeX509ProtectedHeaderResponse()
+    }
+    set {response = .jwsEncodeX509ProtectedHeader(newValue)}
+  }
+
   public var jwtSignWithProvider: ReallyMeProtoJoseJwtSignWithProviderResponse {
     get {
       if case .jwtSignWithProvider(let v)? = response {return v}
@@ -2639,6 +2669,7 @@ public nonisolated struct ReallyMeProtoJoseOperationResponse: Sendable {
     case jwsInspect(ReallyMeProtoJoseJwsInspectResponse)
     case jwsFrameUnauthenticated(ReallyMeProtoJoseJwsTransportFrameResponse)
     case jwsComposeUnauthenticated(ReallyMeProtoJoseJwsTransportComposeResponse)
+    case jwsEncodeX509ProtectedHeader(ReallyMeProtoJoseJwsEncodeX509ProtectedHeaderResponse)
     case jwtSignWithProvider(ReallyMeProtoJoseJwtSignWithProviderResponse)
     case jwtClaimsParse(ReallyMeProtoJoseJwtClaimsParseResponse)
     case jweDeriveKey(ReallyMeProtoJoseJweDeriveKeyResponse)
@@ -2834,6 +2865,14 @@ public nonisolated struct ReallyMeProtoJoseOperationRequest: Sendable {
     set {operation = .jwsComposeUnauthenticated(newValue)}
   }
 
+  public var jwsEncodeX509ProtectedHeader: ReallyMeProtoJoseJwsEncodeX509ProtectedHeaderRequest {
+    get {
+      if case .jwsEncodeX509ProtectedHeader(let v)? = operation {return v}
+      return ReallyMeProtoJoseJwsEncodeX509ProtectedHeaderRequest()
+    }
+    set {operation = .jwsEncodeX509ProtectedHeader(newValue)}
+  }
+
   /// Rust adapter: jwt/sign.rs#encode_signed_jwt_with_signer
   /// Rust adapter: jwt/sign.rs#encode_signed_jwt_with_signer_and_header_options
   public var jwtSignWithProvider: ReallyMeProtoJoseJwtSignWithProviderRequest {
@@ -2963,6 +3002,7 @@ public nonisolated struct ReallyMeProtoJoseOperationRequest: Sendable {
     case jwsInspect(ReallyMeProtoJoseJwsInspectRequest)
     case jwsFrameUnauthenticated(ReallyMeProtoJoseJwsTransportFrameRequest)
     case jwsComposeUnauthenticated(ReallyMeProtoJoseJwsTransportComposeRequest)
+    case jwsEncodeX509ProtectedHeader(ReallyMeProtoJoseJwsEncodeX509ProtectedHeaderRequest)
     /// Rust adapter: jwt/sign.rs#encode_signed_jwt_with_signer
     /// Rust adapter: jwt/sign.rs#encode_signed_jwt_with_signer_and_header_options
     case jwtSignWithProvider(ReallyMeProtoJoseJwtSignWithProviderRequest)
@@ -3032,6 +3072,91 @@ public nonisolated struct ReallyMeProtoJoseJwsSignWithProviderRequest: Sendable 
 
   fileprivate var _signerHandle: UInt64? = nil
   fileprivate var _maxCompactBytes: UInt32? = nil
+}
+
+/// Encode a compact JWS protected header with an X.509 certificate chain.
+/// Rust adapter: jws/encode_x509_protected_header.rs#encode_x509_protected_header
+public nonisolated struct ReallyMeProtoJoseJwsEncodeX509ProtectedHeaderRequest: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  /// An asymmetric external signing registration.
+  public var algorithm: ReallyMeProtoJoseExternalJwsAlgorithm = .unspecified
+
+  /// SENSITIVE: nonempty caller type, bounded by X509_HEADER_TEXT_BYTES.
+  public var typ: String = String()
+
+  /// SENSITIVE: optional caller key identifier, bounded by X509_HEADER_TEXT_BYTES.
+  public var kid: String {
+    get {_kid ?? String()}
+    set {_kid = newValue}
+  }
+  /// Returns true if `kid` has been explicitly set.
+  public var hasKid: Bool {self._kid != nil}
+  /// Clears the value of `kid`. Subsequent reads from it will return its default value.
+  public mutating func clearKid() {self._kid = nil}
+
+  /// SENSITIVE: nonempty, caller-validated DER certificates in leaf-first order.
+  /// Limits apply to the count, each certificate and aggregate DER bytes.
+  /// Certificates are encoded verbatim. Chain validation and key binding are
+  /// the responsibility of the caller or its trust provider.
+  public var certificateChainDer: [Data] = []
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+
+  fileprivate var _kid: String? = nil
+}
+
+public nonisolated struct ReallyMeProtoJoseJwsX509ProtectedHeaderResult: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  /// SENSITIVE: exact compact UTF-8 JSON in alg, typ, kid (if present), x5c
+  /// order. Each x5c entry uses padded standard Base64. Pass these bytes directly
+  /// to JoseJwsSignWithProviderRequest.protected_header_json.
+  public var protectedHeaderJson: Data = Data()
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
+public nonisolated struct ReallyMeProtoJoseJwsEncodeX509ProtectedHeaderResponse: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var outcome: ReallyMeProtoJoseJwsEncodeX509ProtectedHeaderResponse.OneOf_Outcome? = nil
+
+  public var result: ReallyMeProtoJoseJwsX509ProtectedHeaderResult {
+    get {
+      if case .result(let v)? = outcome {return v}
+      return ReallyMeProtoJoseJwsX509ProtectedHeaderResult()
+    }
+    set {outcome = .result(newValue)}
+  }
+
+  public var error: ReallyMeProtoJoseError {
+    get {
+      if case .error(let v)? = outcome {return v}
+      return ReallyMeProtoJoseError()
+    }
+    set {outcome = .error(newValue)}
+  }
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public nonisolated enum OneOf_Outcome: Equatable, Sendable {
+    case result(ReallyMeProtoJoseJwsX509ProtectedHeaderResult)
+    case error(ReallyMeProtoJoseError)
+
+  }
+
+  public init() {}
 }
 
 /// Inspect compact framing and canonical base64url without authenticating it.
@@ -5307,7 +5432,7 @@ nonisolated extension ReallyMeProtoJoseSignatureEncoding: SwiftProtobuf._ProtoNa
 }
 
 nonisolated extension ReallyMeProtoJoseContractLimit: SwiftProtobuf._ProtoNameProviding {
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0JOSE_CONTRACT_LIMIT_UNSPECIFIED\0\u{2} JOSE_CONTRACT_LIMIT_RESPONSE_OVERHEAD_BYTES\0\u{2}\u{1c}JOSE_CONTRACT_LIMIT_DEFAULT_TEMPORAL_SKEW_SECONDS\0\u{2}\u{4}JOSE_CONTRACT_LIMIT_PROTO_RECURSION_DEPTH\0\u{2}l\u{3}JOSE_CONTRACT_LIMIT_TEMPORAL_SKEW_SECONDS\0\u{2}T{\u{1}JOSE_CONTRACT_LIMIT_JWK_THUMBPRINT_MEMBER_BYTES\0\u{2}@@~\u{3}JOSE_CONTRACT_LIMIT_COMPACT_BYTES\0\u{2}@@@\u{2}JOSE_CONTRACT_LIMIT_PROTO_JSON_BYTES\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0JOSE_CONTRACT_LIMIT_UNSPECIFIED\0\u{2}\u{8}JOSE_CONTRACT_LIMIT_X509_HEADER_CERTIFICATES\0\u{2}\u{18}JOSE_CONTRACT_LIMIT_RESPONSE_OVERHEAD_BYTES\0\u{2}\u{1c}JOSE_CONTRACT_LIMIT_DEFAULT_TEMPORAL_SKEW_SECONDS\0\u{2}\u{4}JOSE_CONTRACT_LIMIT_PROTO_RECURSION_DEPTH\0\u{2}l\u{3}JOSE_CONTRACT_LIMIT_TEMPORAL_SKEW_SECONDS\0\u{2}T\u{b}JOSE_CONTRACT_LIMIT_X509_HEADER_TEXT_BYTES\0\u{2}@p\u{1}JOSE_CONTRACT_LIMIT_JWK_THUMBPRINT_MEMBER_BYTES\0\u{2}@@\u{2}JOSE_CONTRACT_LIMIT_X509_HEADER_CERTIFICATE_BYTES\0\u{2}@@\u{c}JOSE_CONTRACT_LIMIT_X509_HEADER_CHAIN_BYTES\0\u{2}@@p\u{3}JOSE_CONTRACT_LIMIT_COMPACT_BYTES\0\u{2}@@@\u{2}JOSE_CONTRACT_LIMIT_PROTO_JSON_BYTES\0")
 }
 
 nonisolated extension ReallyMeProtoJoseJwtPolicyLimit: SwiftProtobuf._ProtoNameProviding {
@@ -5323,7 +5448,7 @@ nonisolated extension ReallyMeProtoJoseErrorBranch: SwiftProtobuf._ProtoNameProv
 }
 
 nonisolated extension ReallyMeProtoJoseOperationKind: SwiftProtobuf._ProtoNameProviding {
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0JOSE_OPERATION_KIND_UNSPECIFIED\0\u{2}h\u{f}JOSE_OPERATION_KIND_JWS_SIGN\0\u{1}JOSE_OPERATION_KIND_JWS_VERIFY\0\u{2}\u{9}JOSE_OPERATION_KIND_SIGNATURE_SIGN\0\u{1}JOSE_OPERATION_KIND_SIGNATURE_VERIFY\0\u{1}JOSE_OPERATION_KIND_SIGNATURE_SUITE_INFO\0\u{1}JOSE_OPERATION_KIND_JWS_SIGN_WITH_PROVIDER\0\u{1}JOSE_OPERATION_KIND_JWS_VERIFY_WITH_PROVIDER\0\u{1}JOSE_OPERATION_KIND_JWS_INSPECT\0\u{1}JOSE_OPERATION_KIND_JWS_FRAME_UNAUTHENTICATED\0\u{1}JOSE_OPERATION_KIND_JWS_COMPOSE_UNAUTHENTICATED\0\u{2}W\u{f}JOSE_OPERATION_KIND_JWT_ENCODE_UNSIGNED\0\u{1}JOSE_OPERATION_KIND_JWT_DECODE_UNSIGNED\0\u{1}JOSE_OPERATION_KIND_JWT_SIGN\0\u{1}JOSE_OPERATION_KIND_JWT_VERIFY\0\u{2}\u{7}JOSE_OPERATION_KIND_JWT_SIGN_WITH_PROVIDER\0\u{1}JOSE_OPERATION_KIND_JWT_CLAIMS_PARSE\0\u{2}]\u{f}JOSE_OPERATION_KIND_JWE_ENCRYPT\0\u{1}JOSE_OPERATION_KIND_JWE_DECRYPT\0\u{2}\u{9}JOSE_OPERATION_KIND_JWE_DERIVE_KEY\0\u{1}JOSE_OPERATION_KIND_JWE_ENCRYPT_WITH_PROVIDER\0\u{1}JOSE_OPERATION_KIND_JWE_DECRYPT_WITH_PROVIDER\0\u{2}\\\u{f}JOSE_OPERATION_KIND_JWK_THUMBPRINT_SHA256\0\u{2}h\u{f}JOSE_OPERATION_KIND_EXTERNAL_SIGNATURE_PREPARE\0\u{1}JOSE_OPERATION_KIND_EXTERNAL_SIGNATURE_COMPLETE\0\u{2}O\u{1f}JOSE_OPERATION_KIND_CONTRACT_INFO\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0JOSE_OPERATION_KIND_UNSPECIFIED\0\u{2}h\u{f}JOSE_OPERATION_KIND_JWS_SIGN\0\u{1}JOSE_OPERATION_KIND_JWS_VERIFY\0\u{2}\u{9}JOSE_OPERATION_KIND_SIGNATURE_SIGN\0\u{1}JOSE_OPERATION_KIND_SIGNATURE_VERIFY\0\u{1}JOSE_OPERATION_KIND_SIGNATURE_SUITE_INFO\0\u{1}JOSE_OPERATION_KIND_JWS_SIGN_WITH_PROVIDER\0\u{1}JOSE_OPERATION_KIND_JWS_VERIFY_WITH_PROVIDER\0\u{1}JOSE_OPERATION_KIND_JWS_INSPECT\0\u{1}JOSE_OPERATION_KIND_JWS_FRAME_UNAUTHENTICATED\0\u{1}JOSE_OPERATION_KIND_JWS_COMPOSE_UNAUTHENTICATED\0\u{1}JOSE_OPERATION_KIND_JWS_ENCODE_X509_PROTECTED_HEADER\0\u{2}V\u{f}JOSE_OPERATION_KIND_JWT_ENCODE_UNSIGNED\0\u{1}JOSE_OPERATION_KIND_JWT_DECODE_UNSIGNED\0\u{1}JOSE_OPERATION_KIND_JWT_SIGN\0\u{1}JOSE_OPERATION_KIND_JWT_VERIFY\0\u{2}\u{7}JOSE_OPERATION_KIND_JWT_SIGN_WITH_PROVIDER\0\u{1}JOSE_OPERATION_KIND_JWT_CLAIMS_PARSE\0\u{2}]\u{f}JOSE_OPERATION_KIND_JWE_ENCRYPT\0\u{1}JOSE_OPERATION_KIND_JWE_DECRYPT\0\u{2}\u{9}JOSE_OPERATION_KIND_JWE_DERIVE_KEY\0\u{1}JOSE_OPERATION_KIND_JWE_ENCRYPT_WITH_PROVIDER\0\u{1}JOSE_OPERATION_KIND_JWE_DECRYPT_WITH_PROVIDER\0\u{2}\\\u{f}JOSE_OPERATION_KIND_JWK_THUMBPRINT_SHA256\0\u{2}h\u{f}JOSE_OPERATION_KIND_EXTERNAL_SIGNATURE_PREPARE\0\u{1}JOSE_OPERATION_KIND_EXTERNAL_SIGNATURE_COMPLETE\0\u{2}O\u{1f}JOSE_OPERATION_KIND_CONTRACT_INFO\0")
 }
 
 nonisolated extension ReallyMeProtoJoseTransportStatus: SwiftProtobuf._ProtoNameProviding {
@@ -5974,7 +6099,7 @@ nonisolated extension ReallyMeProtoJoseBackendError: SwiftProtobuf.Message, Swif
 
 nonisolated extension ReallyMeProtoJoseOperationResponse: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".JoseOperationResponse"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{4}\u{a}contract_version\0\u{4}z\u{d}boundary_error\0\u{4}d\u{1}jws_sign\0\u{3}jws_verify\0\u{4}\u{9}signature_sign\0\u{3}signature_verify\0\u{3}signature_suite_info\0\u{3}jws_sign_with_provider\0\u{3}jws_verify_with_provider\0\u{3}jws_inspect\0\u{3}jws_frame_unauthenticated\0\u{3}jws_compose_unauthenticated\0\u{4}W\u{f}jwt_encode_unsigned\0\u{3}jwt_decode_unsigned\0\u{3}jwt_sign\0\u{3}jwt_verify\0\u{4}\u{7}jwt_sign_with_provider\0\u{3}jwt_claims_parse\0\u{4}]\u{f}jwe_encrypt\0\u{3}jwe_decrypt\0\u{4}\u{9}jwe_derive_key\0\u{3}jwe_encrypt_with_provider\0\u{3}jwe_decrypt_with_provider\0\u{4}\\\u{f}jwk_thumbprint_sha256\0\u{4}h\u{f}external_signature_prepare\0\u{3}external_signature_complete\0\u{4}O\u{1f}contract_info\0\u{c}\u{1}\u{9}\u{c}\u{b}y\u{d}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{4}\u{a}contract_version\0\u{4}z\u{d}boundary_error\0\u{4}d\u{1}jws_sign\0\u{3}jws_verify\0\u{4}\u{9}signature_sign\0\u{3}signature_verify\0\u{3}signature_suite_info\0\u{3}jws_sign_with_provider\0\u{3}jws_verify_with_provider\0\u{3}jws_inspect\0\u{3}jws_frame_unauthenticated\0\u{3}jws_compose_unauthenticated\0\u{3}jws_encode_x509_protected_header\0\u{4}V\u{f}jwt_encode_unsigned\0\u{3}jwt_decode_unsigned\0\u{3}jwt_sign\0\u{3}jwt_verify\0\u{4}\u{7}jwt_sign_with_provider\0\u{3}jwt_claims_parse\0\u{4}]\u{f}jwe_encrypt\0\u{3}jwe_decrypt\0\u{4}\u{9}jwe_derive_key\0\u{3}jwe_encrypt_with_provider\0\u{3}jwe_decrypt_with_provider\0\u{4}\\\u{f}jwk_thumbprint_sha256\0\u{4}h\u{f}external_signature_prepare\0\u{3}external_signature_complete\0\u{4}O\u{1f}contract_info\0\u{c}\u{1}\u{9}\u{c}\u{b}y\u{d}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -6124,6 +6249,19 @@ nonisolated extension ReallyMeProtoJoseOperationResponse: SwiftProtobuf.Message,
         if let v = v {
           if hadOneofValue {try decoder.handleConflictingOneOf()}
           self.response = .jwsComposeUnauthenticated(v)
+        }
+      }()
+      case 1018: try {
+        var v: ReallyMeProtoJoseJwsEncodeX509ProtectedHeaderResponse?
+        var hadOneofValue = false
+        if let current = self.response {
+          hadOneofValue = true
+          if case .jwsEncodeX509ProtectedHeader(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.response = .jwsEncodeX509ProtectedHeader(v)
         }
       }()
       case 2000: try {
@@ -6379,6 +6517,10 @@ nonisolated extension ReallyMeProtoJoseOperationResponse: SwiftProtobuf.Message,
       guard case .jwsComposeUnauthenticated(let v)? = self.response else { preconditionFailure() }
       try visitor.visitSingularMessageField(value: v, fieldNumber: 1017)
     }()
+    case .jwsEncodeX509ProtectedHeader?: try {
+      guard case .jwsEncodeX509ProtectedHeader(let v)? = self.response else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 1018)
+    }()
     case .jwtEncodeUnsigned?: try {
       guard case .jwtEncodeUnsigned(let v)? = self.response else { preconditionFailure() }
       try visitor.visitSingularMessageField(value: v, fieldNumber: 2000)
@@ -6454,7 +6596,7 @@ nonisolated extension ReallyMeProtoJoseOperationResponse: SwiftProtobuf.Message,
 
 nonisolated extension ReallyMeProtoJoseOperationRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".JoseOperationRequest"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{4}h\u{f}jws_sign\0\u{3}jws_verify\0\u{4}\u{9}signature_sign\0\u{3}signature_verify\0\u{3}signature_suite_info\0\u{3}jws_sign_with_provider\0\u{3}jws_verify_with_provider\0\u{3}jws_inspect\0\u{3}jws_frame_unauthenticated\0\u{3}jws_compose_unauthenticated\0\u{4}W\u{f}jwt_encode_unsigned\0\u{3}jwt_decode_unsigned\0\u{3}jwt_sign\0\u{3}jwt_verify\0\u{4}\u{7}jwt_sign_with_provider\0\u{3}jwt_claims_parse\0\u{4}]\u{f}jwe_encrypt\0\u{3}jwe_decrypt\0\u{4}\u{9}jwe_derive_key\0\u{3}jwe_encrypt_with_provider\0\u{3}jwe_decrypt_with_provider\0\u{4}\\\u{f}jwk_thumbprint_sha256\0\u{4}h\u{f}external_signature_prepare\0\u{3}external_signature_complete\0\u{4}O\u{1f}contract_info\0\u{c}\u{1}\u{8}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{4}h\u{f}jws_sign\0\u{3}jws_verify\0\u{4}\u{9}signature_sign\0\u{3}signature_verify\0\u{3}signature_suite_info\0\u{3}jws_sign_with_provider\0\u{3}jws_verify_with_provider\0\u{3}jws_inspect\0\u{3}jws_frame_unauthenticated\0\u{3}jws_compose_unauthenticated\0\u{3}jws_encode_x509_protected_header\0\u{4}V\u{f}jwt_encode_unsigned\0\u{3}jwt_decode_unsigned\0\u{3}jwt_sign\0\u{3}jwt_verify\0\u{4}\u{7}jwt_sign_with_provider\0\u{3}jwt_claims_parse\0\u{4}]\u{f}jwe_encrypt\0\u{3}jwe_decrypt\0\u{4}\u{9}jwe_derive_key\0\u{3}jwe_encrypt_with_provider\0\u{3}jwe_decrypt_with_provider\0\u{4}\\\u{f}jwk_thumbprint_sha256\0\u{4}h\u{f}external_signature_prepare\0\u{3}external_signature_complete\0\u{4}O\u{1f}contract_info\0\u{c}\u{1}\u{8}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -6590,6 +6732,19 @@ nonisolated extension ReallyMeProtoJoseOperationRequest: SwiftProtobuf.Message, 
         if let v = v {
           if hadOneofValue {try decoder.handleConflictingOneOf()}
           self.operation = .jwsComposeUnauthenticated(v)
+        }
+      }()
+      case 1018: try {
+        var v: ReallyMeProtoJoseJwsEncodeX509ProtectedHeaderRequest?
+        var hadOneofValue = false
+        if let current = self.operation {
+          hadOneofValue = true
+          if case .jwsEncodeX509ProtectedHeader(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.operation = .jwsEncodeX509ProtectedHeader(v)
         }
       }()
       case 2000: try {
@@ -6838,6 +6993,10 @@ nonisolated extension ReallyMeProtoJoseOperationRequest: SwiftProtobuf.Message, 
       guard case .jwsComposeUnauthenticated(let v)? = self.operation else { preconditionFailure() }
       try visitor.visitSingularMessageField(value: v, fieldNumber: 1017)
     }()
+    case .jwsEncodeX509ProtectedHeader?: try {
+      guard case .jwsEncodeX509ProtectedHeader(let v)? = self.operation else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 1018)
+    }()
     case .jwtEncodeUnsigned?: try {
       guard case .jwtEncodeUnsigned(let v)? = self.operation else { preconditionFailure() }
       try visitor.visitSingularMessageField(value: v, fieldNumber: 2000)
@@ -6964,6 +7123,152 @@ nonisolated extension ReallyMeProtoJoseJwsSignWithProviderRequest: SwiftProtobuf
     if lhs._signerHandle != rhs._signerHandle {return false}
     if lhs._maxCompactBytes != rhs._maxCompactBytes {return false}
     if lhs.allowEmbeddedJwk != rhs.allowEmbeddedJwk {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension ReallyMeProtoJoseJwsEncodeX509ProtectedHeaderRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".JoseJwsEncodeX509ProtectedHeaderRequest"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}algorithm\0\u{1}typ\0\u{1}kid\0\u{3}certificate_chain_der\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularEnumField(value: &self.algorithm) }()
+      case 2: try { try decoder.decodeSingularStringField(value: &self.typ) }()
+      case 3: try { try decoder.decodeSingularStringField(value: &self._kid) }()
+      case 4: try { try decoder.decodeRepeatedBytesField(value: &self.certificateChainDer) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    // The use of inline closures is to circumvent an issue where the compiler
+    // allocates stack space for every if/case branch local when no optimizations
+    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+    // https://github.com/apple/swift-protobuf/issues/1182
+    if self.algorithm != .unspecified {
+      try visitor.visitSingularEnumField(value: self.algorithm, fieldNumber: 1)
+    }
+    if !self.typ.isEmpty {
+      try visitor.visitSingularStringField(value: self.typ, fieldNumber: 2)
+    }
+    try { if let v = self._kid {
+      try visitor.visitSingularStringField(value: v, fieldNumber: 3)
+    } }()
+    if !self.certificateChainDer.isEmpty {
+      try visitor.visitRepeatedBytesField(value: self.certificateChainDer, fieldNumber: 4)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: ReallyMeProtoJoseJwsEncodeX509ProtectedHeaderRequest, rhs: ReallyMeProtoJoseJwsEncodeX509ProtectedHeaderRequest) -> Bool {
+    if lhs.algorithm != rhs.algorithm {return false}
+    if lhs.typ != rhs.typ {return false}
+    if lhs._kid != rhs._kid {return false}
+    if lhs.certificateChainDer != rhs.certificateChainDer {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension ReallyMeProtoJoseJwsX509ProtectedHeaderResult: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".JoseJwsX509ProtectedHeaderResult"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}protected_header_json\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularBytesField(value: &self.protectedHeaderJson) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.protectedHeaderJson.isEmpty {
+      try visitor.visitSingularBytesField(value: self.protectedHeaderJson, fieldNumber: 1)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: ReallyMeProtoJoseJwsX509ProtectedHeaderResult, rhs: ReallyMeProtoJoseJwsX509ProtectedHeaderResult) -> Bool {
+    if lhs.protectedHeaderJson != rhs.protectedHeaderJson {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension ReallyMeProtoJoseJwsEncodeX509ProtectedHeaderResponse: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".JoseJwsEncodeX509ProtectedHeaderResponse"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}result\0\u{1}error\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try {
+        var v: ReallyMeProtoJoseJwsX509ProtectedHeaderResult?
+        var hadOneofValue = false
+        if let current = self.outcome {
+          hadOneofValue = true
+          if case .result(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.outcome = .result(v)
+        }
+      }()
+      case 2: try {
+        var v: ReallyMeProtoJoseError?
+        var hadOneofValue = false
+        if let current = self.outcome {
+          hadOneofValue = true
+          if case .error(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.outcome = .error(v)
+        }
+      }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    // The use of inline closures is to circumvent an issue where the compiler
+    // allocates stack space for every if/case branch local when no optimizations
+    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+    // https://github.com/apple/swift-protobuf/issues/1182
+    switch self.outcome {
+    case .result?: try {
+      guard case .result(let v)? = self.outcome else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 1)
+    }()
+    case .error?: try {
+      guard case .error(let v)? = self.outcome else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 2)
+    }()
+    case nil: break
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: ReallyMeProtoJoseJwsEncodeX509ProtectedHeaderResponse, rhs: ReallyMeProtoJoseJwsEncodeX509ProtectedHeaderResponse) -> Bool {
+    if lhs.outcome != rhs.outcome {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -10748,6 +11053,27 @@ nonisolated extension ReallyMeProtoJoseOperationRequest: Swift.CustomReflectable
 
 nonisolated extension ReallyMeProtoJoseJwsSignWithProviderRequest: Swift.CustomReflectable {
   public var debugDescription: String { "ReallyMeProtoJoseJwsSignWithProviderRequest(<redacted>)" }
+  public var customMirror: Mirror {
+    Mirror(self, children: [("value", "<redacted>")])
+  }
+}
+
+nonisolated extension ReallyMeProtoJoseJwsEncodeX509ProtectedHeaderRequest: Swift.CustomReflectable {
+  public var debugDescription: String { "ReallyMeProtoJoseJwsEncodeX509ProtectedHeaderRequest(<redacted>)" }
+  public var customMirror: Mirror {
+    Mirror(self, children: [("value", "<redacted>")])
+  }
+}
+
+nonisolated extension ReallyMeProtoJoseJwsX509ProtectedHeaderResult: Swift.CustomReflectable {
+  public var debugDescription: String { "ReallyMeProtoJoseJwsX509ProtectedHeaderResult(<redacted>)" }
+  public var customMirror: Mirror {
+    Mirror(self, children: [("value", "<redacted>")])
+  }
+}
+
+nonisolated extension ReallyMeProtoJoseJwsEncodeX509ProtectedHeaderResponse: Swift.CustomReflectable {
+  public var debugDescription: String { "ReallyMeProtoJoseJwsEncodeX509ProtectedHeaderResponse(<redacted>)" }
   public var customMirror: Mirror {
     Mirror(self, children: [("value", "<redacted>")])
   }

@@ -610,6 +610,30 @@ public object JoseOperationRequestKt {
     }
 
     /**
+     * `.reallyme.jose.v1.JoseJwsEncodeX509ProtectedHeaderRequest jws_encode_x509_protected_header = 1018 [json_name = "jwsEncodeX509ProtectedHeader"];`
+     */
+    public var jwsEncodeX509ProtectedHeader: me.really.jose.v1.JoseJwsEncodeX509ProtectedHeaderRequest
+      @kotlin.jvm.JvmName("getJwsEncodeX509ProtectedHeader")
+        get() = _builder.jwsEncodeX509ProtectedHeader
+      @kotlin.jvm.JvmName("setJwsEncodeX509ProtectedHeader")
+        set(value) {
+        _builder.jwsEncodeX509ProtectedHeader = value
+      }
+    /**
+     * `.reallyme.jose.v1.JoseJwsEncodeX509ProtectedHeaderRequest jws_encode_x509_protected_header = 1018 [json_name = "jwsEncodeX509ProtectedHeader"];`
+     */
+    public fun clearJwsEncodeX509ProtectedHeader() {
+      _builder.clearJwsEncodeX509ProtectedHeader()
+    }
+    /**
+     * `.reallyme.jose.v1.JoseJwsEncodeX509ProtectedHeaderRequest jws_encode_x509_protected_header = 1018 [json_name = "jwsEncodeX509ProtectedHeader"];`
+     * @return Whether the jwsEncodeX509ProtectedHeader field is set.
+     */
+    public fun hasJwsEncodeX509ProtectedHeader(): kotlin.Boolean {
+      return _builder.hasJwsEncodeX509ProtectedHeader()
+    }
+
+    /**
      * ```
      * Rust adapter: jwt/sign.rs#encode_signed_jwt_with_signer
      * Rust adapter: jwt/sign.rs#encode_signed_jwt_with_signer_and_header_options
@@ -955,6 +979,9 @@ public val me.really.jose.v1.JoseOperationRequestOrBuilder.jwsFrameUnauthenticat
 
 public val me.really.jose.v1.JoseOperationRequestOrBuilder.jwsComposeUnauthenticatedOrNull: me.really.jose.v1.JoseJwsTransportComposeRequest?
   get() = if (hasJwsComposeUnauthenticated()) getJwsComposeUnauthenticated() else null
+
+public val me.really.jose.v1.JoseOperationRequestOrBuilder.jwsEncodeX509ProtectedHeaderOrNull: me.really.jose.v1.JoseJwsEncodeX509ProtectedHeaderRequest?
+  get() = if (hasJwsEncodeX509ProtectedHeader()) getJwsEncodeX509ProtectedHeader() else null
 
 public val me.really.jose.v1.JoseOperationRequestOrBuilder.jwtSignWithProviderOrNull: me.really.jose.v1.JoseJwtSignWithProviderRequest?
   get() = if (hasJwtSignWithProvider()) getJwtSignWithProvider() else null

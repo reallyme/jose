@@ -15,6 +15,10 @@ internal object JoseContractValues {
     const val PROTO_RECURSION_DEPTH: Int = 64
     const val TEMPORAL_SKEW_SECONDS: Long = 300L
     const val DEFAULT_TEMPORAL_SKEW_SECONDS: Long = 60L
+    const val X509_HEADER_CERTIFICATES: Int = 8
+    const val X509_HEADER_CERTIFICATE_BYTES: Int = 16384
+    const val X509_HEADER_CHAIN_BYTES: Int = 65536
+    const val X509_HEADER_TEXT_BYTES: Int = 1024
     const val ACCEPTED_TYPE_VALUES: Int = 32
 }
 

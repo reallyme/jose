@@ -614,6 +614,7 @@ message JoseOperationResponse {
     JoseJwsInspectResponse jws_inspect = 1015;
     JoseJwsTransportFrameResponse jws_frame_unauthenticated = 1016;
     JoseJwsTransportComposeResponse jws_compose_unauthenticated = 1017;
+    JoseJwsEncodeX509ProtectedHeaderResponse jws_encode_x509_protected_header = 1018;
     JoseJwtSignWithProviderResponse jwt_sign_with_provider = 2010;
     JoseJwtClaimsParseResponse jwt_claims_parse = 2011;
     JoseJweDeriveKeyResponse jwe_derive_key = 3010;
@@ -693,6 +694,7 @@ message JoseOperationRequest {
     JoseJwsInspectRequest jws_inspect = 1015;
     JoseJwsTransportFrameRequest jws_frame_unauthenticated = 1016;
     JoseJwsTransportComposeRequest jws_compose_unauthenticated = 1017;
+    JoseJwsEncodeX509ProtectedHeaderRequest jws_encode_x509_protected_header = 1018;
     // Rust adapter: jwt/sign.rs#encode_signed_jwt_with_signer
     // Rust adapter: jwt/sign.rs#encode_signed_jwt_with_signer_and_header_options
     JoseJwtSignWithProviderRequest jwt_sign_with_provider = 2010;
@@ -760,6 +762,36 @@ message JoseJwsSignWithProviderRequest {
   optional uint32 max_compact_bytes = 5;
   // HS256 always rejects embedded JWKs; its provider retains the symmetric key.
   bool allow_embedded_jwk = 6;
+}
+
+// Encode a compact JWS protected header with an X.509 certificate chain.
+// Rust adapter: jws/encode_x509_protected_header.rs#encode_x509_protected_header
+message JoseJwsEncodeX509ProtectedHeaderRequest {
+  // An asymmetric external signing registration.
+  JoseExternalJwsAlgorithm algorithm = 1;
+  // SENSITIVE: nonempty caller type, bounded by X509_HEADER_TEXT_BYTES.
+  string typ = 2;
+  // SENSITIVE: optional caller key identifier, bounded by X509_HEADER_TEXT_BYTES.
+  optional string kid = 3;
+  // SENSITIVE: nonempty, caller-validated DER certificates in leaf-first order.
+  // Limits apply to the count, each certificate and aggregate DER bytes.
+  // Certificates are encoded verbatim. Chain validation and key binding are
+  // the responsibility of the caller or its trust provider.
+  repeated bytes certificate_chain_der = 4;
+}
+
+message JoseJwsX509ProtectedHeaderResult {
+  // SENSITIVE: exact compact UTF-8 JSON in alg, typ, kid (if present), x5c
+  // order. Each x5c entry uses padded standard Base64. Pass these bytes directly
+  // to JoseJwsSignWithProviderRequest.protected_header_json.
+  bytes protected_header_json = 1;
+}
+
+message JoseJwsEncodeX509ProtectedHeaderResponse {
+  oneof outcome {
+    JoseJwsX509ProtectedHeaderResult result = 1;
+    JoseError error = 2;
+  }
 }
 
 // Inspect compact framing and canonical base64url without authenticating it.
@@ -1133,6 +1165,10 @@ enum JoseContractLimit {
   JOSE_CONTRACT_LIMIT_PROTO_RECURSION_DEPTH = 64;
   JOSE_CONTRACT_LIMIT_TEMPORAL_SKEW_SECONDS = 300;
   JOSE_CONTRACT_LIMIT_DEFAULT_TEMPORAL_SKEW_SECONDS = 60;
+  JOSE_CONTRACT_LIMIT_X509_HEADER_CERTIFICATES = 8;
+  JOSE_CONTRACT_LIMIT_X509_HEADER_CERTIFICATE_BYTES = 16384;
+  JOSE_CONTRACT_LIMIT_X509_HEADER_CHAIN_BYTES = 65536;
+  JOSE_CONTRACT_LIMIT_X509_HEADER_TEXT_BYTES = 1024;
 }
 
 // Count limits are separate from byte and time ceilings, which may share the
@@ -1464,6 +1500,8 @@ enum JoseOperationKind {
   JOSE_OPERATION_KIND_EXTERNAL_SIGNATURE_PREPARE = 5000;
   // Rust variant: JoseOperationKind.ExternalSignatureComplete
   JOSE_OPERATION_KIND_EXTERNAL_SIGNATURE_COMPLETE = 5001;
+  // Rust variant: JoseOperationKind.JwsEncodeX509ProtectedHeader
+  JOSE_OPERATION_KIND_JWS_ENCODE_X509_PROTECTED_HEADER = 1018;
 }
 
 // Semantic native transport classes; C ABI numeric representations remain an
