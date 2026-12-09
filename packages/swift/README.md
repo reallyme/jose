@@ -34,7 +34,7 @@ recipient authorization.
 The `signJWS(protectedHeaderJSON:payload:provider:)` and
 `signJWT(claimsJSON:jwkJSON:provider:)` overloads accept a
 `ReallyMeJOSESignatureProvider`. `ReallyMeJOSECryptoSignatureProvider` uses the
-published Crypto 0.5.4 SDK for software keys or an existing Secure Enclave
+published Crypto 0.5.5 SDK for software keys or an existing Secure Enclave
 signing handle. Call `close()` when finished; it clears local storage without
 deleting the platform key. JOSE validates inputs and verifies the returned
 signature in the shared core. These overloads support EdDSA, ES256 and ES256K;

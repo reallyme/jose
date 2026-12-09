@@ -1,5 +1,5 @@
 {
-  "originHash" : "12641bbab0775bd53f886387b9d6652f6d097021aa249b1f91ed5535b4e75d1d",
+  "originHash" : "e93d879a03b2aa83cee2ca154450d88d8665d5c13bc30480c187290fa6227892",
   "pins" : [
     {
       "identity" : "codec",
@@ -15,8 +15,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/reallyme/crypto.git",
       "state" : {
-        "revision" : "22ff74fc43fa793e7d2246b366b9ff873bbf261d",
-        "version" : "0.5.4"
+        "revision" : "f968f771caaa22a498f6929229fcd6255fae498f",
+        "version" : "0.5.5"
       }
     },
     {
