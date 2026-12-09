@@ -36,7 +36,7 @@ export function swiftCleanup(schema, header) {
       const property = camel(field);
       if (type === "bytes") {
         statements.push(cardinality === "repeated"
-          ? `  for index in message.${property}.indices { ReallyMeJOSEMemory.clearOwned(&message.${property}[index]) }`
+          ? `  for index in message.${property}.indices {\n    ReallyMeJOSEMemory.clearOwned(&message.${property}[index])\n  }`
           : `  ReallyMeJOSEMemory.clearOwned(&message.${property})`);
       }
       if (messageNames.has(type)) {

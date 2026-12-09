@@ -70,7 +70,9 @@ func clearSensitiveFields(_ message: inout ReallyMeProtoJoseJwsSignWithProviderR
 }
 
 func clearSensitiveFields(_ message: inout ReallyMeProtoJoseJwsEncodeX509ProtectedHeaderRequest) {
-  for index in message.certificateChainDer.indices { ReallyMeJOSEMemory.clearOwned(&message.certificateChainDer[index]) }
+  for index in message.certificateChainDer.indices {
+    ReallyMeJOSEMemory.clearOwned(&message.certificateChainDer[index])
+  }
   message = ReallyMeProtoJoseJwsEncodeX509ProtectedHeaderRequest()
 }
 

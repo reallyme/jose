@@ -49,7 +49,7 @@ message JoseOperationRequest {
     "if message.hasInput { clearSensitiveFields(&message.input) }",
     "for index in message.receipts.indices { clearSensitiveFields(&message.receipts[index]) }",
     "ReallyMeJOSEMemory.clearOwned(&message.privateKey)",
-    "for index in message.certificates.indices { ReallyMeJOSEMemory.clearOwned(&message.certificates[index]) }",
+    "for index in message.certificates.indices {\n    ReallyMeJOSEMemory.clearOwned(&message.certificates[index])\n  }",
   ]) {
     assert.ok(jwt.includes(cleanup));
     assert.ok(jwt.indexOf(cleanup) < jwt.indexOf("message = ReallyMeProtoJoseJwtRequest()"));
