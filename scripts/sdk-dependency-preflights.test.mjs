@@ -8,7 +8,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
 import { test } from "node:test";
-import { hasDependencyUpdateEvidence, qualifyingPushRun } from "./plan-sdk-preflights.mjs";
+import { hasDependencyUpdateEvidence, qualifyingPushRun, waitForIndexedCiRun } from "./plan-sdk-preflights.mjs";
 
 const repository = "reallyme/jose";
 const sha = "1".repeat(40);
@@ -50,6 +50,31 @@ test("requires the source-bound Required CI gate and successful Rust lock marker
   ]) {
     assert.equal(hasDependencyUpdateEvidence(jobs, run), false);
   }
+});
+
+test("waits for the exact successful CI attempt to appear in the release evidence index", async () => {
+  const candidate = githubEvent.workflow_run;
+  const responses = [
+    [{ workflow_runs: [] }],
+    [{ workflow_runs: [{ ...candidate, run_attempt: 1 }, { ...candidate, head_sha: otherSha }] }],
+    [{ workflow_runs: [candidate] }],
+  ];
+  const pauses = [];
+  await waitForIndexedCiRun(run, () => responses.shift(), {
+    attempts: 3, pause: async (milliseconds) => { pauses.push(milliseconds); },
+  });
+  assert.equal(responses.length, 0);
+  assert.deepEqual(pauses, [60_000, 60_000]);
+});
+
+test("fails closed if the release evidence index remains empty or is malformed", async () => {
+  const options = { attempts: 1, pause: async () => assert.fail("unexpected delay") };
+  await assert.rejects(waitForIndexedCiRun(run, () => [{ workflow_runs: [] }], options), {
+    message: "ci-run-not-indexed",
+  });
+  await assert.rejects(waitForIndexedCiRun(run, () => [{}], options), {
+    message: "incomplete-ci-run-index",
+  });
 });
 
 test("the Rust CI marker compares the workspace lock across the push range", (t) => {

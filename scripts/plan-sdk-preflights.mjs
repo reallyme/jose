@@ -4,12 +4,15 @@
 
 import { execFileSync } from "node:child_process";
 import { appendFileSync, readFileSync } from "node:fs";
+import { setTimeout as delay } from "node:timers/promises";
 import { pathToFileURL } from "node:url";
 
 const repositoryName = "reallyme/jose";
 const requiredCiJob = "Required CI";
 const rustVerificationJob = "code / Verify Rust, WASM and TypeScript";
 const dependencyMarker = "Require SDK dependency preflights";
+const evidencePollIntervalMs = 60_000;
+const evidenceAttempts = 31;
 
 export function qualifyingPushRun(event) {
   const repository = event?.repository;
@@ -39,7 +42,24 @@ export function hasDependencyUpdateEvidence(jobs, run) {
   return markers.length === 1 && markers[0].status === "completed" && markers[0].conclusion === "success";
 }
 
-function plan() {
+export async function waitForIndexedCiRun(run, readRuns, { pause = delay, attempts = evidenceAttempts } = {}) {
+  for (let attempt = 1; attempt <= attempts; attempt += 1) {
+    const pages = readRuns();
+    if (!Array.isArray(pages) || pages.length === 0 ||
+        pages.some((page) => !Array.isArray(page?.workflow_runs))) {
+      throw new PreflightPlanError("incomplete-ci-run-index");
+    }
+    if (pages.some(({ workflow_runs }) => workflow_runs.some((candidate) =>
+      candidate?.id === run.id && candidate.run_attempt === run.attempt && candidate.head_sha === run.sha &&
+      candidate.head_repository?.full_name === repositoryName && candidate.path === ".github/workflows/ci.yml" &&
+      candidate.event === "push" && candidate.head_branch === "main" &&
+      candidate.status === "completed" && candidate.conclusion === "success"))) return;
+    if (attempt < attempts) await pause(evidencePollIntervalMs);
+  }
+  throw new PreflightPlanError("ci-run-not-indexed");
+}
+
+async function plan() {
   if (process.env.GITHUB_REPOSITORY !== repositoryName || process.env.GITHUB_EVENT_NAME !== "workflow_run") {
     throw new PreflightPlanError("unexpected-workflow-context");
   }
@@ -62,6 +82,12 @@ function plan() {
     return;
   }
   const version = execFileSync(process.execPath, ["scripts/verify_sdk_release_version.mjs", "--print"], commandOptions).trim();
+  // The workflow_run event can arrive before this run appears in the
+  // status-filtered list that Release Readiness uses to qualify a candidate.
+  const runsEndpoint = `repos/${repositoryName}/actions/workflows/ci.yml/runs?branch=main&head_sha=${run.sha}&status=success&per_page=100`;
+  await waitForIndexedCiRun(run, () => JSON.parse(execFileSync(
+    "gh", ["api", "--hostname", "github.com", "--paginate", "--slurp", runsEndpoint], commandOptions,
+  )));
   appendFileSync(process.env.GITHUB_OUTPUT, `source_sha=${run.sha}\nversion=${version}\n`);
 }
 
@@ -69,7 +95,7 @@ class PreflightPlanError extends Error {}
 
 if (process.argv[1] !== undefined && pathToFileURL(process.argv[1]).href === import.meta.url) {
   try {
-    plan();
+    await plan();
   } catch (error) {
     const code = error instanceof PreflightPlanError ? error.message : "sdk-preflight-plan-failed";
     console.error(`SDK preflight planning failed (${code}).`);
