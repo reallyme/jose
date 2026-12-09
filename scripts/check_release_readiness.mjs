@@ -101,12 +101,11 @@ runNodeCheck("scripts/publish_crates_in_order.test.mjs");
 runNodeCheck("scripts/release_crate_archives.test.mjs");
 runNodeCheck("scripts/with_maven_download_retries.test.mjs");
 
-const crateVersion = "0.8.3";
+const crateVersion = "0.9.0";
 const protoCrateVersion = crateVersion;
 const buffaVersion = "0.1.3";
-const cryptoVersion = "0.5.1";
-const rustCryptoVersion = "0.5.2";
-const codecVersion = "0.4.7";
+const cryptoVersion = "0.5.4";
+const codecVersion = "0.4.8";
 const protobufEsVersion = "2.17.0";
 const protobufJvmVersion = "4.36.2";
 const protobufSwiftVersion = "1.41.0";
@@ -267,8 +266,8 @@ assertContains(
   "Cargo.toml",
   `reallyme-jose-proto = { version = "^${protoCrateVersion}", path = "crates/proto", default-features = false }`,
 );
-const cargoCryptoFloor = cargoFloor("Cargo.toml", /^reallyme-crypto = \{ version = "([^"]+)", default-features = false \}$/mu, rustCryptoVersion);
-const fuzzCryptoFloor = cargoFloor("fuzz/Cargo.toml", /^reallyme-crypto = \{ version = "([^"]+)", default-features = false, features = \["jwk"\] \}$/mu, rustCryptoVersion);
+const cargoCryptoFloor = cargoFloor("Cargo.toml", /^reallyme-crypto = \{ version = "([^"]+)", default-features = false \}$/mu, cryptoVersion);
+const fuzzCryptoFloor = cargoFloor("fuzz/Cargo.toml", /^reallyme-crypto = \{ version = "([^"]+)", default-features = false, features = \["jwk"\] \}$/mu, cryptoVersion);
 const fuzzBuffaFloor = cargoFloor("fuzz/Cargo.toml", /^buffa = \{ package = "reallyme-buffa", version = "([^"]+)" \}$/mu, buffaVersion);
 assertNotContains("Cargo.toml", "reallyme-codec = { path");
 assertNotContains("Cargo.toml", "reallyme-crypto = { path");
@@ -607,7 +606,7 @@ for (const [dependencyLock, directFloors] of [
   [fuzzLock, new Map([["reallyme-crypto", fuzzCryptoFloor], ["reallyme-buffa", fuzzBuffaFloor]])],
 ]) {
   const seen = new Set();
-  const familyFloors = new Map([["codec", codecVersion], ["crypto", rustCryptoVersion], ["buffa", buffaVersion]]);
+  const familyFloors = new Map([["codec", codecVersion], ["crypto", cryptoVersion], ["buffa", buffaVersion]]);
   // Check every occurrence so an incompatible transitive release cannot hide
   // beside a compatible direct dependency.
   for (const entry of dependencyLock.split("[[package]]").slice(1)) {
@@ -1594,7 +1593,7 @@ assertContains(swiftReleaseWorkflow, "gh release create");
 assertContains(swiftReleaseWorkflow, "--notes-file -");
 assertContains(
   swiftReleaseWorkflow,
-  "- fix compilation of JOSE's JWT proof harnesses when downstream Rust projects run Kani",
+  "- encode X.509 protected headers for provider-backed JWS signing",
 );
 assertContains(swiftReleaseWorkflow, 'git tag "v${RELEASE_VERSION}" "${tag_target}"');
 assertContains(swiftReleaseWorkflow, "--verify-tag");

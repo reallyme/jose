@@ -4,8 +4,8 @@
 # To regenerate this file, run: ./gradlew :dependencies --write-locks
 com.google.code.gson:gson:2.15.0=runtimeClasspath,testCompileClasspath,testRuntimeClasspath
 com.google.errorprone:error_prone_annotations:2.50.0=runtimeClasspath,testCompileClasspath,testRuntimeClasspath
-com.google.protobuf:protobuf-javalite:4.36.2=compileClasspath,runtimeClasspath,testCompileClasspath,testRuntimeClasspath
-com.google.protobuf:protobuf-kotlin-lite:4.36.2=compileClasspath,runtimeClasspath,testCompileClasspath,testRuntimeClasspath
+com.google.protobuf:protobuf-javalite:4.37.0=compileClasspath,runtimeClasspath,testCompileClasspath,testRuntimeClasspath
+com.google.protobuf:protobuf-kotlin-lite:4.37.0=compileClasspath,runtimeClasspath,testCompileClasspath,testRuntimeClasspath
 fr.acinq.secp256k1:secp256k1-kmp-jni-common:0.25.0=runtimeClasspath,testRuntimeClasspath
 fr.acinq.secp256k1:secp256k1-kmp-jni-jvm-darwin:0.25.0=runtimeClasspath,testRuntimeClasspath
 fr.acinq.secp256k1:secp256k1-kmp-jni-jvm-extract:0.25.0=runtimeClasspath,testRuntimeClasspath
@@ -14,8 +14,8 @@ fr.acinq.secp256k1:secp256k1-kmp-jni-jvm-mingw:0.25.0=runtimeClasspath,testRunti
 fr.acinq.secp256k1:secp256k1-kmp-jni-jvm:0.25.0=runtimeClasspath,testRuntimeClasspath
 fr.acinq.secp256k1:secp256k1-kmp-jvm:0.25.0=runtimeClasspath,testRuntimeClasspath
 fr.acinq.secp256k1:secp256k1-kmp:0.25.0=runtimeClasspath,testRuntimeClasspath
-me.really:codec:0.4.7=runtimeClasspath,testRuntimeClasspath
-me.really:crypto:0.5.3=compileClasspath,runtimeClasspath,testCompileClasspath,testRuntimeClasspath
+me.really:codec:0.4.8=runtimeClasspath,testRuntimeClasspath
+me.really:crypto:0.5.4=compileClasspath,runtimeClasspath,testCompileClasspath,testRuntimeClasspath
 org.apiguardian:apiguardian-api:1.1.2=testCompileClasspath
 org.bouncycastle:bcpg-jdk18on:1.87=kotlinBouncyCastleConfiguration
 org.bouncycastle:bcpkix-jdk18on:1.87=kotlinBouncyCastleConfiguration

@@ -247,5 +247,7 @@ jobs:
             git push origin "refs/tags/v${RELEASE_VERSION}"
           fi
           gh release create "v${RELEASE_VERSION}" build/swift/ReallyMeJOSEFFI.xcframework.zip --verify-tag --title "ReallyMe JOSE v${RELEASE_VERSION}" --notes-file - <<'RELEASE_NOTES'
-          - fix compilation of JOSE's JWT proof harnesses when downstream Rust projects run Kani
+          - encode X.509 protected headers for provider-backed JWS signing
+          - rebuild JOSE SDKs with Crypto 0.5.4 and Codec 0.4.8
+          - Rust callers with exhaustive matches on the generated operation and limit enums must handle the new X.509 variants
           RELEASE_NOTES
