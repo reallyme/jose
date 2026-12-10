@@ -11,7 +11,8 @@ import me.really.jose.v1.JoseSignatureEncoding
 public class ReallyMeJoseAndroidSignatureProvider private constructor(
     private val handle: ByteArray,
     private val boundPublicKey: ByteArray,
-) : ReallyMeJoseSignatureProvider, AutoCloseable {
+) : ReallyMeJoseSignatureProvider,
+    AutoCloseable {
     private var closed: Boolean = false
     override val algorithm: ReallyMeJoseSignatureAlgorithm = ReallyMeJoseSignatureAlgorithm.ES256
     override val encoding: JoseSignatureEncoding = JoseSignatureEncoding.JOSE_SIGNATURE_ENCODING_DER

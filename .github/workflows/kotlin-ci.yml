@@ -47,7 +47,7 @@ jobs:
         run: node --test scripts/with_maven_download_retries.test.mjs
       - name: Test typed JVM facade and native JAR
         shell: bash
-        run: bash scripts/with_maven_download_retries.sh packages/kotlin/gradlew -p packages/kotlin --no-daemon test verifyJarContainsNativeResources
+        run: bash scripts/with_maven_download_retries.sh packages/kotlin/gradlew -p packages/kotlin --no-daemon check verifyJarContainsNativeResources
 
   verify:
     name: Verify all JVM targets

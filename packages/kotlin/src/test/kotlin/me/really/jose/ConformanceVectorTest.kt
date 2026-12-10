@@ -7,7 +7,6 @@ package me.really.jose
 import com.google.gson.JsonElement
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
-import java.io.InputStreamReader
 import me.really.jose.v1.JoseError
 import me.really.jose.v1.JoseJwsVerifyRequest
 import me.really.jose.v1.JoseJwtDecodeUnsignedRequest
@@ -15,6 +14,7 @@ import me.really.jose.v1.JoseJwtTemporalValidationPolicy
 import me.really.jose.v1.JoseJwtVerifyRequest
 import me.really.jose.v1.JoseOperationRequest
 import me.really.jose.v1.JoseOperationResponse
+import java.io.InputStreamReader
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
@@ -71,9 +71,11 @@ class ConformanceVectorTest {
     fun binaryAndProtoJsonWireRoutesAreByteIdentical() {
         val vector = vectorCases("unsigned-jwt.json").first()
         val compact = requiredString(vector, "compact")
-        val request = JoseOperationRequest.newBuilder()
-            .setJwtDecodeUnsigned(JoseJwtDecodeUnsignedRequest.newBuilder().setCompact(compact))
-            .build()
+        val request =
+            JoseOperationRequest
+                .newBuilder()
+                .setJwtDecodeUnsigned(JoseJwtDecodeUnsignedRequest.newBuilder().setCompact(compact))
+                .build()
         val binary = request.toByteArray()
         val json = """{"jwtDecodeUnsigned":{"compact":"$compact"}}""".toByteArray()
         val binaryResponse = ReallyMeJose.executeWireRequest(binary)
@@ -104,9 +106,12 @@ class ConformanceVectorTest {
             jsonResponse.fill(0)
         }
 
-        val unsupportedRequest = JoseOperationRequest.newBuilder()
-            .setJwsVerify(JoseJwsVerifyRequest.newBuilder().setAlgorithmValue(999))
-            .build().toByteArray()
+        val unsupportedRequest =
+            JoseOperationRequest
+                .newBuilder()
+                .setJwsVerify(JoseJwsVerifyRequest.newBuilder().setAlgorithmValue(999))
+                .build()
+                .toByteArray()
         val unsupportedResponse = ReallyMeJose.executeWireRequest(unsupportedRequest)
         try {
             val response = JoseOperationResponse.parseFrom(unsupportedResponse)
@@ -124,17 +129,26 @@ class ConformanceVectorTest {
         val vector = vectorCases("signed-jwt.json").first()
         val jwk = requiredObject(vector, "verification_jwk").toString().toByteArray()
         val publicKey = decodeVectorHex(requiredString(vector, "public_key_hex"))
-        val request = JoseOperationRequest.newBuilder().setJwtVerify(
-            JoseJwtVerifyRequest.newBuilder()
-                .setCompact(requiredString(vector, "compact"))
-                .setJwkJson(com.google.protobuf.ByteString.copyFrom(jwk))
-                .setPublicKey(com.google.protobuf.ByteString.copyFrom(publicKey))
-                .setVerification(
-                    me.really.jose.v1.JoseJwtVerificationPolicy.newBuilder().setClaims(
-                        JoseJwtTemporalValidationPolicy.newBuilder().setRequireExp(true),
-                    ),
-                ),
-        ).build().toByteArray()
+        val request =
+            JoseOperationRequest
+                .newBuilder()
+                .setJwtVerify(
+                    JoseJwtVerifyRequest
+                        .newBuilder()
+                        .setCompact(requiredString(vector, "compact"))
+                        .setJwkJson(
+                            com.google.protobuf.ByteString
+                                .copyFrom(jwk),
+                        ).setPublicKey(
+                            com.google.protobuf.ByteString
+                                .copyFrom(publicKey),
+                        ).setVerification(
+                            me.really.jose.v1.JoseJwtVerificationPolicy.newBuilder().setClaims(
+                                JoseJwtTemporalValidationPolicy.newBuilder().setRequireExp(true),
+                            ),
+                        ),
+                ).build()
+                .toByteArray()
         val responseBytes = ReallyMeJose.executeWireRequest(request)
         try {
             val response = JoseOperationResponse.parseFrom(responseBytes)
@@ -160,30 +174,33 @@ private fun assertBoundaryError(bytes: ByteArray, expected: ReallyMeJoseErrorRea
     assertEquals(expected, reason(response.boundaryError))
 }
 
-private fun branch(error: JoseError): ReallyMeJoseErrorBranch = when (error.errorCase) {
-    JoseError.ErrorCase.PRIMITIVE -> ReallyMeJoseErrorBranch.PRIMITIVE
-    JoseError.ErrorCase.PROVIDER -> ReallyMeJoseErrorBranch.PROVIDER
-    JoseError.ErrorCase.BACKEND -> ReallyMeJoseErrorBranch.BACKEND
-    else -> throw AssertionError("wire error branch is missing")
-}
-
-private fun reason(error: JoseError): ReallyMeJoseErrorReason {
-    val code = when (error.errorCase) {
-        JoseError.ErrorCase.PRIMITIVE -> error.primitive.reasonValue
-        JoseError.ErrorCase.PROVIDER -> error.provider.reasonValue
-        JoseError.ErrorCase.BACKEND -> error.backend.reasonValue
+private fun branch(error: JoseError): ReallyMeJoseErrorBranch =
+    when (error.errorCase) {
+        JoseError.ErrorCase.PRIMITIVE -> ReallyMeJoseErrorBranch.PRIMITIVE
+        JoseError.ErrorCase.PROVIDER -> ReallyMeJoseErrorBranch.PROVIDER
+        JoseError.ErrorCase.BACKEND -> ReallyMeJoseErrorBranch.BACKEND
         else -> throw AssertionError("wire error branch is missing")
     }
+
+private fun reason(error: JoseError): ReallyMeJoseErrorReason {
+    val code =
+        when (error.errorCase) {
+            JoseError.ErrorCase.PRIMITIVE -> error.primitive.reasonValue
+            JoseError.ErrorCase.PROVIDER -> error.provider.reasonValue
+            JoseError.ErrorCase.BACKEND -> error.backend.reasonValue
+            else -> throw AssertionError("wire error branch is missing")
+        }
     return ReallyMeJoseErrorReason.entries.firstOrNull { it.code == code }
         ?: throw AssertionError("wire error reason is unknown")
 }
 
 private fun runJwsCase(vector: JsonObject) {
-    val algorithm = when (requiredString(vector, "alg")) {
-        "EdDSA" -> ReallyMeJoseSignatureAlgorithm.ED_DSA
-        "ES256" -> ReallyMeJoseSignatureAlgorithm.ES256
-        else -> throw AssertionError("unsupported JWS vector algorithm")
-    }
+    val algorithm =
+        when (requiredString(vector, "alg")) {
+            "EdDSA" -> ReallyMeJoseSignatureAlgorithm.ED_DSA
+            "ES256" -> ReallyMeJoseSignatureAlgorithm.ES256
+            else -> throw AssertionError("unsupported JWS vector algorithm")
+        }
     val publicKey = decodeVectorHex(requiredString(vector, "public_key_hex"))
     try {
         val expectedError = optionalString(vector, "expected_error")
@@ -203,25 +220,31 @@ private fun runSignedJwtCase(vector: JsonObject) {
     val publicKey = decodeVectorHex(requiredString(vector, "public_key_hex"))
     val jwk = requiredObject(vector, "verification_jwk").toString().toByteArray(Charsets.UTF_8)
     try {
-        val temporalPolicy = vector.get("now_unix")?.takeUnless(JsonElement::isJsonNull)?.asLong?.let { now ->
-            assertEquals("strict", optionalString(vector, "temporal_policy") ?: "strict")
-            ReallyMeJoseJwtClaimsPolicy(
-                true,
-                false,
-                false,
-                60,
-                60,
-                now,
-                "did:me:verifier",
-            )
-        }
+        val temporalPolicy =
+            vector.get("now_unix")?.takeUnless(JsonElement::isJsonNull)?.asLong?.let { now ->
+                assertEquals("strict", optionalString(vector, "temporal_policy") ?: "strict")
+                ReallyMeJoseJwtClaimsPolicy(
+                    true,
+                    false,
+                    false,
+                    60,
+                    60,
+                    now,
+                    "did:me:verifier",
+                )
+            }
         val expected = vector.get("expected_claims_json")
         val expectedError = optionalString(vector, "expected_error")
         if (expected != null && !expected.isJsonNull) {
-            val actual = ReallyMeJose.verifyJwt(
-                requiredString(vector, "compact"), jwk, publicKey,
-                verification = temporalPolicy?.let { ReallyMeJoseJwtVerification.Claims(it) } ?: ReallyMeJoseJwtVerification.SignatureOnly,
-            )
+            val actual =
+                ReallyMeJose.verifyJwt(
+                    requiredString(vector, "compact"),
+                    jwk,
+                    publicKey,
+                    verification =
+                        temporalPolicy?.let { ReallyMeJoseJwtVerification.Claims(it) }
+                            ?: ReallyMeJoseJwtVerification.SignatureOnly,
+                )
             try {
                 assertEquals(expected, parseJsonBytes(actual))
             } finally {
@@ -229,10 +252,15 @@ private fun runSignedJwtCase(vector: JsonObject) {
             }
         } else {
             assertTypedFailure(expectedJwtReason(requireNotNull(expectedError))) {
-                ReallyMeJose.verifyJwt(
-                    requiredString(vector, "compact"), jwk, publicKey,
-                    verification = temporalPolicy?.let { ReallyMeJoseJwtVerification.Claims(it) } ?: ReallyMeJoseJwtVerification.SignatureOnly,
-                ).fill(0)
+                ReallyMeJose
+                    .verifyJwt(
+                        requiredString(vector, "compact"),
+                        jwk,
+                        publicKey,
+                        verification =
+                            temporalPolicy?.let { ReallyMeJoseJwtVerification.Claims(it) }
+                                ?: ReallyMeJoseJwtVerification.SignatureOnly,
+                    ).fill(0)
             }
         }
     } finally {
@@ -259,38 +287,48 @@ private fun runUnsignedJwtCase(vector: JsonObject) {
 }
 
 private fun runJweCase(vector: JsonObject) {
-    val keyHex = optionalString(vector, "recipient_private_key_hex")
-        ?: optionalString(vector, "cek_hex")
-        ?: throw AssertionError("JWE vector key is missing")
+    val keyHex =
+        optionalString(vector, "recipient_private_key_hex")
+            ?: optionalString(vector, "cek_hex")
+            ?: throw AssertionError("JWE vector key is missing")
     val key = decodeVectorHex(keyHex)
     try {
-        val keyManagement = when (requiredString(vector, "alg")) {
-            "ECDH-ES" -> when (key.size) {
-                32 -> ReallyMeJoseJweKeyManagementAlgorithm.ECDH_ES_P256
-                48 -> ReallyMeJoseJweKeyManagementAlgorithm.ECDH_ES_P384
-                66 -> ReallyMeJoseJweKeyManagementAlgorithm.ECDH_ES_P521
-                else -> throw AssertionError("unsupported ECDH-ES vector key length")
+        val keyManagement =
+            when (requiredString(vector, "alg")) {
+                "ECDH-ES" ->
+                    when (key.size) {
+                        32 -> ReallyMeJoseJweKeyManagementAlgorithm.ECDH_ES_P256
+                        48 -> ReallyMeJoseJweKeyManagementAlgorithm.ECDH_ES_P384
+                        66 -> ReallyMeJoseJweKeyManagementAlgorithm.ECDH_ES_P521
+                        else -> throw AssertionError("unsupported ECDH-ES vector key length")
+                    }
+                else -> ReallyMeJoseJweKeyManagementAlgorithm.DIRECT
             }
-            else -> ReallyMeJoseJweKeyManagementAlgorithm.DIRECT
-        }
-        val contentEncryption = when (requiredString(vector, "enc")) {
-            "A192GCM" -> ReallyMeJoseJweContentEncryptionAlgorithm.A192_GCM
-            "A256GCM" -> ReallyMeJoseJweContentEncryptionAlgorithm.A256_GCM
-            else -> ReallyMeJoseJweContentEncryptionAlgorithm.A128_GCM
-        }
+        val contentEncryption =
+            when (requiredString(vector, "enc")) {
+                "A192GCM" -> ReallyMeJoseJweContentEncryptionAlgorithm.A192_GCM
+                "A256GCM" -> ReallyMeJoseJweContentEncryptionAlgorithm.A256_GCM
+                else -> ReallyMeJoseJweContentEncryptionAlgorithm.A128_GCM
+            }
         val expected = vector.get("expected_plaintext_json")
         val expectedError = optionalString(vector, "expected_error")
-        val headerPolicy = if (optionalString(vector, "zip") == "DEF") {
-            ReallyMeJoseJweHeaderPolicy(
-                allowedCompressionAlgorithms = listOf(ReallyMeJoseJweCompressionAlgorithm.DEFLATE),
-            )
-        } else {
-            null
-        }
+        val headerPolicy =
+            if (optionalString(vector, "zip") == "DEF") {
+                ReallyMeJoseJweHeaderPolicy(
+                    allowedCompressionAlgorithms = listOf(ReallyMeJoseJweCompressionAlgorithm.DEFLATE),
+                )
+            } else {
+                null
+            }
         if (expected != null && !expected.isJsonNull) {
-            val actual = ReallyMeJose.decryptJwe(
-                requiredString(vector, "compact"), keyManagement, contentEncryption, key, headerPolicy,
-            )
+            val actual =
+                ReallyMeJose.decryptJwe(
+                    requiredString(vector, "compact"),
+                    keyManagement,
+                    contentEncryption,
+                    key,
+                    headerPolicy,
+                )
             try {
                 assertEquals(expected, parseJsonBytes(actual))
             } finally {
@@ -298,9 +336,14 @@ private fun runJweCase(vector: JsonObject) {
             }
         } else {
             assertTypedFailure(expectedJweReason(requireNotNull(expectedError))) {
-                ReallyMeJose.decryptJwe(
-                    requiredString(vector, "compact"), keyManagement, contentEncryption, key, headerPolicy,
-                ).fill(0)
+                ReallyMeJose
+                    .decryptJwe(
+                        requiredString(vector, "compact"),
+                        keyManagement,
+                        contentEncryption,
+                        key,
+                        headerPolicy,
+                    ).fill(0)
             }
         }
     } finally {
@@ -308,65 +351,66 @@ private fun runJweCase(vector: JsonObject) {
     }
 }
 
-private fun assertTypedFailure(
-    reason: ReallyMeJoseErrorReason,
-    operation: () -> Unit,
-) {
+private fun assertTypedFailure(reason: ReallyMeJoseErrorReason, operation: () -> Unit) {
     val failure = assertFailsWith<ReallyMeJoseException.JoseFailure>(block = operation)
     assertEquals(ReallyMeJoseErrorBranch.PRIMITIVE, failure.branch)
     assertEquals(reason, failure.reason)
 }
 
-private fun expectedJwsReason(name: String): ReallyMeJoseErrorReason = when (name) {
-    "InvalidCompactEncoding" -> ReallyMeJoseErrorReason.COMMON_INVALID_COMPACT
-    "HeaderMismatch" -> ReallyMeJoseErrorReason.JWS_HEADER_MISMATCH
-    "BadSignatureBase64" -> ReallyMeJoseErrorReason.JWS_BAD_SIGNATURE_BASE64
-    "InvalidSignature" -> ReallyMeJoseErrorReason.JWS_INVALID_SIGNATURE
-    else -> throw AssertionError("unknown JWS vector error")
-}
+private fun expectedJwsReason(name: String): ReallyMeJoseErrorReason =
+    when (name) {
+        "InvalidCompactEncoding" -> ReallyMeJoseErrorReason.COMMON_INVALID_COMPACT
+        "HeaderMismatch" -> ReallyMeJoseErrorReason.JWS_HEADER_MISMATCH
+        "BadSignatureBase64" -> ReallyMeJoseErrorReason.JWS_BAD_SIGNATURE_BASE64
+        "InvalidSignature" -> ReallyMeJoseErrorReason.JWS_INVALID_SIGNATURE
+        else -> throw AssertionError("unknown JWS vector error")
+    }
 
-private fun expectedJwtReason(name: String): ReallyMeJoseErrorReason = when (name.substringBefore(':')) {
-    "InvalidJwtFormat" -> ReallyMeJoseErrorReason.COMMON_INVALID_COMPACT
-    "InvalidHeader" -> ReallyMeJoseErrorReason.JWT_INVALID_HEADER
-    "UnsupportedAlgorithm" -> ReallyMeJoseErrorReason.JWT_UNSUPPORTED_ALGORITHM
-    "AlgorithmMismatch" -> ReallyMeJoseErrorReason.JWT_ALGORITHM_MISMATCH
-    "KeyIdMismatch" -> ReallyMeJoseErrorReason.JWT_KID_POLICY_MISMATCH
-    "InvalidSignature" -> ReallyMeJoseErrorReason.JWT_INVALID_SIGNATURE
-    "MissingRequiredTemporalClaim" -> ReallyMeJoseErrorReason.JWT_MISSING_REQUIRED_TEMPORAL_CLAIM
-    "InvalidTemporalClaimValue" -> ReallyMeJoseErrorReason.JWT_INVALID_TEMPORAL_CLAIM_VALUE
-    "Expired" -> ReallyMeJoseErrorReason.JWT_EXPIRED
-    "NotYetValid" -> ReallyMeJoseErrorReason.JWT_NOT_YET_VALID
-    "IssuedAtInFuture" -> ReallyMeJoseErrorReason.JWT_ISSUED_AT_IN_FUTURE
-    else -> throw AssertionError("unknown JWT vector error")
-}
+private fun expectedJwtReason(name: String): ReallyMeJoseErrorReason =
+    when (name.substringBefore(':')) {
+        "InvalidJwtFormat" -> ReallyMeJoseErrorReason.COMMON_INVALID_COMPACT
+        "InvalidHeader" -> ReallyMeJoseErrorReason.JWT_INVALID_HEADER
+        "UnsupportedAlgorithm" -> ReallyMeJoseErrorReason.JWT_UNSUPPORTED_ALGORITHM
+        "AlgorithmMismatch" -> ReallyMeJoseErrorReason.JWT_ALGORITHM_MISMATCH
+        "KeyIdMismatch" -> ReallyMeJoseErrorReason.JWT_KID_POLICY_MISMATCH
+        "InvalidSignature" -> ReallyMeJoseErrorReason.JWT_INVALID_SIGNATURE
+        "MissingRequiredTemporalClaim" -> ReallyMeJoseErrorReason.JWT_MISSING_REQUIRED_TEMPORAL_CLAIM
+        "InvalidTemporalClaimValue" -> ReallyMeJoseErrorReason.JWT_INVALID_TEMPORAL_CLAIM_VALUE
+        "Expired" -> ReallyMeJoseErrorReason.JWT_EXPIRED
+        "NotYetValid" -> ReallyMeJoseErrorReason.JWT_NOT_YET_VALID
+        "IssuedAtInFuture" -> ReallyMeJoseErrorReason.JWT_ISSUED_AT_IN_FUTURE
+        else -> throw AssertionError("unknown JWT vector error")
+    }
 
-private fun expectedJweReason(name: String): ReallyMeJoseErrorReason = when (name) {
-    "InvalidCompact" -> ReallyMeJoseErrorReason.COMMON_INVALID_COMPACT
-    "InvalidEncoding" -> ReallyMeJoseErrorReason.COMMON_INVALID_ENCODING
-    "InvalidHeader" -> ReallyMeJoseErrorReason.JWE_INVALID_HEADER
-    "UnsupportedKeyManagementAlgorithm" -> ReallyMeJoseErrorReason.JWE_UNSUPPORTED_KEY_MANAGEMENT_ALGORITHM
-    "UnsupportedContentEncryptionAlgorithm" -> ReallyMeJoseErrorReason.JWE_UNSUPPORTED_CONTENT_ENCRYPTION_ALGORITHM
-    "UnsupportedCompressionAlgorithm" -> ReallyMeJoseErrorReason.JWE_UNSUPPORTED_COMPRESSION_ALGORITHM
-    "MissingRequiredHeaderParameter" -> ReallyMeJoseErrorReason.JWE_MISSING_REQUIRED_HEADER_PARAMETER
-    "HeaderPolicyMismatch" -> ReallyMeJoseErrorReason.JWE_HEADER_POLICY_MISMATCH
-    "InvalidEncryptedKey" -> ReallyMeJoseErrorReason.JWE_INVALID_ENCRYPTED_KEY
-    "InvalidContentEncryptionKey" -> ReallyMeJoseErrorReason.JWE_INVALID_CONTENT_ENCRYPTION_KEY
-    "InvalidContentCipherInput" -> ReallyMeJoseErrorReason.JWE_INVALID_CONTENT_CIPHER_INPUT
-    "Decrypt" -> ReallyMeJoseErrorReason.JWE_DECRYPT_FAILED
-    "Encrypt" -> ReallyMeJoseErrorReason.JWE_ENCRYPT_FAILED
-    "InvalidKeyAgreementKey" -> ReallyMeJoseErrorReason.JWE_INVALID_KEY_AGREEMENT_KEY
-    "InvalidPayloadJson" -> ReallyMeJoseErrorReason.JWE_INVALID_PAYLOAD_JSON
-    "Compression" -> ReallyMeJoseErrorReason.JWE_COMPRESSION_FAILED
-    "Decompression" -> ReallyMeJoseErrorReason.JWE_DECOMPRESSION_FAILED
-    "DecompressedPlaintextTooLarge" -> ReallyMeJoseErrorReason.JWE_DECOMPRESSED_PLAINTEXT_TOO_LARGE
-    else -> throw AssertionError("unknown JWE vector error")
-}
+private fun expectedJweReason(name: String): ReallyMeJoseErrorReason =
+    when (name) {
+        "InvalidCompact" -> ReallyMeJoseErrorReason.COMMON_INVALID_COMPACT
+        "InvalidEncoding" -> ReallyMeJoseErrorReason.COMMON_INVALID_ENCODING
+        "InvalidHeader" -> ReallyMeJoseErrorReason.JWE_INVALID_HEADER
+        "UnsupportedKeyManagementAlgorithm" -> ReallyMeJoseErrorReason.JWE_UNSUPPORTED_KEY_MANAGEMENT_ALGORITHM
+        "UnsupportedContentEncryptionAlgorithm" -> ReallyMeJoseErrorReason.JWE_UNSUPPORTED_CONTENT_ENCRYPTION_ALGORITHM
+        "UnsupportedCompressionAlgorithm" -> ReallyMeJoseErrorReason.JWE_UNSUPPORTED_COMPRESSION_ALGORITHM
+        "MissingRequiredHeaderParameter" -> ReallyMeJoseErrorReason.JWE_MISSING_REQUIRED_HEADER_PARAMETER
+        "HeaderPolicyMismatch" -> ReallyMeJoseErrorReason.JWE_HEADER_POLICY_MISMATCH
+        "InvalidEncryptedKey" -> ReallyMeJoseErrorReason.JWE_INVALID_ENCRYPTED_KEY
+        "InvalidContentEncryptionKey" -> ReallyMeJoseErrorReason.JWE_INVALID_CONTENT_ENCRYPTION_KEY
+        "InvalidContentCipherInput" -> ReallyMeJoseErrorReason.JWE_INVALID_CONTENT_CIPHER_INPUT
+        "Decrypt" -> ReallyMeJoseErrorReason.JWE_DECRYPT_FAILED
+        "Encrypt" -> ReallyMeJoseErrorReason.JWE_ENCRYPT_FAILED
+        "InvalidKeyAgreementKey" -> ReallyMeJoseErrorReason.JWE_INVALID_KEY_AGREEMENT_KEY
+        "InvalidPayloadJson" -> ReallyMeJoseErrorReason.JWE_INVALID_PAYLOAD_JSON
+        "Compression" -> ReallyMeJoseErrorReason.JWE_COMPRESSION_FAILED
+        "Decompression" -> ReallyMeJoseErrorReason.JWE_DECOMPRESSION_FAILED
+        "DecompressedPlaintextTooLarge" -> ReallyMeJoseErrorReason.JWE_DECOMPRESSED_PLAINTEXT_TOO_LARGE
+        else -> throw AssertionError("unknown JWE vector error")
+    }
 
 private fun vectorCases(resource: String): List<JsonObject> {
     val stream = requireNotNull(ConformanceVectorTest::class.java.getResourceAsStream("/$resource"))
     val root = InputStreamReader(stream, Charsets.UTF_8).use(JsonParser::parseReader)
-    val array = requiredObject(root, "root").getAsJsonArray("cases")
-        ?: throw AssertionError("vector cases are missing")
+    val array =
+        requiredObject(root, "root").getAsJsonArray("cases")
+            ?: throw AssertionError("vector cases are missing")
     assertTrue(array.size() > 0)
     return array.map { requiredObject(it, "case") }
 }

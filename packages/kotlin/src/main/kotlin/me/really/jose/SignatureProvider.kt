@@ -5,8 +5,8 @@
 package me.really.jose
 
 import me.really.crypto.ReallyMeCrypto
-import me.really.crypto.ReallyMeSignatureKeyPair
 import me.really.crypto.ReallyMeSignatureAlgorithm
+import me.really.crypto.ReallyMeSignatureKeyPair
 import me.really.crypto.ReallyMeSlhDsa
 import me.really.jose.v1.JoseSignatureEncoding
 
@@ -15,6 +15,7 @@ public interface ReallyMeJoseSignatureProvider {
     public val algorithm: ReallyMeJoseSignatureAlgorithm
     public val encoding: JoseSignatureEncoding
     public val publicKey: ByteArray
+
     public fun sign(message: ByteArray): ByteArray
 }
 
@@ -23,14 +24,16 @@ public class ReallyMeJoseCryptoSignatureProvider private constructor(
     override val algorithm: ReallyMeJoseSignatureAlgorithm,
     private val secret: ByteArray,
     private val boundPublicKey: ByteArray,
-) : ReallyMeJoseSignatureProvider, AutoCloseable {
+) : ReallyMeJoseSignatureProvider,
+    AutoCloseable {
     private var closed: Boolean = false
     override val encoding: JoseSignatureEncoding
-        get() = if (algorithm == ReallyMeJoseSignatureAlgorithm.ES256) {
-            JoseSignatureEncoding.JOSE_SIGNATURE_ENCODING_DER
-        } else {
-            JoseSignatureEncoding.JOSE_SIGNATURE_ENCODING_FIXED_WIDTH
-        }
+        get() =
+            if (algorithm == ReallyMeJoseSignatureAlgorithm.ES256) {
+                JoseSignatureEncoding.JOSE_SIGNATURE_ENCODING_DER
+            } else {
+                JoseSignatureEncoding.JOSE_SIGNATURE_ENCODING_FIXED_WIDTH
+            }
 
     override val publicKey: ByteArray
         @Synchronized get() = boundPublicKey.copyOf()
@@ -71,12 +74,19 @@ public class ReallyMeJoseCryptoSignatureProvider private constructor(
             val secret = privateKey.copyOf()
             try {
                 val suite = cryptoAlgorithm(algorithm)
-                val pair = if (slhSeedBytes == null) ReallyMeCrypto.deriveKeyPair(suite, secret)
-                    else deriveSlhDsaKeyPair(suite, secret, slhSeedBytes)
-                val publicKey = try { pair.publicKey.copyOf() } finally {
-                    pair.secretKey.fill(0)
-                    pair.publicKey.fill(0)
-                }
+                val pair =
+                    if (slhSeedBytes == null) {
+                        ReallyMeCrypto.deriveKeyPair(suite, secret)
+                    } else {
+                        deriveSlhDsaKeyPair(suite, secret, slhSeedBytes)
+                    }
+                val publicKey =
+                    try {
+                        pair.publicKey.copyOf()
+                    } finally {
+                        pair.secretKey.fill(0)
+                        pair.publicKey.fill(0)
+                    }
                 return ReallyMeJoseCryptoSignatureProvider(algorithm, secret, publicKey)
             } catch (_: Exception) {
                 secret.fill(0)
@@ -86,9 +96,11 @@ public class ReallyMeJoseCryptoSignatureProvider private constructor(
     }
 }
 
-internal fun providerFailure(): ReallyMeJoseException.JoseFailure = ReallyMeJoseException.JoseFailure(
-    ReallyMeJoseErrorBranch.PROVIDER, ReallyMeJoseErrorReason.PROVIDER_UNSUPPORTED,
-)
+internal fun providerFailure(): ReallyMeJoseException.JoseFailure =
+    ReallyMeJoseException.JoseFailure(
+        ReallyMeJoseErrorBranch.PROVIDER,
+        ReallyMeJoseErrorReason.PROVIDER_UNSUPPORTED,
+    )
 
 private fun cryptoAlgorithm(algorithm: ReallyMeJoseSignatureAlgorithm): ReallyMeSignatureAlgorithm =
     when (algorithm) {

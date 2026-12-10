@@ -70,7 +70,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: reallyme/release-readiness
-          ref: a7af720ced150139e99c8655d160c89c25ee6fdc
+          ref: edded9c6625f9fca72dd523fa900989e261f8a5d
           path: .release-readiness
           persist-credentials: false
 
@@ -141,7 +141,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: reallyme/release-readiness
-          ref: a7af720ced150139e99c8655d160c89c25ee6fdc
+          ref: edded9c6625f9fca72dd523fa900989e261f8a5d
           path: .release-readiness
           persist-credentials: false
       - name: Build host JNI resource
@@ -241,7 +241,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: reallyme/release-readiness
-          ref: a7af720ced150139e99c8655d160c89c25ee6fdc
+          ref: edded9c6625f9fca72dd523fa900989e261f8a5d
           path: .release-readiness
           persist-credentials: false
 
@@ -266,7 +266,7 @@ jobs:
       - name: Test and stage JVM publication
         run: >-
           bash scripts/with_maven_download_retries.sh packages/kotlin/gradlew --dependency-verification strict -p packages/kotlin
-          test verifyJarContainsNativeResources publishMavenPublicationToLocalReleaseRepository
+          check verifyJarContainsNativeResources publishMavenPublicationToLocalReleaseRepository
           -Preallyme.jose.nativeResourcesDir=${{ github.workspace }}/build/kotlin-native-resources
           -Preallyme.jose.requireFullNativeResources=true
           -Preallyme.maven.localReleaseRepositoryDir=${{ github.workspace }}/build/maven-release

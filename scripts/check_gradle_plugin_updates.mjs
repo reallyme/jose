@@ -18,6 +18,7 @@ const gradleMetadata = "https://services.gradle.org/versions/current";
 const registries = new Map([
   ["com.android.library", agpMetadata],
   ["com.android.application", agpMetadata],
+  ["org.jlleitschuh.gradle.ktlint", "https://plugins.gradle.org/m2/org/jlleitschuh/gradle/ktlint/org.jlleitschuh.gradle.ktlint.gradle.plugin/maven-metadata.xml"],
   ["org.jetbrains.kotlin.jvm", "https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-gradle-plugin/maven-metadata.xml"],
 ]);
 

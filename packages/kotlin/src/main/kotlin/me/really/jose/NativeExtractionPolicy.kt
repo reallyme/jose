@@ -24,28 +24,30 @@ internal object NativeExtractionPolicy {
     private const val POSIX_STICKY: Int = 0x200
     private val trustedWindowsSidPattern: Regex =
         Regex("(?:^|[^0-9])(?:s-1-5-18|s-1-5-32-544)(?:$|[^0-9])")
-    private val aclRootMutationPermissions: Set<AclEntryPermission> = EnumSet.of(
-        AclEntryPermission.ADD_FILE,
-        AclEntryPermission.ADD_SUBDIRECTORY,
-        AclEntryPermission.APPEND_DATA,
-        AclEntryPermission.DELETE,
-        AclEntryPermission.DELETE_CHILD,
-        AclEntryPermission.WRITE_ACL,
-        AclEntryPermission.WRITE_ATTRIBUTES,
-        AclEntryPermission.WRITE_DATA,
-        AclEntryPermission.WRITE_NAMED_ATTRS,
-        AclEntryPermission.WRITE_OWNER,
-    )
-    private val aclAncestorReplacementPermissions: Set<AclEntryPermission> = EnumSet.of(
-        AclEntryPermission.ADD_FILE,
-        AclEntryPermission.DELETE,
-        AclEntryPermission.DELETE_CHILD,
-        AclEntryPermission.WRITE_ACL,
-        AclEntryPermission.WRITE_ATTRIBUTES,
-        AclEntryPermission.WRITE_DATA,
-        AclEntryPermission.WRITE_NAMED_ATTRS,
-        AclEntryPermission.WRITE_OWNER,
-    )
+    private val aclRootMutationPermissions: Set<AclEntryPermission> =
+        EnumSet.of(
+            AclEntryPermission.ADD_FILE,
+            AclEntryPermission.ADD_SUBDIRECTORY,
+            AclEntryPermission.APPEND_DATA,
+            AclEntryPermission.DELETE,
+            AclEntryPermission.DELETE_CHILD,
+            AclEntryPermission.WRITE_ACL,
+            AclEntryPermission.WRITE_ATTRIBUTES,
+            AclEntryPermission.WRITE_DATA,
+            AclEntryPermission.WRITE_NAMED_ATTRS,
+            AclEntryPermission.WRITE_OWNER,
+        )
+    private val aclAncestorReplacementPermissions: Set<AclEntryPermission> =
+        EnumSet.of(
+            AclEntryPermission.ADD_FILE,
+            AclEntryPermission.DELETE,
+            AclEntryPermission.DELETE_CHILD,
+            AclEntryPermission.WRITE_ACL,
+            AclEntryPermission.WRITE_ATTRIBUTES,
+            AclEntryPermission.WRITE_DATA,
+            AclEntryPermission.WRITE_NAMED_ATTRS,
+            AclEntryPermission.WRITE_OWNER,
+        )
 
     internal fun createPrivateExtractionDirectory(
         configuredRoot: String? = System.getProperty("java.io.tmpdir"),
@@ -59,11 +61,12 @@ internal object NativeExtractionPolicy {
             if (!Files.isDirectory(root, LinkOption.NOFOLLOW_LINKS)) {
                 return null
             }
-            val posixView = Files.getFileAttributeView(
-                root,
-                PosixFileAttributeView::class.java,
-                LinkOption.NOFOLLOW_LINKS,
-            )
+            val posixView =
+                Files.getFileAttributeView(
+                    root,
+                    PosixFileAttributeView::class.java,
+                    LinkOption.NOFOLLOW_LINKS,
+                )
             if (posixView != null) {
                 val currentUser = System.getProperty("user.name") ?: return null
                 if (!hasSecurePosixAncestors(root, currentUser)) {
@@ -77,11 +80,12 @@ internal object NativeExtractionPolicy {
                     ),
                 )
             } else {
-                val aclView = Files.getFileAttributeView(
-                    root,
-                    AclFileAttributeView::class.java,
-                    LinkOption.NOFOLLOW_LINKS,
-                ) ?: return null
+                val aclView =
+                    Files.getFileAttributeView(
+                        root,
+                        AclFileAttributeView::class.java,
+                        LinkOption.NOFOLLOW_LINKS,
+                    ) ?: return null
                 val currentUser = System.getProperty("user.name") ?: return null
                 if (!hasSecureAclAncestors(root, currentUser)) {
                     return null
@@ -112,16 +116,18 @@ internal object NativeExtractionPolicy {
     private fun hasSecurePosixAncestors(root: Path, currentUser: String): Boolean {
         var ancestor: Path? = root
         while (ancestor != null) {
-            val view = Files.getFileAttributeView(
-                ancestor,
-                PosixFileAttributeView::class.java,
-                LinkOption.NOFOLLOW_LINKS,
-            ) ?: return false
-            val mode = Files.getAttribute(
-                ancestor,
-                "unix:mode",
-                LinkOption.NOFOLLOW_LINKS,
-            ) as? Int ?: return false
+            val view =
+                Files.getFileAttributeView(
+                    ancestor,
+                    PosixFileAttributeView::class.java,
+                    LinkOption.NOFOLLOW_LINKS,
+                ) ?: return false
+            val mode =
+                Files.getAttribute(
+                    ancestor,
+                    "unix:mode",
+                    LinkOption.NOFOLLOW_LINKS,
+                ) as? Int ?: return false
             if (!Files.isDirectory(ancestor, LinkOption.NOFOLLOW_LINKS) ||
                 !isSecurePosixTempMode(mode) ||
                 !isTrustedPosixTempOwner(view.readAttributes().owner().name, currentUser)
@@ -137,11 +143,12 @@ internal object NativeExtractionPolicy {
         var ancestor: Path? = root
         var isExtractionRoot = true
         while (ancestor != null) {
-            val view = Files.getFileAttributeView(
-                ancestor,
-                AclFileAttributeView::class.java,
-                LinkOption.NOFOLLOW_LINKS,
-            ) ?: return false
+            val view =
+                Files.getFileAttributeView(
+                    ancestor,
+                    AclFileAttributeView::class.java,
+                    LinkOption.NOFOLLOW_LINKS,
+                ) ?: return false
             if (!Files.isDirectory(ancestor, LinkOption.NOFOLLOW_LINKS) ||
                 !isSecureAclDirectory(view, currentUser, isExtractionRoot)
             ) {
@@ -171,22 +178,19 @@ internal object NativeExtractionPolicy {
         }
     }
 
-    internal fun isUntrustedAclMutation(
-        entry: AclEntry,
-        currentUser: String,
-        isExtractionRoot: Boolean,
-    ): Boolean {
+    internal fun isUntrustedAclMutation(entry: AclEntry, currentUser: String, isExtractionRoot: Boolean): Boolean {
         if (entry.type() != AclEntryType.ALLOW || AclEntryFlag.INHERIT_ONLY in entry.flags()) {
             return false
         }
         if (isTrustedAclPrincipal(entry.principal().name, currentUser, entry.principal().toString())) {
             return false
         }
-        val mutatingPermissions = if (isExtractionRoot) {
-            aclRootMutationPermissions
-        } else {
-            aclAncestorReplacementPermissions
-        }
+        val mutatingPermissions =
+            if (isExtractionRoot) {
+                aclRootMutationPermissions
+            } else {
+                aclAncestorReplacementPermissions
+            }
         return entry.permissions().any { it in mutatingPermissions }
     }
 
@@ -208,28 +212,32 @@ internal object NativeExtractionPolicy {
 
     internal fun restrictAclToOwner(path: Path, writable: Boolean): Boolean {
         return try {
-            val view = Files.getFileAttributeView(
-                path,
-                AclFileAttributeView::class.java,
-                LinkOption.NOFOLLOW_LINKS,
-            ) ?: return false
-            val permissions = if (writable) {
-                EnumSet.allOf(AclEntryPermission::class.java)
-            } else {
-                EnumSet.of(
-                    AclEntryPermission.EXECUTE,
-                    AclEntryPermission.READ_ACL,
-                    AclEntryPermission.READ_ATTRIBUTES,
-                    AclEntryPermission.READ_DATA,
-                    AclEntryPermission.READ_NAMED_ATTRS,
-                    AclEntryPermission.SYNCHRONIZE,
-                )
-            }
-            val ownerEntry = AclEntry.newBuilder()
-                .setType(AclEntryType.ALLOW)
-                .setPrincipal(view.owner)
-                .setPermissions(permissions)
-                .build()
+            val view =
+                Files.getFileAttributeView(
+                    path,
+                    AclFileAttributeView::class.java,
+                    LinkOption.NOFOLLOW_LINKS,
+                ) ?: return false
+            val permissions =
+                if (writable) {
+                    EnumSet.allOf(AclEntryPermission::class.java)
+                } else {
+                    EnumSet.of(
+                        AclEntryPermission.EXECUTE,
+                        AclEntryPermission.READ_ACL,
+                        AclEntryPermission.READ_ATTRIBUTES,
+                        AclEntryPermission.READ_DATA,
+                        AclEntryPermission.READ_NAMED_ATTRS,
+                        AclEntryPermission.SYNCHRONIZE,
+                    )
+                }
+            val ownerEntry =
+                AclEntry
+                    .newBuilder()
+                    .setType(AclEntryType.ALLOW)
+                    .setPrincipal(view.owner)
+                    .setPermissions(permissions)
+                    .build()
             view.acl = listOf(ownerEntry)
             true
         } catch (_: IOException) {

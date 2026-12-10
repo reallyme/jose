@@ -21,6 +21,16 @@ test("inventories both Android plugin markers and the Kotlin shorthand", () => {
   ]);
 });
 
+test("checks the ktlint plugin marker through the Gradle Plugin Portal", async () => {
+  const source = 'id("org.jlleitschuh.gradle.ktlint") version "15.0.0"';
+  const files = [{ path: "packages/kotlin/build.gradle.kts", source }];
+  const updates = await checkGradlePluginUpdates(files, { fetchImpl: async (url) => {
+    assert.equal(url, "https://plugins.gradle.org/m2/org/jlleitschuh/gradle/ktlint/org.jlleitschuh.gradle.ktlint.gradle.plugin/maven-metadata.xml");
+    return new Response(metadata(["15.0.0"]));
+  } });
+  assert.deepEqual(updates, []);
+});
+
 test("checks both markers against one registry lookup and reports each stale selector", async () => {
   let calls = 0;
   const updates = await checkGradlePluginUpdates(files("9.5.2"), { fetchImpl: async () => {
