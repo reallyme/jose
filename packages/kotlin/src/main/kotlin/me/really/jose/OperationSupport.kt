@@ -14,14 +14,14 @@ import me.really.jose.v1.JoseJweCompressionAlgorithm
 import me.really.jose.v1.JoseJweDecryptResponse
 import me.really.jose.v1.JoseJweEncryptResponse
 import me.really.jose.v1.JoseJweHeaderValidationPolicy
+import me.really.jose.v1.JoseJwsSignResponse
+import me.really.jose.v1.JoseJwsVerifyResponse
 import me.really.jose.v1.JoseJwtDecodeUnsignedResponse
 import me.really.jose.v1.JoseJwtEncodeUnsignedResponse
 import me.really.jose.v1.JoseJwtHeaderValidationPolicy
 import me.really.jose.v1.JoseJwtSignResponse
 import me.really.jose.v1.JoseJwtTemporalValidationPolicy
 import me.really.jose.v1.JoseJwtVerifyResponse
-import me.really.jose.v1.JoseJwsSignResponse
-import me.really.jose.v1.JoseJwsVerifyResponse
 
 internal inline fun <T> withOwned(vararg values: ByteArray, action: (List<ByteArray>) -> T): T {
     val maximum = ReallyMeJoseRustNativeProvider.binaryRequestLimit()
@@ -48,24 +48,26 @@ internal fun utf8Length(value: String): Int {
     var index = 0
     while (index < value.length) {
         val codeUnit = value[index]
-        val width = when {
-            codeUnit <= '\u007f' -> 1
-            codeUnit <= '\u07ff' -> 2
-            Character.isHighSurrogate(codeUnit) -> {
-                index = Math.addExact(index, 1)
-                if (index >= value.length || !Character.isLowSurrogate(value[index])) {
-                    throw ReallyMeJoseException.InvalidInput()
+        val width =
+            when {
+                codeUnit <= '\u007f' -> 1
+                codeUnit <= '\u07ff' -> 2
+                Character.isHighSurrogate(codeUnit) -> {
+                    index = Math.addExact(index, 1)
+                    if (index >= value.length || !Character.isLowSurrogate(value[index])) {
+                        throw ReallyMeJoseException.InvalidInput()
+                    }
+                    4
                 }
-                4
+                Character.isLowSurrogate(codeUnit) -> throw ReallyMeJoseException.InvalidInput()
+                else -> 3
             }
-            Character.isLowSurrogate(codeUnit) -> throw ReallyMeJoseException.InvalidInput()
-            else -> 3
-        }
-        length = try {
-            Math.addExact(length, width)
-        } catch (_: ArithmeticException) {
-            throw resourceLimit()
-        }
+        length =
+            try {
+                Math.addExact(length, width)
+            } catch (_: ArithmeticException) {
+                throw resourceLimit()
+            }
         index = Math.addExact(index, 1)
     }
     return length
@@ -103,35 +105,39 @@ internal fun sdkError(error: JoseError): ReallyMeJoseException.JoseFailure {
     return ReallyMeJoseException.JoseFailure(branch, reason)
 }
 
-internal fun resourceLimit(): ReallyMeJoseException.JoseFailure = ReallyMeJoseException.JoseFailure(
-    ReallyMeJoseErrorBranch.PRIMITIVE,
-    ReallyMeJoseErrorReason.COMMON_RESOURCE_LIMIT_EXCEEDED,
-)
+internal fun resourceLimit(): ReallyMeJoseException.JoseFailure =
+    ReallyMeJoseException.JoseFailure(
+        ReallyMeJoseErrorBranch.PRIMITIVE,
+        ReallyMeJoseErrorReason.COMMON_RESOURCE_LIMIT_EXCEEDED,
+    )
 
 internal fun malformed(): Nothing = throw ReallyMeJoseException.MalformedProviderResponse()
 
 internal fun requireClean(message: com.google.protobuf.MessageLite) {
-    val clean = when (message) {
-        is me.really.jose.v1.JoseExternalSignaturePrepareResult -> !message.reallyMeHasUnknownFieldsForValidation()
-        is me.really.jose.v1.JoseExternalSignaturePrepareResponse -> !message.reallyMeHasUnknownFieldsForValidation()
-        is JoseCompactResult -> !message.reallyMeHasUnknownFieldsForValidation()
-        is me.really.jose.v1.JoseVerifyResult -> !message.reallyMeHasUnknownFieldsForValidation()
-        is me.really.jose.v1.JoseJwtClaimsResult -> !message.reallyMeHasUnknownFieldsForValidation()
-        is me.really.jose.v1.JoseJwePlaintextResult -> !message.reallyMeHasUnknownFieldsForValidation()
-        is JoseError -> !message.reallyMeHasUnknownFieldsForValidation()
-        is me.really.jose.v1.JosePrimitiveError -> !message.reallyMeHasUnknownFieldsForValidation()
-        is me.really.jose.v1.JoseProviderError -> !message.reallyMeHasUnknownFieldsForValidation()
-        is me.really.jose.v1.JoseBackendError -> !message.reallyMeHasUnknownFieldsForValidation()
-        is JoseJwsSignResponse -> !message.reallyMeHasUnknownFieldsForValidation()
-        is JoseJwsVerifyResponse -> !message.reallyMeHasUnknownFieldsForValidation()
-        is JoseJwtEncodeUnsignedResponse -> !message.reallyMeHasUnknownFieldsForValidation()
-        is JoseJwtDecodeUnsignedResponse -> !message.reallyMeHasUnknownFieldsForValidation()
-        is JoseJwtSignResponse -> !message.reallyMeHasUnknownFieldsForValidation()
-        is JoseJwtVerifyResponse -> !message.reallyMeHasUnknownFieldsForValidation()
-        is JoseJweEncryptResponse -> !message.reallyMeHasUnknownFieldsForValidation()
-        is JoseJweDecryptResponse -> !message.reallyMeHasUnknownFieldsForValidation()
-        else -> false
-    }
+    val clean =
+        when (message) {
+            is me.really.jose.v1.JoseExternalSignaturePrepareResult -> !message.reallyMeHasUnknownFieldsForValidation()
+            is me.really.jose.v1.JoseExternalSignaturePrepareResponse ->
+                !message
+                    .reallyMeHasUnknownFieldsForValidation()
+            is JoseCompactResult -> !message.reallyMeHasUnknownFieldsForValidation()
+            is me.really.jose.v1.JoseVerifyResult -> !message.reallyMeHasUnknownFieldsForValidation()
+            is me.really.jose.v1.JoseJwtClaimsResult -> !message.reallyMeHasUnknownFieldsForValidation()
+            is me.really.jose.v1.JoseJwePlaintextResult -> !message.reallyMeHasUnknownFieldsForValidation()
+            is JoseError -> !message.reallyMeHasUnknownFieldsForValidation()
+            is me.really.jose.v1.JosePrimitiveError -> !message.reallyMeHasUnknownFieldsForValidation()
+            is me.really.jose.v1.JoseProviderError -> !message.reallyMeHasUnknownFieldsForValidation()
+            is me.really.jose.v1.JoseBackendError -> !message.reallyMeHasUnknownFieldsForValidation()
+            is JoseJwsSignResponse -> !message.reallyMeHasUnknownFieldsForValidation()
+            is JoseJwsVerifyResponse -> !message.reallyMeHasUnknownFieldsForValidation()
+            is JoseJwtEncodeUnsignedResponse -> !message.reallyMeHasUnknownFieldsForValidation()
+            is JoseJwtDecodeUnsignedResponse -> !message.reallyMeHasUnknownFieldsForValidation()
+            is JoseJwtSignResponse -> !message.reallyMeHasUnknownFieldsForValidation()
+            is JoseJwtVerifyResponse -> !message.reallyMeHasUnknownFieldsForValidation()
+            is JoseJweEncryptResponse -> !message.reallyMeHasUnknownFieldsForValidation()
+            is JoseJweDecryptResponse -> !message.reallyMeHasUnknownFieldsForValidation()
+            else -> false
+        }
     if (!clean) malformed()
 }
 
@@ -143,7 +149,8 @@ internal fun protoJwtHeaderPolicy(value: ReallyMeJoseJwtHeaderPolicy): JoseJwtHe
         )
     }
     for (type in value.acceptedTypeValues) utf8Length(type)
-    return JoseJwtHeaderValidationPolicy.newBuilder()
+    return JoseJwtHeaderValidationPolicy
+        .newBuilder()
         .setAllowMissingTyp(value.allowMissingType)
         .setAllowEmbeddedKeyHeader(value.allowEmbeddedKeyHeader)
         .addAllAcceptedTypValues(value.acceptedTypeValues)
@@ -174,14 +181,16 @@ internal fun protoJwtClaimsPolicy(value: ReallyMeJoseJwtClaimsPolicy): JoseJwtTe
     utf8Length(value.expectedAudience)
     value.expectedIssuer?.let { utf8Length(it) }
     value.expectedSubject?.let { utf8Length(it) }
-    val builder = JoseJwtTemporalValidationPolicy.newBuilder()
-        .setRequireExp(value.requireExpiration)
-        .setRequireNbf(value.requireNotBefore)
-        .setRequireIat(value.requireIssuedAt)
-        .setClockSkewSeconds(value.clockSkewSeconds)
-        .setMaxFutureIatSkewSeconds(value.maximumFutureIssuedAtSkewSeconds)
-        .setNowUnix(value.nowUnix)
-        .setExpectedAudience(value.expectedAudience)
+    val builder =
+        JoseJwtTemporalValidationPolicy
+            .newBuilder()
+            .setRequireExp(value.requireExpiration)
+            .setRequireNbf(value.requireNotBefore)
+            .setRequireIat(value.requireIssuedAt)
+            .setClockSkewSeconds(value.clockSkewSeconds)
+            .setMaxFutureIatSkewSeconds(value.maximumFutureIssuedAtSkewSeconds)
+            .setNowUnix(value.nowUnix)
+            .setExpectedAudience(value.expectedAudience)
     value.expectedIssuer?.let {
         builder.setExpectedIssuerConstraint(JoseExpectedString.newBuilder().setValue(it).build())
     }
@@ -198,10 +207,13 @@ internal fun protoJweHeaderPolicy(
     value.expectedKeyIdentifier?.let { utf8Length(it) }
     value.expectedType?.let { utf8Length(it) }
     value.expectedContentType?.let { utf8Length(it) }
-    val builder = JoseJweHeaderValidationPolicy.newBuilder().setRequireKid(value.requireKeyIdentifier)
-        .addAllAllowedCompressionAlgorithms(
-            value.allowedCompressionAlgorithms.map(::protoCompressionAlgorithm),
-        )
+    val builder =
+        JoseJweHeaderValidationPolicy
+            .newBuilder()
+            .setRequireKid(value.requireKeyIdentifier)
+            .addAllAllowedCompressionAlgorithms(
+                value.allowedCompressionAlgorithms.map(::protoCompressionAlgorithm),
+            )
     if (value.expectedKeyIdentifier != null) {
         builder.setExpectedKid(JoseExpectedString.newBuilder().setValue(value.expectedKeyIdentifier).build())
     }
@@ -223,22 +235,48 @@ internal fun protoJweHeaderPolicy(
 }
 
 internal fun protoJwtVerification(value: ReallyMeJoseJwtVerification): me.really.jose.v1.JoseJwtVerificationPolicy {
-    val builder = me.really.jose.v1.JoseJwtVerificationPolicy.newBuilder()
+    val builder =
+        me.really.jose.v1.JoseJwtVerificationPolicy
+            .newBuilder()
     when (value) {
-        ReallyMeJoseJwtVerification.SignatureOnly -> builder.setSignatureOnly(me.really.jose.v1.JoseJwtSignatureOnlyPolicy.getDefaultInstance())
+        ReallyMeJoseJwtVerification.SignatureOnly ->
+            builder
+                .setSignatureOnly(
+                    me.really.jose.v1.JoseJwtSignatureOnlyPolicy
+                        .getDefaultInstance(),
+                )
         is ReallyMeJoseJwtVerification.Claims -> builder.setClaims(protoJwtClaimsPolicy(value.policy))
         is ReallyMeJoseJwtVerification.TemporalOnly -> {
             val policy = value.policy
             if (policy.nowUnix <= 0) {
-                throw ReallyMeJoseException.JoseFailure(ReallyMeJoseErrorBranch.PRIMITIVE, ReallyMeJoseErrorReason.JWT_INVALID_VERIFICATION_TIME)
+                throw ReallyMeJoseException
+                    .JoseFailure(
+                        ReallyMeJoseErrorBranch.PRIMITIVE,
+                        ReallyMeJoseErrorReason.JWT_INVALID_VERIFICATION_TIME,
+                    )
             }
             if (policy.clockSkewSeconds < 0 || policy.maximumFutureIssuedAtSkewSeconds < 0) {
-                throw ReallyMeJoseException.JoseFailure(ReallyMeJoseErrorBranch.PRIMITIVE, ReallyMeJoseErrorReason.JWT_INVALID_VERIFICATION_POLICY)
+                throw ReallyMeJoseException
+                    .JoseFailure(
+                        ReallyMeJoseErrorBranch.PRIMITIVE,
+                        ReallyMeJoseErrorReason.JWT_INVALID_VERIFICATION_POLICY,
+                    )
             }
-            val options = me.really.jose.v1.JoseJwtTemporalOptions.newBuilder()
-                .setRequireExp(policy.requireExpiration).setRequireNbf(policy.requireNotBefore).setRequireIat(policy.requireIssuedAt)
-                .setClockSkewSeconds(policy.clockSkewSeconds).setMaxFutureIatSkewSeconds(policy.maximumFutureIssuedAtSkewSeconds)
-            builder.setTemporalOnly(me.really.jose.v1.JoseJwtTemporalOnlyPolicy.newBuilder().setOptions(options).setNowUnix(policy.nowUnix))
+            val options =
+                me.really.jose.v1.JoseJwtTemporalOptions
+                    .newBuilder()
+                    .setRequireExp(policy.requireExpiration)
+                    .setRequireNbf(policy.requireNotBefore)
+                    .setRequireIat(policy.requireIssuedAt)
+                    .setClockSkewSeconds(policy.clockSkewSeconds)
+                    .setMaxFutureIatSkewSeconds(policy.maximumFutureIssuedAtSkewSeconds)
+            builder
+                .setTemporalOnly(
+                    me.really.jose.v1.JoseJwtTemporalOnlyPolicy
+                        .newBuilder()
+                        .setOptions(options)
+                        .setNowUnix(policy.nowUnix),
+                )
         }
     }
     return builder.build()

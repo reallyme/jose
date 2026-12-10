@@ -61,7 +61,7 @@ const assertRawContains = (path, needle, description) => {
   }
 };
 
-assertReallyMeReleasePackagePolicy({ version: "0.9.17" });
+assertReallyMeReleasePackagePolicy({ version: "0.9.18" });
 assertWorkflowActionsPinned();
 const sdkDependencyPreflights = ".github/workflows/sdk-dependency-preflights.yml";
 assertWorkflowPermissionsPolicy({
@@ -140,7 +140,7 @@ function checkGradleLock(directory, coordinate, floor) {
 
 const npmPackageVersion = crateVersion;
 run(process.execPath, ["scripts/verify_sdk_release_version.mjs", crateVersion]);
-const releaseReadinessCommit = "a7af720ced150139e99c8655d160c89c25ee6fdc";
+const releaseReadinessCommit = "edded9c6625f9fca72dd523fa900989e261f8a5d";
 const releaseReadinessCommand = "node .release-readiness/scripts/run-consumer-check.mjs";
 const releaseRust = "1.100.1";
 const minimumRust = "1.100.0";
@@ -919,7 +919,7 @@ const protobufFirstPolicy = {
         workflow: ".github/workflows/kotlin-ci.yml",
         job: "kotlin-jvm",
         step: "Test typed JVM facade and native JAR",
-        run: "bash scripts/with_maven_download_retries.sh packages/kotlin/gradlew -p packages/kotlin --no-daemon test verifyJarContainsNativeResources",
+        run: "bash scripts/with_maven_download_retries.sh packages/kotlin/gradlew -p packages/kotlin --no-daemon check verifyJarContainsNativeResources",
       },
       {
         sdk: "android",
@@ -2375,6 +2375,12 @@ assertSwiftSourcePolicy({
   ]),
 });
 assertKotlinSourcePolicy({
+  houseStyle: {
+    gradleBuildFiles: [
+      "packages/kotlin/build.gradle.kts",
+      "packages/kotlin-android/build.gradle.kts",
+    ],
+  },
   roots: ["packages/kotlin/src", "packages/kotlin-android/src"],
   generatedPrefixes: ["gen/kotlin"],
   configuration: {
@@ -2386,7 +2392,7 @@ assertKotlinSourcePolicy({
   verification: sourceVerification([{
     roles: ["format", "static-analysis", "compile", "test"],
     command: "packages/kotlin/gradlew",
-    args: ["-p", "packages/kotlin", "--no-daemon", "test"],
+    args: ["-p", "packages/kotlin", "--no-daemon", "check"],
   }]),
 });
 

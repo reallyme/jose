@@ -17,7 +17,7 @@ cd "$root"
 scripts/build_android_native_resources.sh "$work/jniLibs"
 node scripts/write_native_manifest.mjs "$work/jniLibs" "$work/assets/reallyme-jose/native-manifest.json"
 bash scripts/with_maven_download_retries.sh packages/kotlin-android/gradlew --no-daemon --dependency-verification strict -p packages/kotlin-android \
-    verifyAndroidJniLibs verifyReleaseAarContainsJniLibs publishReleasePublicationToLocalReleaseRepository \
+    :ktlintCheck verifyAndroidJniLibs verifyReleaseAarContainsJniLibs publishReleasePublicationToLocalReleaseRepository \
     -Preallyme.jose.androidJniLibsDir="$work/jniLibs" \
     -Preallyme.jose.androidNativeAssetsDir="$work/assets" \
     -Preallyme.jose.requireAndroidJniLibs=true \

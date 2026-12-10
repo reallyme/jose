@@ -89,8 +89,8 @@ public object ReallyMeJoseRustNativeProvider {
         }
     }
 
-    private fun loadAndroidLibrary(): Boolean {
-        return try {
+    private fun loadAndroidLibrary(): Boolean =
+        try {
             // Android installs AAR `jniLibs/<abi>/libreallyme_jose_ffi.so`
             // under the app native-library directory. Those files are not
             // classpath resources, so the JVM resource extraction path cannot
@@ -107,7 +107,6 @@ public object ReallyMeJoseRustNativeProvider {
         } catch (_: SecurityException) {
             false
         }
-    }
 
     private fun loadBundledLibrary(): Boolean {
         val resource = platformNativeResource() ?: return false
@@ -118,15 +117,17 @@ public object ReallyMeJoseRustNativeProvider {
     }
 
     private fun readExpectedDigest(path: String): ExpectedNativeDigest? {
-        val stream = ReallyMeJoseRustNativeProvider::class.java.getResourceAsStream(path)
-            ?: return null
-        val metadata = try {
-            stream.use { readBounded(it, DIGEST_METADATA_MAX_BYTES) }
-        } catch (_: IOException) {
-            return null
-        } catch (_: SecurityException) {
-            return null
-        } ?: return null
+        val stream =
+            ReallyMeJoseRustNativeProvider::class.java.getResourceAsStream(path)
+                ?: return null
+        val metadata =
+            try {
+                stream.use { readBounded(it, DIGEST_METADATA_MAX_BYTES) }
+            } catch (_: IOException) {
+                return null
+            } catch (_: SecurityException) {
+                return null
+            } ?: return null
         return try {
             parseDigestMetadata(metadata)
         } finally {
@@ -135,9 +136,10 @@ public object ReallyMeJoseRustNativeProvider {
     }
 
     internal fun parseDigestMetadata(metadata: ByteArray): ExpectedNativeDigest? {
-        val match = digestMetadataPattern.matchEntire(
-            metadata.toString(StandardCharsets.US_ASCII),
-        ) ?: return null
+        val match =
+            digestMetadataPattern.matchEntire(
+                metadata.toString(StandardCharsets.US_ASCII),
+            ) ?: return null
         val size = match.groupValues[2].toLongOrNull() ?: return null
         if (size > MAX_NATIVE_LIBRARY_BYTES) {
             return null
@@ -146,17 +148,15 @@ public object ReallyMeJoseRustNativeProvider {
         return ExpectedNativeDigest(digest, size)
     }
 
-    private fun extractVerifiedLibrary(
-        resource: NativeResource,
-        expected: ExpectedNativeDigest,
-    ): File? {
+    private fun extractVerifiedLibrary(resource: NativeResource, expected: ExpectedNativeDigest): File? {
         val directory = createPrivateExtractionDirectory() ?: return null
         val target = directory.resolve(resource.fileName)
         var completed = false
         val buffer = ByteArray(COPY_BUFFER_BYTES)
         try {
-            val source = ReallyMeJoseRustNativeProvider::class.java
-                .getResourceAsStream(resource.path) ?: return null
+            val source =
+                ReallyMeJoseRustNativeProvider::class.java
+                    .getResourceAsStream(resource.path) ?: return null
             val digest = MessageDigest.getInstance("SHA-256")
             var copied = 0L
             source.use { input ->
@@ -212,8 +212,7 @@ public object ReallyMeJoseRustNativeProvider {
         configuredRoot: String? = System.getProperty("java.io.tmpdir"),
     ): Path? = NativeExtractionPolicy.createPrivateExtractionDirectory(configuredRoot)
 
-    internal fun isSecurePosixTempMode(mode: Int): Boolean =
-        NativeExtractionPolicy.isSecurePosixTempMode(mode)
+    internal fun isSecurePosixTempMode(mode: Int): Boolean = NativeExtractionPolicy.isSecurePosixTempMode(mode)
 
     internal fun isTrustedPosixTempOwner(owner: String, currentUser: String): Boolean =
         NativeExtractionPolicy.isTrustedPosixTempOwner(owner, currentUser)
@@ -222,20 +221,21 @@ public object ReallyMeJoseRustNativeProvider {
         principal: String,
         currentUser: String,
         description: String = principal,
-    ): Boolean = NativeExtractionPolicy.isTrustedAclPrincipal(
-        principal,
-        currentUser,
-        description,
-    )
+    ): Boolean =
+        NativeExtractionPolicy.isTrustedAclPrincipal(
+            principal,
+            currentUser,
+            description,
+        )
 
-
-    private fun makeExtractedLibraryReadOnly(path: Path): Boolean {
-        return try {
-            val posixView = Files.getFileAttributeView(
-                path,
-                PosixFileAttributeView::class.java,
-                LinkOption.NOFOLLOW_LINKS,
-            )
+    private fun makeExtractedLibraryReadOnly(path: Path): Boolean =
+        try {
+            val posixView =
+                Files.getFileAttributeView(
+                    path,
+                    PosixFileAttributeView::class.java,
+                    LinkOption.NOFOLLOW_LINKS,
+                )
             if (posixView != null) {
                 Files.setPosixFilePermissions(
                     path,
@@ -250,7 +250,6 @@ public object ReallyMeJoseRustNativeProvider {
         } catch (_: SecurityException) {
             false
         }
-    }
 
     private fun verifyExtractedLibrary(path: Path, expected: ExpectedNativeDigest): Boolean {
         return try {
@@ -325,8 +324,8 @@ public object ReallyMeJoseRustNativeProvider {
         return output
     }
 
-    private fun loadExtractedLibrary(path: File): Boolean {
-        return try {
+    private fun loadExtractedLibrary(path: File): Boolean =
+        try {
             System.load(path.absolutePath)
             if (!validateLoadedNativeContract()) {
                 false
@@ -339,7 +338,6 @@ public object ReallyMeJoseRustNativeProvider {
         } catch (_: SecurityException) {
             false
         }
-    }
 
     internal fun platformNativeResource(
         osName: String? = System.getProperty("os.name"),
@@ -369,23 +367,21 @@ public object ReallyMeJoseRustNativeProvider {
         }
     }
 
-    internal fun normalizedArch(osArch: String?): String? {
-        return when (osArch?.lowercase(Locale.ROOT)) {
+    internal fun normalizedArch(osArch: String?): String? =
+        when (osArch?.lowercase(Locale.ROOT)) {
             "aarch64", "arm64" -> "aarch64"
             "amd64", "x86_64" -> "x86_64"
             else -> null
         }
-    }
 
     internal fun isAndroidRuntime(
         runtimeName: String? = System.getProperty("java.runtime.name"),
         vmName: String? = System.getProperty("java.vm.name"),
         vmVendor: String? = System.getProperty("java.vm.vendor"),
-    ): Boolean {
-        return containsAndroidMarker(runtimeName) ||
+    ): Boolean =
+        containsAndroidMarker(runtimeName) ||
             containsAndroidMarker(vmName) ||
             containsAndroidMarker(vmVendor)
-    }
 
     private fun containsAndroidMarker(value: String?): Boolean {
         val normalized = value?.lowercase(Locale.ROOT) ?: return false
@@ -414,11 +410,9 @@ public object ReallyMeJoseRustNativeProvider {
         return maxResponseBytes
     }
 
-    internal fun isCompatibleAbiVersion(actualVersion: Int): Boolean =
-        actualVersion == EXPECTED_JOSE_ABI_VERSION
+    internal fun isCompatibleAbiVersion(actualVersion: Int): Boolean = actualVersion == EXPECTED_JOSE_ABI_VERSION
 
-    internal fun isValidNativeLimit(limit: Long): Boolean =
-        limit in 1..MAX_MANAGED_LIMIT_BYTES
+    internal fun isValidNativeLimit(limit: Long): Boolean = limit in 1..MAX_MANAGED_LIMIT_BYTES
 
     private fun validateLoadedNativeContract(): Boolean {
         if (ReallyMeJoseNative.probeNative() != 1) {
@@ -444,14 +438,7 @@ public object ReallyMeJoseRustNativeProvider {
         return true
     }
 
-    internal data class NativeResource(
-        val fileName: String,
-        val path: String,
-        val digestPath: String,
-    )
+    internal data class NativeResource(val fileName: String, val path: String, val digestPath: String)
 
-    internal data class ExpectedNativeDigest(
-        val sha256: ByteArray,
-        val size: Long,
-    )
+    internal data class ExpectedNativeDigest(val sha256: ByteArray, val size: Long)
 }

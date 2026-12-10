@@ -4,27 +4,28 @@
 
 package me.really.jose
 
-import java.util.Base64
-import kotlin.test.Test
-import kotlin.test.assertContentEquals
-import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
-import kotlin.test.assertTrue
 import me.really.crypto.ReallyMeJwk
 import me.really.crypto.ReallyMeJwkAlgorithm
 import me.really.crypto.ReallyMeRustNativeProvider
 import me.really.crypto.ReallyMeSignatureAlgorithm
 import me.really.crypto.ReallyMeSlhDsa
 import me.really.jose.v1.JoseSignatureEncoding
+import java.util.Base64
+import kotlin.test.Test
+import kotlin.test.assertContentEquals
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertTrue
 
 class SignatureProviderTest {
     @Test
     fun cryptoProvidersPreserveExactJwsAndMatchRawJwtForEveryAlgorithm() {
-        val algorithms = listOf(
-            Triple(ReallyMeJoseSignatureAlgorithm.ED_DSA, ReallyMeJwkAlgorithm.ED25519, "EdDSA"),
-            Triple(ReallyMeJoseSignatureAlgorithm.ES256, ReallyMeJwkAlgorithm.P256, "ES256"),
-            Triple(ReallyMeJoseSignatureAlgorithm.ES256K, ReallyMeJwkAlgorithm.SECP256K1, "ES256K"),
-        )
+        val algorithms =
+            listOf(
+                Triple(ReallyMeJoseSignatureAlgorithm.ED_DSA, ReallyMeJwkAlgorithm.ED25519, "EdDSA"),
+                Triple(ReallyMeJoseSignatureAlgorithm.ES256, ReallyMeJwkAlgorithm.P256, "ES256"),
+                Triple(ReallyMeJoseSignatureAlgorithm.ES256K, ReallyMeJwkAlgorithm.SECP256K1, "ES256K"),
+            )
         val secret = ByteArray(32) { 23 }
         val claims = """{ "sub":"synthetic", "aud":"test" }""".toByteArray()
         try {
@@ -33,30 +34,48 @@ class SignatureProviderTest {
                     val jwk = ReallyMeJwk.toJcs(ReallyMeJwk.toJwk(curve, provider.publicKey)).toByteArray()
                     val compact = ReallyMeJose.signJwt(claims, jwk, provider)
                     assertEquals(ReallyMeJose.signJwt(claims, jwk, secret), compact)
-                    assertContentEquals(claims, ReallyMeJose.verifyJwt(compact, jwk, provider.publicKey,
-                        verification = ReallyMeJoseJwtVerification.SignatureOnly))
+                    assertContentEquals(
+                        claims,
+                        ReallyMeJose.verifyJwt(
+                            compact,
+                            jwk,
+                            provider.publicKey,
+                            verification = ReallyMeJoseJwtVerification.SignatureOnly,
+                        ),
+                    )
                     val header = """{ "typ":"JWT", "alg":"$label" }""".toByteArray()
                     val jws = ReallyMeJose.signJws(header, claims, provider)
                     val members = jws.split('.')
                     assertEquals(3, members.size)
                     assertContentEquals(header, Base64.getUrlDecoder().decode(members[0]))
                     assertContentEquals(claims, Base64.getUrlDecoder().decode(members[1]))
-                    assertContentEquals(claims, ReallyMeJose.verifyJwt(jws, jwk, provider.publicKey,
-                        verification = ReallyMeJoseJwtVerification.SignatureOnly))
+                    assertContentEquals(
+                        claims,
+                        ReallyMeJose.verifyJwt(
+                            jws,
+                            jwk,
+                            provider.publicKey,
+                            verification = ReallyMeJoseJwtVerification.SignatureOnly,
+                        ),
+                    )
                 }
             }
             assertTrue(secret.all { it == 23.toByte() })
-        } finally { secret.fill(0); claims.fill(0) }
+        } finally {
+            secret.fill(0)
+            claims.fill(0)
+        }
     }
 
     @Test
     fun mlDsaCryptoProvidersSignAkpJwts() {
         ReallyMeRustNativeProvider.loadBundledLibrary()
-        val suites = listOf(
-            Triple(ReallyMeJoseSignatureAlgorithm.ML_DSA_44, ReallyMeJwkAlgorithm.ML_DSA_44, 2_420),
-            Triple(ReallyMeJoseSignatureAlgorithm.ML_DSA_65, ReallyMeJwkAlgorithm.ML_DSA_65, 3_309),
-            Triple(ReallyMeJoseSignatureAlgorithm.ML_DSA_87, ReallyMeJwkAlgorithm.ML_DSA_87, 4_627),
-        )
+        val suites =
+            listOf(
+                Triple(ReallyMeJoseSignatureAlgorithm.ML_DSA_44, ReallyMeJwkAlgorithm.ML_DSA_44, 2_420),
+                Triple(ReallyMeJoseSignatureAlgorithm.ML_DSA_65, ReallyMeJwkAlgorithm.ML_DSA_65, 3_309),
+                Triple(ReallyMeJoseSignatureAlgorithm.ML_DSA_87, ReallyMeJwkAlgorithm.ML_DSA_87, 4_627),
+            )
         val secret = ByteArray(32) { 23 }
         val claims = """{"sub":"synthetic"}""".toByteArray()
         try {
@@ -66,85 +85,139 @@ class SignatureProviderTest {
                     val compact = ReallyMeJose.signJwt(claims, jwk, provider)
                     assertEquals(ReallyMeJose.signJwt(claims, jwk, secret), compact)
                     assertEquals(signatureBytes, Base64.getUrlDecoder().decode(compact.substringAfterLast('.')).size)
-                    assertContentEquals(claims, ReallyMeJose.verifyJwt(compact, jwk, provider.publicKey,
-                        verification = ReallyMeJoseJwtVerification.SignatureOnly))
-                    val failure = assertFailsWith<ReallyMeJoseException.JoseFailure> {
-                        ReallyMeJose.signJws("""{"alg":"${jwkAlgorithm.algorithmName}"}""".toByteArray(), claims, provider)
-                    }
+                    assertContentEquals(
+                        claims,
+                        ReallyMeJose.verifyJwt(
+                            compact,
+                            jwk,
+                            provider.publicKey,
+                            verification = ReallyMeJoseJwtVerification.SignatureOnly,
+                        ),
+                    )
+                    val failure =
+                        assertFailsWith<ReallyMeJoseException.JoseFailure> {
+                            ReallyMeJose
+                                .signJws("""{"alg":"${jwkAlgorithm.algorithmName}"}""".toByteArray(), claims, provider)
+                        }
                     assertEquals(ReallyMeJoseErrorReason.PROVIDER_UNSUPPORTED, failure.reason)
                 }
             }
-        } finally { secret.fill(0) }
+        } finally {
+            secret.fill(0)
+        }
     }
 
     @Test
     fun slhDsaCryptoProvidersSignWithAnExpandedFipsKey() {
         ReallyMeRustNativeProvider.loadBundledLibrary()
         val claims = """{"sub":"synthetic"}""".toByteArray()
-        val suites = listOf(
-            Triple(ReallyMeJoseSignatureAlgorithm.SLH_DSA_SHA2_128F, ReallyMeSignatureAlgorithm.SLH_DSA_SHA2_128F, 16),
-            Triple(ReallyMeJoseSignatureAlgorithm.SLH_DSA_SHAKE_256F, ReallyMeSignatureAlgorithm.SLH_DSA_SHAKE_256F, 32),
-        )
+        val suites =
+            listOf(
+                Triple(
+                    ReallyMeJoseSignatureAlgorithm.SLH_DSA_SHA2_128F,
+                    ReallyMeSignatureAlgorithm.SLH_DSA_SHA2_128F,
+                    16,
+                ),
+                Triple(
+                    ReallyMeJoseSignatureAlgorithm.SLH_DSA_SHAKE_256F,
+                    ReallyMeSignatureAlgorithm.SLH_DSA_SHAKE_256F,
+                    32,
+                ),
+            )
         for ((algorithm, cryptoAlgorithm, seedBytes) in suites) {
             val skSeed = ByteArray(seedBytes) { 23 }
             val skPrf = ByteArray(seedBytes) { 24 }
             val pkSeed = ByteArray(seedBytes) { 25 }
-            val (publicKey, secretKey) = try {
-                ReallyMeSlhDsa.deriveKeyPair(cryptoAlgorithm, skSeed, skPrf, pkSeed)
-            } finally { skSeed.fill(0); skPrf.fill(0); pkSeed.fill(0) }
+            val (publicKey, secretKey) =
+                try {
+                    ReallyMeSlhDsa.deriveKeyPair(cryptoAlgorithm, skSeed, skPrf, pkSeed)
+                } finally {
+                    skSeed.fill(0)
+                    skPrf.fill(0)
+                    pkSeed.fill(0)
+                }
             try {
                 val pub = Base64.getUrlEncoder().withoutPadding().encodeToString(publicKey)
                 val jwk = """{"kty":"AKP","alg":"${cryptoAlgorithm.algorithmName}","pub":"$pub"}""".toByteArray()
                 ReallyMeJoseCryptoSignatureProvider.software(algorithm, secretKey).use { provider ->
                     val compact = ReallyMeJose.signJwt(claims, jwk, provider)
                     assertEquals(ReallyMeJose.signJwt(claims, jwk, secretKey), compact)
-                    assertContentEquals(claims, ReallyMeJose.verifyJwt(compact, jwk, publicKey,
-                        verification = ReallyMeJoseJwtVerification.SignatureOnly))
+                    assertContentEquals(
+                        claims,
+                        ReallyMeJose.verifyJwt(
+                            compact,
+                            jwk,
+                            publicKey,
+                            verification = ReallyMeJoseJwtVerification.SignatureOnly,
+                        ),
+                    )
                 }
-            } finally { secretKey.fill(0) }
+            } finally {
+                secretKey.fill(0)
+            }
         }
     }
 
     @Test
     fun invalidAdmissionAndJwkBindingFailBeforeSigning() {
-        ReallyMeJoseCryptoSignatureProvider.software(ReallyMeJoseSignatureAlgorithm.ES256, ByteArray(32) { 23 }).use { software ->
-            val provider = RecordingProvider(software)
-            val error = assertFailsWith<ReallyMeJoseException.JoseFailure> {
-                ReallyMeJose.signJws("""{"alg":"none"}""".toByteArray(), byteArrayOf(1), provider)
+        ReallyMeJoseCryptoSignatureProvider
+            .software(
+                ReallyMeJoseSignatureAlgorithm.ES256,
+                ByteArray(32) {
+                    23
+                },
+            ).use { software ->
+                val provider = RecordingProvider(software)
+                val error =
+                    assertFailsWith<ReallyMeJoseException.JoseFailure> {
+                        ReallyMeJose.signJws("""{"alg":"none"}""".toByteArray(), byteArrayOf(1), provider)
+                    }
+                assertEquals(ReallyMeJoseErrorReason.JWS_HEADER_MISMATCH, error.reason)
+                ReallyMeJoseCryptoSignatureProvider
+                    .software(ReallyMeJoseSignatureAlgorithm.ES256, ByteArray(32) { 24 })
+                    .use { other ->
+                        val jwk =
+                            ReallyMeJwk
+                                .toJcs(ReallyMeJwk.toJwk(ReallyMeJwkAlgorithm.P256, other.publicKey))
+                                .toByteArray()
+                        val mismatch =
+                            assertFailsWith<ReallyMeJoseException.JoseFailure> {
+                                ReallyMeJose.signJwt("{}".toByteArray(), jwk, provider)
+                            }
+                        assertEquals(ReallyMeJoseErrorReason.JWT_SIGNING_KEY_MISMATCH, mismatch.reason)
+                    }
+                assertEquals(0, provider.calls)
             }
-            assertEquals(ReallyMeJoseErrorReason.JWS_HEADER_MISMATCH, error.reason)
-            ReallyMeJoseCryptoSignatureProvider.software(ReallyMeJoseSignatureAlgorithm.ES256, ByteArray(32) { 24 }).use { other ->
-                val jwk = ReallyMeJwk.toJcs(ReallyMeJwk.toJwk(ReallyMeJwkAlgorithm.P256, other.publicKey)).toByteArray()
-                val mismatch = assertFailsWith<ReallyMeJoseException.JoseFailure> {
-                    ReallyMeJose.signJwt("{}".toByteArray(), jwk, provider)
-                }
-                assertEquals(ReallyMeJoseErrorReason.JWT_SIGNING_KEY_MISMATCH, mismatch.reason)
-            }
-            assertEquals(0, provider.calls)
-        }
     }
 
     @Test
     fun successfulAndFailedSigningClearTransferredArrays() {
-        ReallyMeJoseCryptoSignatureProvider.software(ReallyMeJoseSignatureAlgorithm.ES256, ByteArray(32) { 23 }).use { software ->
-            val provider = RecordingProvider(software)
-            val header = """{"alg":"ES256"}""".toByteArray()
-            ReallyMeJose.signJws(header, byteArrayOf(1), provider)
-            assertTrue(provider.message.all { it == 0.toByte() })
-            assertTrue(provider.signature.all { it == 0.toByte() })
-            provider.forge = true
-            val forged = assertFailsWith<ReallyMeJoseException.JoseFailure> {
+        ReallyMeJoseCryptoSignatureProvider
+            .software(
+                ReallyMeJoseSignatureAlgorithm.ES256,
+                ByteArray(32) {
+                    23
+                },
+            ).use { software ->
+                val provider = RecordingProvider(software)
+                val header = """{"alg":"ES256"}""".toByteArray()
                 ReallyMeJose.signJws(header, byteArrayOf(1), provider)
+                assertTrue(provider.message.all { it == 0.toByte() })
+                assertTrue(provider.signature.all { it == 0.toByte() })
+                provider.forge = true
+                val forged =
+                    assertFailsWith<ReallyMeJoseException.JoseFailure> {
+                        ReallyMeJose.signJws(header, byteArrayOf(1), provider)
+                    }
+                assertEquals(ReallyMeJoseErrorReason.JWS_INVALID_SIGNATURE, forged.reason)
+                assertTrue(provider.message.all { it == 0.toByte() })
+                assertTrue(provider.signature.all { it == 0.toByte() })
+                provider.reject = true
+                assertFailsWith<ReallyMeJoseException.JoseFailure> {
+                    ReallyMeJose.signJws(header, byteArrayOf(1), provider)
+                }
+                assertTrue(provider.message.all { it == 0.toByte() })
             }
-            assertEquals(ReallyMeJoseErrorReason.JWS_INVALID_SIGNATURE, forged.reason)
-            assertTrue(provider.message.all { it == 0.toByte() })
-            assertTrue(provider.signature.all { it == 0.toByte() })
-            provider.reject = true
-            assertFailsWith<ReallyMeJoseException.JoseFailure> {
-                ReallyMeJose.signJws(header, byteArrayOf(1), provider)
-            }
-            assertTrue(provider.message.all { it == 0.toByte() })
-        }
     }
 
     @Test
@@ -161,30 +234,38 @@ class SignatureProviderTest {
 
     @Test
     fun providerMetadataFailuresExposeOnlyTypedRedactedErrors() {
-        ReallyMeJoseCryptoSignatureProvider.software(ReallyMeJoseSignatureAlgorithm.ES256, ByteArray(32) { 23 }).use { software ->
-            val providers = listOf(
-                object : ReallyMeJoseSignatureProvider by software {
-                    override val algorithm: ReallyMeJoseSignatureAlgorithm
-                        get() = throw IllegalStateException("synthetic backend detail")
+        ReallyMeJoseCryptoSignatureProvider
+            .software(
+                ReallyMeJoseSignatureAlgorithm.ES256,
+                ByteArray(32) {
+                    23
                 },
-                object : ReallyMeJoseSignatureProvider by software {
-                    override val publicKey: ByteArray
-                        get() = throw IllegalStateException("synthetic backend detail")
-                },
-                object : ReallyMeJoseSignatureProvider by software {
-                    override val encoding: JoseSignatureEncoding
-                        get() = throw IllegalStateException("synthetic backend detail")
-                },
-            )
-            for (provider in providers) {
-                val failure = assertFailsWith<ReallyMeJoseException.JoseFailure> {
-                    ReallyMeJose.signJws("""{"alg":"ES256"}""".toByteArray(), byteArrayOf(1), provider)
+            ).use { software ->
+                val providers =
+                    listOf(
+                        object : ReallyMeJoseSignatureProvider by software {
+                            override val algorithm: ReallyMeJoseSignatureAlgorithm
+                                get() = throw IllegalStateException("synthetic backend detail")
+                        },
+                        object : ReallyMeJoseSignatureProvider by software {
+                            override val publicKey: ByteArray
+                                get() = throw IllegalStateException("synthetic backend detail")
+                        },
+                        object : ReallyMeJoseSignatureProvider by software {
+                            override val encoding: JoseSignatureEncoding
+                                get() = throw IllegalStateException("synthetic backend detail")
+                        },
+                    )
+                for (provider in providers) {
+                    val failure =
+                        assertFailsWith<ReallyMeJoseException.JoseFailure> {
+                            ReallyMeJose.signJws("""{"alg":"ES256"}""".toByteArray(), byteArrayOf(1), provider)
+                        }
+                    assertEquals(ReallyMeJoseErrorReason.PROVIDER_UNSUPPORTED, failure.reason)
+                    assertEquals(null, failure.cause)
+                    assertTrue(!failure.toString().contains("synthetic backend detail"))
                 }
-                assertEquals(ReallyMeJoseErrorReason.PROVIDER_UNSUPPORTED, failure.reason)
-                assertEquals(null, failure.cause)
-                assertTrue(!failure.toString().contains("synthetic backend detail"))
             }
-        }
     }
 
     private class RecordingProvider(val software: ReallyMeJoseCryptoSignatureProvider) : ReallyMeJoseSignatureProvider {
@@ -195,7 +276,9 @@ class SignatureProviderTest {
         var signature = byteArrayOf()
         override val algorithm get() = software.algorithm
         override val publicKey get() = software.publicKey
-        override val encoding get() = if (forge) JoseSignatureEncoding.JOSE_SIGNATURE_ENCODING_FIXED_WIDTH else software.encoding
+        override val encoding
+            get() = if (forge) JoseSignatureEncoding.JOSE_SIGNATURE_ENCODING_FIXED_WIDTH else software.encoding
+
         override fun sign(message: ByteArray): ByteArray {
             calls++
             this.message = message

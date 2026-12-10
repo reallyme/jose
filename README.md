@@ -124,7 +124,7 @@ node .release-readiness/scripts/run-consumer-check.mjs
 ```
 
 The `.release-readiness` checkout is pinned to commit
-`a7af720ced150139e99c8655d160c89c25ee6fdc` (release v0.9.17) before execution.
+`edded9c6625f9fca72dd523fa900989e261f8a5d` (release v0.9.18) before execution.
 Package preflight checks dependency ranges in the staged publication, along
 with dependency freshness, security advisories, and CI action and tool pins.
 With cargo-audit 0.23.0 and cargo-outdated 0.20.0 installed, run the freshness

@@ -43,7 +43,7 @@ From the repository root:
 
 ```sh
 scripts/build_kotlin_native_resource.sh build/kotlin-native-resources
-packages/kotlin/gradlew -p packages/kotlin test \
+packages/kotlin/gradlew -p packages/kotlin check \
   -Preallyme.jose.nativeResourcesDir="$PWD/build/kotlin-native-resources"
 ```
 

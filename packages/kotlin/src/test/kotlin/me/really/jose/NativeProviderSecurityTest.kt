@@ -6,6 +6,8 @@ package me.really.jose
 
 import com.google.protobuf.ByteString
 import com.google.protobuf.UnsafeByteOperations
+import me.really.jose.v1.JoseJwePlaintextResult
+import me.really.jose.v1.JoseSdkErrorCode
 import java.nio.file.Files
 import java.nio.file.LinkOption
 import java.nio.file.attribute.AclEntry
@@ -18,20 +20,20 @@ import java.nio.file.attribute.UserPrincipal
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
-import me.really.jose.v1.JoseJwePlaintextResult
-import me.really.jose.v1.JoseSdkErrorCode
 
 class NativeProviderSecurityTest {
     @Test
     fun protobufResponseBytesAliasTheWipedJniBufferUntilExtraction() {
-        val message = JoseJwePlaintextResult.newBuilder()
-            .setPlaintext(ByteString.copyFrom(ByteArray(16_384) { 0x5a }))
-            .build()
+        val message =
+            JoseJwePlaintextResult
+                .newBuilder()
+                .setPlaintext(ByteString.copyFrom(ByteArray(16_384) { 0x5a }))
+                .build()
         val encoded = message.toByteArray()
         val input = UnsafeByteOperations.unsafeWrap(encoded).newCodedInput()
         input.enableAliasing(true)
@@ -45,17 +47,23 @@ class NativeProviderSecurityTest {
 
     @Test
     fun providerLoadingAndContractValidationFailClosed() {
-        val invalid = assertFailsWith<ReallyMeJoseException.InvalidInput> {
-            ReallyMeJoseRustNativeProvider.loadLibrary("")
-        }
+        val invalid =
+            assertFailsWith<ReallyMeJoseException.InvalidInput> {
+                ReallyMeJoseRustNativeProvider.loadLibrary("")
+            }
         assertEquals(JoseSdkErrorCode.JOSE_SDK_ERROR_CODE_INVALID_INPUT, invalid.code)
-        val unavailable = assertFailsWith<ReallyMeJoseException.NativeProviderFailure> {
-            ReallyMeJoseRustNativeProvider.loadLibrary("/tmp/reallyme-jose-missing-library.dylib")
-        }
+        val unavailable =
+            assertFailsWith<ReallyMeJoseException.NativeProviderFailure> {
+                ReallyMeJoseRustNativeProvider.loadLibrary("/tmp/reallyme-jose-missing-library.dylib")
+            }
         assertEquals(JoseSdkErrorCode.JOSE_SDK_ERROR_CODE_PROVIDER_FAILURE, unavailable.code)
-        val malformed = assertFailsWith<ReallyMeJoseException.MalformedProviderResponse> {
-            sdkError(me.really.jose.v1.JoseError.getDefaultInstance())
-        }
+        val malformed =
+            assertFailsWith<ReallyMeJoseException.MalformedProviderResponse> {
+                sdkError(
+                    me.really.jose.v1.JoseError
+                        .getDefaultInstance(),
+                )
+            }
         assertEquals(JoseSdkErrorCode.JOSE_SDK_ERROR_CODE_MALFORMED_PROVIDER_RESPONSE, malformed.code)
         assertTrue(ReallyMeJoseRustNativeProvider.isCompatibleAbiVersion(1))
         assertFalse(ReallyMeJoseRustNativeProvider.isCompatibleAbiVersion(0))
@@ -90,9 +98,10 @@ class NativeProviderSecurityTest {
         )
 
         val digestHex = "ab".repeat(32)
-        val expected = ReallyMeJoseRustNativeProvider.parseDigestMetadata(
-            "$digestHex 4096\n".toByteArray(Charsets.US_ASCII),
-        )
+        val expected =
+            ReallyMeJoseRustNativeProvider.parseDigestMetadata(
+                "$digestHex 4096\n".toByteArray(Charsets.US_ASCII),
+            )
         assertEquals(4096L, expected?.size)
         assertContentEquals(ByteArray(32) { 0xab.toByte() }, expected?.sha256)
         assertNull(
@@ -110,11 +119,12 @@ class NativeProviderSecurityTest {
     @Test
     fun extractionRejectsUnsafePosixRootAndCreatesPrivateDirectory() {
         val root = Files.createTempDirectory("reallyme-jose-loader-test-")
-        val posix = Files.getFileAttributeView(
-            root,
-            PosixFileAttributeView::class.java,
-            LinkOption.NOFOLLOW_LINKS,
-        )
+        val posix =
+            Files.getFileAttributeView(
+                root,
+                PosixFileAttributeView::class.java,
+                LinkOption.NOFOLLOW_LINKS,
+            )
         if (posix == null) {
             Files.deleteIfExists(root)
             return
@@ -141,11 +151,12 @@ class NativeProviderSecurityTest {
     @Test
     fun extractionRejectsWritableAncestorEvenWhenRootIsPrivate() {
         val parent = Files.createTempDirectory("reallyme-jose-loader-parent-")
-        val posix = Files.getFileAttributeView(
-            parent,
-            PosixFileAttributeView::class.java,
-            LinkOption.NOFOLLOW_LINKS,
-        )
+        val posix =
+            Files.getFileAttributeView(
+                parent,
+                PosixFileAttributeView::class.java,
+                LinkOption.NOFOLLOW_LINKS,
+            )
         if (posix == null) {
             Files.deleteIfExists(parent)
             return
@@ -166,9 +177,10 @@ class NativeProviderSecurityTest {
 
     @Test
     fun defaultTemporaryDirectorySupportsPrivateNativeExtraction() {
-        val extracted = assertNotNull(
-            ReallyMeJoseRustNativeProvider.createPrivateExtractionDirectory(),
-        )
+        val extracted =
+            assertNotNull(
+                ReallyMeJoseRustNativeProvider.createPrivateExtractionDirectory(),
+            )
         try {
             assertTrue(Files.isDirectory(extracted, LinkOption.NOFOLLOW_LINKS))
         } finally {
@@ -179,11 +191,14 @@ class NativeProviderSecurityTest {
     @Test
     fun windowsAncestorAclAllowsSiblingCreationButForbidsReplacement() {
         val untrusted = UserPrincipal { "OtherUser" }
-        fun entry(permission: AclEntryPermission): AclEntry = AclEntry.newBuilder()
-            .setType(AclEntryType.ALLOW)
-            .setPrincipal(untrusted)
-            .setPermissions(permission)
-            .build()
+
+        fun entry(permission: AclEntryPermission): AclEntry =
+            AclEntry
+                .newBuilder()
+                .setType(AclEntryType.ALLOW)
+                .setPrincipal(untrusted)
+                .setPermissions(permission)
+                .build()
 
         val addSibling = entry(AclEntryPermission.ADD_SUBDIRECTORY)
         assertFalse(NativeExtractionPolicy.isUntrustedAclMutation(addSibling, "CurrentUser", false))
@@ -199,12 +214,14 @@ class NativeProviderSecurityTest {
         )) {
             assertTrue(NativeExtractionPolicy.isUntrustedAclMutation(entry(permission), "CurrentUser", false))
         }
-        val inheritedOnly = AclEntry.newBuilder()
-            .setType(AclEntryType.ALLOW)
-            .setPrincipal(untrusted)
-            .setPermissions(AclEntryPermission.DELETE_CHILD)
-            .setFlags(AclEntryFlag.INHERIT_ONLY)
-            .build()
+        val inheritedOnly =
+            AclEntry
+                .newBuilder()
+                .setType(AclEntryType.ALLOW)
+                .setPrincipal(untrusted)
+                .setPermissions(AclEntryPermission.DELETE_CHILD)
+                .setFlags(AclEntryFlag.INHERIT_ONLY)
+                .build()
         assertFalse(NativeExtractionPolicy.isUntrustedAclMutation(inheritedOnly, "CurrentUser", false))
         assertTrue(
             NativeExtractionPolicy.isTrustedAclPrincipal("NT SERVICE\\TrustedInstaller", "CurrentUser"),
