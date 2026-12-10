@@ -21,14 +21,22 @@ test("inventories both Android plugin markers and the Kotlin shorthand", () => {
   ]);
 });
 
-test("checks the ktlint plugin marker through the Gradle Plugin Portal", async () => {
-  const source = 'id("org.jlleitschuh.gradle.ktlint") version "15.0.0"';
-  const files = [{ path: "packages/kotlin/build.gradle.kts", source }];
-  const updates = await checkGradlePluginUpdates(files, { fetchImpl: async (url) => {
-    assert.equal(url, "https://plugins.gradle.org/m2/org/jlleitschuh/gradle/ktlint/org.jlleitschuh.gradle.ktlint.gradle.plugin/maven-metadata.xml");
-    return new Response(metadata(["15.0.0"]));
+test("leaves the house style plugin pin to Release Readiness", async () => {
+  const lint = {
+    path: "packages/kotlin/build.gradle.kts",
+    source: 'id("org.jlleitschuh.gradle.ktlint") version "15.0.0"',
+  };
+  const android = {
+    path: "packages/kotlin-android/build.gradle.kts",
+    source: 'id("com.android.library") version "9.5.2"',
+  };
+  const urls = [];
+  const updates = await checkGradlePluginUpdates([lint, android], { fetchImpl: async (url) => {
+    urls.push(url);
+    return new Response(metadata(["9.5.2", "9.5.3"]));
   } });
-  assert.deepEqual(updates, []);
+  assert.deepEqual(urls, ["https://dl.google.com/dl/android/maven2/com/android/tools/build/gradle/maven-metadata.xml"]);
+  assert.deepEqual(updates, [{ path: android.path, plugin: "com.android.library", current: "9.5.2", latest: "9.5.3" }]);
 });
 
 test("checks both markers against one registry lookup and reports each stale selector", async () => {
@@ -62,6 +70,7 @@ for (const text of ["", "<versions></versions>", metadata(["9.6.0-alpha07"]), me
 
 for (const source of ['id("unknown.plugin") version "1.2.3"', 'id("com.android.library") version versionVariable',
   'id("com.android.library") version "9.6.0-alpha07"', 'kotlin("jvm") version "dynamic"',
+  'id("org.jlleitschuh.gradle.ktlint") version "15.+"',
   'id("com.android.library")\n version "9.5.2"', 'alias(libs.plugins.android.library)']) {
   test("fails closed on an unsupported plugin declaration: " + source, () => {
     assert.throws(() => pluginInventory([{ path: "build.gradle.kts", source }]), { reason: GradleUpdateReason.UNSUPPORTED_DECLARATION });

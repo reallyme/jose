@@ -18,7 +18,8 @@ const gradleMetadata = "https://services.gradle.org/versions/current";
 const registries = new Map([
   ["com.android.library", agpMetadata],
   ["com.android.application", agpMetadata],
-  ["org.jlleitschuh.gradle.ktlint", "https://plugins.gradle.org/m2/org/jlleitschuh/gradle/ktlint/org.jlleitschuh.gradle.ktlint.gradle.plugin/maven-metadata.xml"],
+  // The pinned Release Readiness rule owns the ktlint plugin version.
+  ["org.jlleitschuh.gradle.ktlint", null],
   ["org.jetbrains.kotlin.jvm", "https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-gradle-plugin/maven-metadata.xml"],
 ]);
 
@@ -185,7 +186,7 @@ export async function checkGradleWrapperUpdates(source, { fetchImpl = fetch, pau
 }
 
 export async function checkGradlePluginUpdates(files, { fetchImpl = fetch, pause = delay } = {}) {
-  const inventory = pluginInventory(files);
+  const inventory = pluginInventory(files).filter(({ url }) => url !== null);
   const published = new Map();
   for (const { url } of inventory) {
     if (!published.has(url)) published.set(url, latestStableVersion(await registryText(url, fetchImpl, pause)));
@@ -210,7 +211,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
       for (const update of updates) console.error(JSON.stringify(update));
       fail(GradleUpdateReason.OUTDATED);
     }
-    console.log("Gradle distribution and plugin versions match their latest stable releases");
+    console.log("Gradle and locally managed plugins match their latest stable releases");
   } catch (error) {
     const reason = error instanceof GradleUpdateError ? error.reason : GradleUpdateReason.INVALID_INVENTORY;
     console.error(`Gradle plugin update check failed: ${reason}`);
