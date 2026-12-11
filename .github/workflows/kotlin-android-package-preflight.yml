@@ -51,7 +51,7 @@ jobs:
           toolchain: 1.100.1
 
       - name: Install dependency maintenance tools
-        uses: taiki-e/install-action@b1bff72f9b577aab3eca17ec2d85fb5926c2c457 # v2.90.19
+        uses: taiki-e/install-action@6b1983e84476c97f6b18dcdbcd440e2c7b9cb579 # v2.91.0
         with:
           tool: cargo-audit@0.23.0
           fallback: none
@@ -208,7 +208,7 @@ jobs:
         with:
           ref: ${{ needs.verify-source-sha.outputs.release_sha }}
           persist-credentials: false
-      - uses: gradle/actions/wrapper-validation@9de80aa3c95575db3e2f0b073e31fbed0151b9b6 # v6.5.0
+      - uses: gradle/actions/wrapper-validation@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
