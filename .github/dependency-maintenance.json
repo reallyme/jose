@@ -52,7 +52,7 @@
       "name": "getrandom",
       "current": "0.2.17",
       "latest": "0.4.4",
-      "reason": "Required by rand_core 0.6.4 (^0.2); reallyme-crypto-poseidon2 0.5.6 (^0.2.17). The latest stable release is outside those upstream constraints; replacing it requires compatible upstream releases.",
+      "reason": "Required by rand_core 0.6.4 (^0.2); reallyme-crypto-poseidon2 0.5.7 (^0.2.17). The latest stable release is outside those upstream constraints; replacing it requires compatible upstream releases.",
       "expires": "2026-12-21"
     },
     {

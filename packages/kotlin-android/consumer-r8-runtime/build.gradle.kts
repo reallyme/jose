@@ -49,7 +49,7 @@ if (providers.gradleProperty("reallyme.jose.androidConsumerRepository").isPresen
 }
 
 dependencies {
-    implementation("me.really:crypto-android") { version { strictly("[0.5.6,0.6.0)") } }
+    implementation("me.really:crypto-android") { version { strictly("[0.5.7,0.6.0)") } }
     if (providers.gradleProperty("reallyme.jose.androidConsumerRepository").isPresent) {
         implementation("me.really:jose-android:${rootProject.version}")
     } else {

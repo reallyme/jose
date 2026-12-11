@@ -334,9 +334,9 @@ unauthenticated. Codec encoding and JOSE policy remain in the shared Rust core.
 
 | Signing adapter | Key custody | Algorithms |
 | --- | --- | --- |
-| Swift Crypto 0.5.6 | Owned software key or existing Secure Enclave handle | EdDSA, ES256, ES256K, ML-DSA and SLH-DSA for JWTs, ES256 for Secure Enclave |
-| Kotlin Crypto 0.5.6 | Owned software key or existing Android hardware Keystore handle | EdDSA, ES256, ES256K, ML-DSA and SLH-DSA for JWTs, ES256 for Keystore |
-| npm Crypto 0.5.6 | Owned software key or caller-supplied asynchronous provider | EdDSA, ES256, ES256K, ML-DSA and SLH-DSA for JWTs |
+| Swift Crypto 0.5.7 | Owned software key or existing Secure Enclave handle | EdDSA, ES256, ES256K, ML-DSA and SLH-DSA for JWTs, ES256 for Secure Enclave |
+| Kotlin Crypto 0.5.7 | Owned software key or existing Android hardware Keystore handle | EdDSA, ES256, ES256K, ML-DSA and SLH-DSA for JWTs, ES256 for Keystore |
+| npm Crypto 0.5.7 | Owned software key or caller-supplied asynchronous provider | EdDSA, ES256, ES256K, ML-DSA and SLH-DSA for JWTs |
 
 ML-DSA signing imports a 32-byte FIPS 204 seed. SLH-DSA signing imports the
 expanded FIPS 205 private key `SK.seed || SK.prf || PK.seed || PK.root` and uses
@@ -345,7 +345,7 @@ Crypto native or WASM provider before importing a post-quantum key.
 
 Platform handles never enter the JOSE wire request. Provider failure does not
 select a fallback key or backend. Existing raw-key operations retain their
-behavior. No WebCrypto signing provider is supplied by Crypto 0.5.6.
+behavior. No WebCrypto signing provider is supplied by Crypto 0.5.7.
 
 JWT wire header policy is presence-sensitive: an omitted policy requires an
 explicit `typ: JWT` header. To accept tokens from a legacy issuer that omits
