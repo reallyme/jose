@@ -27,7 +27,7 @@ recipient authorization.
 The `signJws` and `signJwt` overloads taking `ReallyMeJoseSignatureProvider`
 delegate signing to an explicit key owner. Use
 `ReallyMeJoseCryptoSignatureProvider.software(algorithm, privateKey)` with
-`use { ... }` to clear its key copy. This adapter uses published Crypto 0.5.6
+`use { ... }` to clear its key copy. This adapter uses published Crypto 0.5.7
 and supports EdDSA, ES256 and ES256K. JOSE retains header, claim, encoding and
 size policy and verifies the returned signature against the bound public key.
 
