@@ -9,7 +9,7 @@ Windows x86-64.
 ```kotlin
 repositories { mavenCentral() }
 dependencies {
-    implementation("me.really:jose") { version { strictly("[0.8.0,0.9.0)") } }
+    implementation("me.really:jose") { version { strictly("[0.9.1,0.10.0)") } }
 }
 ```
 
@@ -27,7 +27,7 @@ recipient authorization.
 The `signJws` and `signJwt` overloads taking `ReallyMeJoseSignatureProvider`
 delegate signing to an explicit key owner. Use
 `ReallyMeJoseCryptoSignatureProvider.software(algorithm, privateKey)` with
-`use { ... }` to clear its key copy. This adapter uses published Crypto 0.5.5
+`use { ... }` to clear its key copy. This adapter uses published Crypto 0.5.6
 and supports EdDSA, ES256 and ES256K. JOSE retains header, claim, encoding and
 size policy and verifies the returned signature against the bound public key.
 
