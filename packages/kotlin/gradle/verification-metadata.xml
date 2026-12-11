@@ -824,13 +824,13 @@
       </component>
       <component group="me.really" name="crypto" version="0.5.7">
          <artifact name="crypto-0.5.7.jar">
-            <sha256 value="8f16244e7e94fd52bf5c953d47fef25177430d6271e94b3dd74d0dbb8ccdf101" origin="Verified against Crypto 0.5.7 package preflight"/>
+            <sha256 value="8f16244e7e94fd52bf5c953d47fef25177430d6271e94b3dd74d0dbb8ccdf101" origin="Maven Central SHA-256"/>
          </artifact>
          <artifact name="crypto-0.5.7.module">
-            <sha256 value="598b3e96b293297e3a04afa07418fe9408758ea04129652daa1c663e5739c2a8" origin="Verified against Crypto 0.5.7 package preflight"/>
+            <sha256 value="329cbbf349fd8ef904fb6a676da74ac14f14c75fd05e5a4876cf824d36761ee3" origin="Maven Central SHA-256"/>
          </artifact>
          <artifact name="crypto-0.5.7.pom">
-            <sha256 value="b25ded5116ae0c69e8d7950bf79dea3df0cfb826e0d7c2e9a1a3567a1b66bcea" origin="Verified against Crypto 0.5.7 package preflight"/>
+            <sha256 value="b25ded5116ae0c69e8d7950bf79dea3df0cfb826e0d7c2e9a1a3567a1b66bcea" origin="Maven Central SHA-256"/>
          </artifact>
       </component>
       <component group="net.java.dev.jna" name="jna" version="5.19.1">
