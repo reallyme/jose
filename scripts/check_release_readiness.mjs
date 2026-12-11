@@ -101,11 +101,11 @@ runNodeCheck("scripts/publish_crates_in_order.test.mjs");
 runNodeCheck("scripts/release_crate_archives.test.mjs");
 runNodeCheck("scripts/with_maven_download_retries.test.mjs");
 
-const crateVersion = "0.9.0";
+const crateVersion = "0.9.1";
 const protoCrateVersion = crateVersion;
 const buffaVersion = "0.1.3";
-const cryptoVersion = "0.5.5";
-const codecVersion = "0.4.8";
+const cryptoVersion = "0.5.6";
+const codecVersion = "0.4.9";
 const protobufEsVersion = "2.17.0";
 const protobufJvmVersion = "4.36.2";
 const protobufSwiftVersion = "1.41.0";
@@ -1593,7 +1593,7 @@ assertContains(swiftReleaseWorkflow, "gh release create");
 assertContains(swiftReleaseWorkflow, "--notes-file -");
 assertContains(
   swiftReleaseWorkflow,
-  "- encode X.509 protected headers for provider-backed JWS signing",
+  `- Require Crypto ${cryptoVersion} and Codec ${codecVersion} or compatible patch releases.`,
 );
 assertContains(swiftReleaseWorkflow, 'git tag "v${RELEASE_VERSION}" "${tag_target}"');
 assertContains(swiftReleaseWorkflow, "--verify-tag");

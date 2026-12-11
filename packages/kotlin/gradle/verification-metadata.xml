@@ -756,6 +756,17 @@
             <sha256 value="980218c801e1080d6b2f7bdca7bb3b361fe27aeb612608abb2421e84a6609ae2" origin="Maven Central SHA-256"/>
          </artifact>
       </component>
+      <component group="me.really" name="codec" version="0.4.9">
+         <artifact name="codec-0.4.9.jar">
+            <sha256 value="29951be1b52ad3762e64ac406b74d6eebb42427e0fa06906904b9f00b73e2720" origin="Maven Central SHA-256"/>
+         </artifact>
+         <artifact name="codec-0.4.9.module">
+            <sha256 value="748bac87a185540e4821d95e7d3f959f248297cae4dc5ed20646308dc9c638b1" origin="Maven Central SHA-256"/>
+         </artifact>
+         <artifact name="codec-0.4.9.pom">
+            <sha256 value="d16829596dbb452549492195b59130bf462b663ee6ca9d603055266786fd4fd3" origin="Maven Central SHA-256"/>
+         </artifact>
+      </component>
       <component group="me.really" name="crypto" version="0.5.1">
          <artifact name="crypto-0.5.1.jar">
             <sha256 value="a546ab3a5805399571b53918c1dffdc060bbaf6447d8fcfc5abcaab9b7344fb3" origin="Maven Central SHA-256"/>
@@ -798,6 +809,17 @@
          </artifact>
          <artifact name="crypto-0.5.5.pom">
             <sha256 value="4457a696170587b12ca46d23f7c3cc0d85251964710564f4f250a66787afe30e" origin="Maven Central SHA-256"/>
+         </artifact>
+      </component>
+      <component group="me.really" name="crypto" version="0.5.6">
+         <artifact name="crypto-0.5.6.jar">
+            <sha256 value="849a4c0c5d4ecb5b88ebb97402caf7ec0c2b818be069bc76110e9d82c55abe92" origin="Verified against Crypto 0.5.6 package preflight"/>
+         </artifact>
+         <artifact name="crypto-0.5.6.module">
+            <sha256 value="5e86e4502742cc4687b0176b369d58a826cf24f59eac4cded96fb90b83032a7d" origin="Verified against Crypto 0.5.6 package preflight"/>
+         </artifact>
+         <artifact name="crypto-0.5.6.pom">
+            <sha256 value="96d1ab1e82e218013759abe4148197f569557079dd1f87948fc5229a08007c6e" origin="Verified against Crypto 0.5.6 package preflight"/>
          </artifact>
       </component>
       <component group="net.java.dev.jna" name="jna" version="5.19.1">

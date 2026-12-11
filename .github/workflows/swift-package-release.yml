@@ -247,7 +247,5 @@ jobs:
             git push origin "refs/tags/v${RELEASE_VERSION}"
           fi
           gh release create "v${RELEASE_VERSION}" build/swift/ReallyMeJOSEFFI.xcframework.zip --verify-tag --title "ReallyMe JOSE v${RELEASE_VERSION}" --notes-file - <<'RELEASE_NOTES'
-          - encode X.509 protected headers for provider-backed JWS signing
-          - rebuild JOSE SDKs with Crypto 0.5.5 and Codec 0.4.8
-          - Rust callers with exhaustive matches on the generated operation and limit enums must handle the new X.509 variants
+          - Require Crypto 0.5.6 and Codec 0.4.9 or compatible patch releases.
           RELEASE_NOTES

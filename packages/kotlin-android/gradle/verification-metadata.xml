@@ -2406,6 +2406,17 @@
             <sha256 value="f5bf712f28c31b433f896c374d94f33f2335a4668732e249f88a2ab31e582c2e" origin="Maven Central SHA-256"/>
          </artifact>
       </component>
+      <component group="me.really" name="codec-android" version="0.4.9">
+         <artifact name="codec-android-0.4.9.aar">
+            <sha256 value="9e51dfe7bf2ae871651513e2c461d0c4dec1d07daeef864bfeac997be772c3b9" origin="Maven Central SHA-256"/>
+         </artifact>
+         <artifact name="codec-android-0.4.9.module">
+            <sha256 value="e46aa16859e9b410fbb46e804bf59c000a20a2ac1d72f449fa7da681050d5167" origin="Maven Central SHA-256"/>
+         </artifact>
+         <artifact name="codec-android-0.4.9.pom">
+            <sha256 value="ac8f53d9a785b95e35e2197b21528565a1400ace871a08d7ff217db07fbb68dd" origin="Maven Central SHA-256"/>
+         </artifact>
+      </component>
       <component group="me.really" name="crypto-android" version="0.5.1">
          <artifact name="crypto-android-0.5.1.aar">
             <sha256 value="4daed5b383149bc831a20f635f09c22471d78845c4acd169aa4d89d91873f0bf" origin="Maven Central SHA-256"/>
@@ -2448,6 +2459,17 @@
          </artifact>
          <artifact name="crypto-android-0.5.5.pom">
             <sha256 value="766e73fbad8bef276a28ff852f1651a8147a1c633736c3f0f2e5481b8afd58a7" origin="Maven Central SHA-256"/>
+         </artifact>
+      </component>
+      <component group="me.really" name="crypto-android" version="0.5.6">
+         <artifact name="crypto-android-0.5.6.aar">
+            <sha256 value="7d33f552311e0a068fd4d28e7fb284bc068c832951f2b89fda238679dddd4f6a" origin="Verified against Crypto 0.5.6 package preflight"/>
+         </artifact>
+         <artifact name="crypto-android-0.5.6.module">
+            <sha256 value="6c9acf3bb27245efd245739eb7eec807f3bcf3f3415e721c441f282c9d244688" origin="Verified against Crypto 0.5.6 package preflight"/>
+         </artifact>
+         <artifact name="crypto-android-0.5.6.pom">
+            <sha256 value="c3e537ee9f98d76bfbac7a2317562321624fc36fab5a9cad3a869213d1dd1070" origin="Verified against Crypto 0.5.6 package preflight"/>
          </artifact>
       </component>
       <component group="net.java.dev.jna" name="jna" version="5.19.1">

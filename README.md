@@ -139,7 +139,7 @@ generated bindings locally:
 
 ```sh
 RELEASE_READINESS_PUBLIC_REPO=true node ../release-readiness/scripts/run-consumer-check.mjs --check-workflows
-RELEASE_READINESS_PUBLIC_REPO=true RELEASE_VERSION=0.9.0 \
+RELEASE_READINESS_PUBLIC_REPO=true RELEASE_VERSION=0.9.1 \
   node ../release-readiness/scripts/run-consumer-check.mjs \
   --generated-freshness --release-packages --policy-only
 ```
@@ -165,11 +165,11 @@ service-discovery model. Those concerns belong to the embedding application.
 
 ```toml
 [dependencies]
-reallyme-jose = "^0.9.0"
+reallyme-jose = "^0.9.1"
 ```
 
 ```sh
-npm install "@reallyme/jose@^0.9.0"
+npm install "@reallyme/jose@^0.9.1"
 ```
 
 ## Supported JOSE Surface
@@ -334,9 +334,9 @@ unauthenticated. Codec encoding and JOSE policy remain in the shared Rust core.
 
 | Signing adapter | Key custody | Algorithms |
 | --- | --- | --- |
-| Swift Crypto 0.5.5 | Owned software key or existing Secure Enclave handle | EdDSA, ES256, ES256K, ML-DSA and SLH-DSA for JWTs, ES256 for Secure Enclave |
-| Kotlin Crypto 0.5.5 | Owned software key or existing Android hardware Keystore handle | EdDSA, ES256, ES256K, ML-DSA and SLH-DSA for JWTs, ES256 for Keystore |
-| npm Crypto 0.5.5 | Owned software key or caller-supplied asynchronous provider | EdDSA, ES256, ES256K, ML-DSA and SLH-DSA for JWTs |
+| Swift Crypto 0.5.6 | Owned software key or existing Secure Enclave handle | EdDSA, ES256, ES256K, ML-DSA and SLH-DSA for JWTs, ES256 for Secure Enclave |
+| Kotlin Crypto 0.5.6 | Owned software key or existing Android hardware Keystore handle | EdDSA, ES256, ES256K, ML-DSA and SLH-DSA for JWTs, ES256 for Keystore |
+| npm Crypto 0.5.6 | Owned software key or caller-supplied asynchronous provider | EdDSA, ES256, ES256K, ML-DSA and SLH-DSA for JWTs |
 
 ML-DSA signing imports a 32-byte FIPS 204 seed. SLH-DSA signing imports the
 expanded FIPS 205 private key `SK.seed || SK.prf || PK.seed || PK.root` and uses
@@ -345,7 +345,7 @@ Crypto native or WASM provider before importing a post-quantum key.
 
 Platform handles never enter the JOSE wire request. Provider failure does not
 select a fallback key or backend. Existing raw-key operations retain their
-behavior. No WebCrypto signing provider is supplied by Crypto 0.5.5.
+behavior. No WebCrypto signing provider is supplied by Crypto 0.5.6.
 
 JWT wire header policy is presence-sensitive: an omitted policy requires an
 explicit `typ: JWT` header. To accept tokens from a legacy issuer that omits
