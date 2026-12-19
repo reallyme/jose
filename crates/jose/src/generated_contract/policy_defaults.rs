@@ -6,13 +6,6 @@
 
 use crate::jwe::{JweContentEncryptionAlgorithm, JweKeyManagementAlgorithm};
 
-pub(crate) const JWT_TYPE: &str = "JWT";
-pub(crate) const JWT_ACCEPTED_TYPES: &[&str] = &["JWT"];
-pub(crate) const JWT_ALLOW_MISSING_TYPE: bool = false;
-pub(crate) const JWT_ALLOW_EMBEDDED_KEY: bool = false;
-pub(crate) const TEMPORAL_REQUIRE_EXP: bool = true;
-pub(crate) const TEMPORAL_REQUIRE_NBF: bool = false;
-pub(crate) const TEMPORAL_REQUIRE_IAT: bool = false;
 pub(crate) const OPENID_KEY_MANAGEMENT: &[JweKeyManagementAlgorithm] = &[
     JweKeyManagementAlgorithm::EcdhEs,
     JweKeyManagementAlgorithm::Direct,
@@ -22,6 +15,49 @@ pub(crate) const OPENID_CONTENT_ENCRYPTION: &[JweContentEncryptionAlgorithm] = &
     JweContentEncryptionAlgorithm::A192Gcm,
     JweContentEncryptionAlgorithm::A256Gcm,
 ];
+
+impl crate::jwt::JwtHeaderEncodeOptions {
+    /// Returns encode options for a conventional `typ = "JWT"` header.
+    #[must_use]
+    pub fn jwt() -> Self {
+        Self::new(Some("JWT".to_owned()))
+    }
+}
+
+impl crate::jwt::JwtHeaderValidationOptions<'_> {
+    /// Returns the default signed-JWT policy used by verifier helpers.
+    ///
+    /// Require explicit `typ: JWT` so a signature issued for a generic JWS
+    /// cannot be reused as a JWT with the same key. Legacy issuers can opt in
+    /// to missing `typ` through [`Self::new`].
+    #[must_use]
+    pub const fn standard_jwt() -> Self {
+        Self::new(false, false, &["JWT"])
+    }
+}
+
+impl crate::jwt::JwtTemporalValidationPolicy {
+    /// Returns a verifier-grade default policy that requires expiration.
+    #[must_use]
+    pub const fn strict() -> Self {
+        Self::new(
+            true,
+            false,
+            false,
+            reallyme_jose_proto::generated::contract_values::DEFAULT_TEMPORAL_SKEW_SECONDS,
+            reallyme_jose_proto::generated::contract_values::DEFAULT_TEMPORAL_SKEW_SECONDS,
+        )
+    }
+}
+
+impl crate::jwe::CompactJwePolicy<'_> {
+    /// Policy for OpenID4VP `direct_post.jwt` response payloads.
+    #[must_use]
+    pub const fn openid4vp_direct_post_jwt() -> Self {
+        Self::new(OPENID_KEY_MANAGEMENT, OPENID_CONTENT_ENCRYPTION)
+    }
+}
+
 #[cfg(test)]
 #[path = "policy_defaults_tests.rs"]
 mod tests;

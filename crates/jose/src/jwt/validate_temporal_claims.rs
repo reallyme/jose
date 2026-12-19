@@ -44,18 +44,6 @@ impl JwtTemporalValidationPolicy {
         }
     }
 
-    /// Returns a verifier-grade default policy that requires expiration.
-    #[must_use]
-    pub const fn strict() -> Self {
-        Self::new(
-            crate::generated_contract::policy_defaults::TEMPORAL_REQUIRE_EXP,
-            crate::generated_contract::policy_defaults::TEMPORAL_REQUIRE_NBF,
-            crate::generated_contract::policy_defaults::TEMPORAL_REQUIRE_IAT,
-            reallyme_jose_proto::generated::contract_values::DEFAULT_TEMPORAL_SKEW_SECONDS,
-            reallyme_jose_proto::generated::contract_values::DEFAULT_TEMPORAL_SKEW_SECONDS,
-        )
-    }
-
     /// Returns whether `exp` is required.
     #[must_use]
     pub const fn require_exp(&self) -> bool {

@@ -54,7 +54,35 @@ fn presets_match_generated_contract_and_native_defaults() -> Result<(), serde_js
         temporal.max_future_iat_skew_seconds()
     );
     let profile = crate::jwe::CompactJwePolicy::openid4vp_direct_post_jwt();
-    let _ = profile;
+    for &alg in OPENID_KEY_MANAGEMENT {
+        for &enc in OPENID_CONTENT_ENCRYPTION {
+            let mut header = crate::jwe::CompactJweProtectedHeader {
+                alg,
+                enc,
+                zip: None,
+                kid: None,
+                apu: None,
+                apv: None,
+                epk: None,
+                typ: None,
+                cty: None,
+            };
+            match alg {
+                crate::jwe::JweKeyManagementAlgorithm::Direct => {
+                    assert!(profile.validate(&header).is_ok())
+                }
+                crate::jwe::JweKeyManagementAlgorithm::EcdhEs => assert!(matches!(
+                    profile.validate(&header),
+                    Err(crate::jwe::JweError::MissingRequiredHeaderParameter)
+                )),
+            }
+            header.zip = Some(crate::jwe::JweCompressionAlgorithm::Deflate);
+            assert!(matches!(
+                profile.validate(&header),
+                Err(crate::jwe::JweError::UnsupportedCompressionAlgorithm)
+            ));
+        }
+    }
     assert_eq!(
         openid4vp.allowed_key_management_algorithms.as_ref(),
         OPENID_KEY_MANAGEMENT

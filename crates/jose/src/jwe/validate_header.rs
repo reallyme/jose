@@ -323,24 +323,6 @@ impl<'a> CompactJwePolicy<'a> {
         }
     }
 
-    /// Policy for OpenID4VP `direct_post.jwt` response payloads.
-    #[must_use]
-    pub const fn openid4vp_direct_post_jwt() -> Self {
-        Self {
-            allowed_key_management_algorithms:
-                crate::generated_contract::policy_defaults::OPENID_KEY_MANAGEMENT,
-            allowed_content_encryption_algorithms:
-                crate::generated_contract::policy_defaults::OPENID_CONTENT_ENCRYPTION,
-            allowed_compression_algorithms: &[],
-            require_kid: false,
-            expected_kid: None,
-            expected_typ: None,
-            expected_cty: None,
-            expected_apu: None,
-            expected_apv: None,
-        }
-    }
-
     /// Permits the selected protected-header compression algorithms.
     ///
     /// An empty slice, which is the default, rejects every `zip` value. This
@@ -437,17 +419,11 @@ impl<'a> CompactJwePolicy<'a> {
                 return Err(JweError::CtyPolicyMismatch);
             }
         }
-        if let Some(expected) = self.expected_apu {
-            let expected = bytes_to_base64url(expected);
-            if header.apu.as_deref() != Some(expected.as_str()) {
-                return Err(JweError::ApuPolicyMismatch);
-            }
+        if !party_matches(self.expected_apu, header.apu.as_deref()) {
+            return Err(JweError::ApuPolicyMismatch);
         }
-        if let Some(expected) = self.expected_apv {
-            let expected = bytes_to_base64url(expected);
-            if header.apv.as_deref() != Some(expected.as_str()) {
-                return Err(JweError::ApvPolicyMismatch);
-            }
+        if !party_matches(self.expected_apv, header.apv.as_deref()) {
+            return Err(JweError::ApvPolicyMismatch);
         }
         validate_jwe_header_structure(
             header.alg,
@@ -456,6 +432,22 @@ impl<'a> CompactJwePolicy<'a> {
             header.apv.is_some(),
         )
     }
+}
+
+fn party_matches(expected: Option<&[u8]>, encoded: Option<&str>) -> bool {
+    let Some(expected) = expected else {
+        return true;
+    };
+    let Some(encoded) = encoded else {
+        return false;
+    };
+    // Bound the temporary by the admitted header and wipe identifiers even
+    // when the expected party does not match the received value.
+    if crate::measure_encoding::base64url_len(expected.len()) != Some(encoded.len()) {
+        return false;
+    }
+    let canonical = zeroize::Zeroizing::new(bytes_to_base64url(expected));
+    canonical.as_str() == encoded
 }
 
 pub(crate) const fn validate_jwe_header_structure(

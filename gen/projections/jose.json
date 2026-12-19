@@ -47,7 +47,7 @@
     ],
     [
       "scripts/generate-policy-presets.mjs",
-      "9c2301fb1dfec18bed4659d6011207beb3aa028a1d2276aa87dbed413a96a0f3"
+      "7401e1a6c9365f10612121771a65e0843ab907b0ace98dbaff4ecca4d82f6495"
     ],
     [
       "scripts/generate-sdk-verification.mjs",
@@ -169,11 +169,11 @@
     ],
     [
       "crates/jose/src/generated_contract/policy_defaults.rs",
-      "f8670aa9bcf2a03702285ef0b64dd6df074a75e485fe1b13c85ec1bd3a78905f"
+      "f03c270723668c65c4bf6582a2075a11a4f0e701062dd86c98509c15a61b055d"
     ],
     [
       "crates/jose/src/generated_contract/policy_defaults_tests.rs",
-      "9dcf701065a7712b5a39dd1a06a2431ab0fe9df80530b11dd0c0cf32f18e71fa"
+      "1149fced95d95667540ad5d1d60f5d4279cc36c44687b2f3c8d643802ca11146"
     ],
     [
       "crates/jose/src/jwe/derive_key.adapters.rs",

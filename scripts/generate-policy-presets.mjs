@@ -6,18 +6,40 @@ import { spawnSync } from "node:child_process";
 import { schemaMessages } from "./read-proto-schema.mjs";
 
 export function policyPresets(schema, header) {
-  const presets = new Map([...schema.matchAll(/^\/\/ Contract preset: (\w+) (\w+) = (.+)$/gmu)]
-    .map(([, message, name, json]) => [name, { message, json, value: JSON.parse(json) }]));
+  const presets = new Map();
+  for (const [, message, name, json] of schema.matchAll(/^\/\/ Contract preset: (\w+) (\w+) = (.+)$/gmu)) {
+    const value = JSON.parse(json);
+    if (presets.has(name) || JSON.stringify(value) !== json) throw new TypeError("ambiguous policy preset");
+    presets.set(name, { message, json, value });
+  }
   const messages = new Map(schemaMessages(schema).map(({ name, body }) => [name, body]));
   const camel = (field) => field.replace(/_([a-z])/gu, (_, letter) => letter.toUpperCase());
-  for (const { message, value } of presets.values()) {
+  function preset(name, message, keys) {
+    const binding = presets.get(name);
+    if (binding?.message !== message || !messages.has(message)) throw new TypeError("missing policy preset binding");
     const fields = new Set([...messages.get(message).matchAll(/\w+ (\w+) =/gu)].map((match) => camel(match[1])));
-    if (Object.keys(value).some((field) => !fields.has(field))) throw new TypeError("policy preset extends its schema message");
+    const { value } = binding;
+    if (Object.keys(value).length !== keys.length || keys.some(key => !fields.has(key) || !Object.hasOwn(value, key))) {
+      throw new TypeError("unmapped policy preset field");
+    }
+    return value;
   }
-  const encode = presets.get("standard_jwt_encode").value;
-  const jwt = presets.get("standard_jwt_header").value;
-  const temporal = presets.get("strict_temporal").value;
-  const jwe = presets.get("openid4vp").value;
+  const encode = preset("standard_jwt_encode", "JoseJwtHeaderEncodeOptions", ["typ"]);
+  const jwt = preset("standard_jwt_header", "JoseJwtHeaderValidationPolicy",
+    ["allowMissingTyp", "allowEmbeddedKeyHeader", "acceptedTypValues"]);
+  const temporal = preset("strict_temporal", "JoseJwtTemporalOptions",
+    ["requireExp", "requireNbf", "requireIat", "clockSkewSeconds", "maxFutureIatSkewSeconds"]);
+  const jwe = preset("openid4vp", "JoseJwePolicy",
+    ["allowedKeyManagementAlgorithms", "allowedContentEncryptionAlgorithms", "headerPolicy"]);
+  // An unimplemented restriction must never silently become a permissive default.
+  if (presets.size !== 4 || JSON.stringify(jwe.headerPolicy) !== "{}" ||
+      ![jwe.allowedKeyManagementAlgorithms, jwe.allowedContentEncryptionAlgorithms].every(list =>
+        Array.isArray(list) && list.length > 0 && list.every(item => typeof item === "string") && new Set(list).size === list.length) ||
+      encode.typ !== "JWT" || JSON.stringify(jwt.acceptedTypValues) !== '["JWT"]' ||
+      jwt.allowMissingTyp !== false || jwt.allowEmbeddedKeyHeader !== false ||
+      temporal.requireExp !== true || typeof temporal.requireIat !== "boolean" || typeof temporal.requireNbf !== "boolean") {
+    throw new TypeError("unsupported policy preset");
+  }
   const nativeVariant = (identity, selector) => {
     const prefix = schema.slice(0, schema.indexOf(`  ${identity} =`));
     const variant = new RegExp(`// Rust variant: ${selector}\\.(\\w+)[^\\n]*\\n$`, "u").exec(prefix)?.[1];
@@ -25,15 +47,62 @@ export function policyPresets(schema, header) {
     return `${selector}::${variant}`;
   };
   let source = header + "use crate::jwe::{JweKeyManagementAlgorithm, JweContentEncryptionAlgorithm};\n\n";
-  source += `pub(crate) const JWT_TYPE: &str = ${JSON.stringify(encode.typ)};\n`;
-  source += `pub(crate) const JWT_ACCEPTED_TYPES: &[&str] = &[${jwt.acceptedTypValues.map((value) => JSON.stringify(value)).join(", ")}];\n`;
-  source += `pub(crate) const JWT_ALLOW_MISSING_TYPE: bool = ${jwt.allowMissingTyp};\npub(crate) const JWT_ALLOW_EMBEDDED_KEY: bool = ${jwt.allowEmbeddedKeyHeader};\n`;
-  for (const [field, name] of [["requireExp", "REQUIRE_EXP"], ["requireNbf", "REQUIRE_NBF"], ["requireIat", "REQUIRE_IAT"]]) source += `pub(crate) const TEMPORAL_${name}: bool = ${temporal[field]};\n`;
   for (const field of ["clockSkewSeconds", "maxFutureIatSkewSeconds"]) {
-    if (!schema.includes(`JOSE_CONTRACT_LIMIT_DEFAULT_TEMPORAL_SKEW_SECONDS = ${temporal[field]};`)) throw new TypeError("temporal preset and default skew differ");
+    if (typeof temporal[field] !== "string" || !/^[0-9]+$/u.test(temporal[field]) ||
+        !schema.includes(`JOSE_CONTRACT_LIMIT_DEFAULT_TEMPORAL_SKEW_SECONDS = ${temporal[field]};`)) throw new TypeError("temporal preset and default skew differ");
   }
   source += `pub(crate) const OPENID_KEY_MANAGEMENT: &[JweKeyManagementAlgorithm] = &[${jwe.allowedKeyManagementAlgorithms.map((value) => nativeVariant(value, "JweKeyManagementAlgorithm")).join(", ")}];\n`;
   source += `pub(crate) const OPENID_CONTENT_ENCRYPTION: &[JweContentEncryptionAlgorithm] = &[${jwe.allowedContentEncryptionAlgorithms.map((value) => nativeVariant(value, "JweContentEncryptionAlgorithm")).join(", ")}];\n`;
+  source += `
+impl crate::jwt::JwtHeaderEncodeOptions {
+    /// Returns encode options for a conventional \`typ = "JWT"\` header.
+    #[must_use]
+    pub fn jwt() -> Self {
+        Self::new(Some(
+            ${JSON.stringify(encode.typ)}.to_owned(),
+        ))
+    }
+}
+
+impl crate::jwt::JwtHeaderValidationOptions<'_> {
+    /// Returns the default signed-JWT policy used by verifier helpers.
+    ///
+    /// Require explicit \`typ: JWT\` so a signature issued for a generic JWS
+    /// cannot be reused as a JWT with the same key. Legacy issuers can opt in
+    /// to missing \`typ\` through [\`Self::new\`].
+    #[must_use]
+    pub const fn standard_jwt() -> Self {
+        Self::new(
+            ${jwt.allowMissingTyp},
+            ${jwt.allowEmbeddedKeyHeader},
+            &${JSON.stringify(jwt.acceptedTypValues)},
+        )
+    }
+}
+
+impl crate::jwt::JwtTemporalValidationPolicy {
+    /// Returns a verifier-grade default policy that requires expiration.
+    #[must_use]
+    pub const fn strict() -> Self {
+        Self::new(
+            ${temporal.requireExp},
+            ${temporal.requireNbf},
+            ${temporal.requireIat},
+            reallyme_jose_proto::generated::contract_values::DEFAULT_TEMPORAL_SKEW_SECONDS,
+            reallyme_jose_proto::generated::contract_values::DEFAULT_TEMPORAL_SKEW_SECONDS,
+        )
+    }
+}
+
+impl crate::jwe::CompactJwePolicy<'_> {
+    /// Policy for OpenID4VP \`direct_post.jwt\` response payloads.
+    #[must_use]
+    pub const fn openid4vp_direct_post_jwt() -> Self {
+        Self::new(OPENID_KEY_MANAGEMENT, OPENID_CONTENT_ENCRYPTION)
+    }
+}
+
+`;
   source += "#[cfg(test)]\nmod tests {\n    use super::*;\n\n    #[test]\n    fn presets_match_generated_contract_and_native_defaults() -> Result<(), serde_json::Error> {\n";
   for (const [name, { message, json }] of presets) source += `        let ${name}: crate::api::contract::${message} = serde_json::from_str(r#"${json}"# )?;\n`;
   source += `        assert_eq!(standard_jwt_encode.typ.as_deref(), crate::jwt::JwtHeaderEncodeOptions::jwt().typ());
@@ -48,7 +117,21 @@ export function policyPresets(schema, header) {
         assert_eq!(strict_temporal.clock_skew_seconds, temporal.clock_skew_seconds());
         assert_eq!(strict_temporal.max_future_iat_skew_seconds, temporal.max_future_iat_skew_seconds());
         let profile = crate::jwe::CompactJwePolicy::openid4vp_direct_post_jwt();
-        let _ = profile;
+        for &alg in OPENID_KEY_MANAGEMENT {
+            for &enc in OPENID_CONTENT_ENCRYPTION {
+                let mut header = crate::jwe::CompactJweProtectedHeader {
+                    alg, enc, zip: None, kid: None, apu: None, apv: None, epk: None, typ: None, cty: None,
+                };
+                match alg {
+                    crate::jwe::JweKeyManagementAlgorithm::Direct => assert!(profile.validate(&header).is_ok()),
+                    crate::jwe::JweKeyManagementAlgorithm::EcdhEs => assert!(matches!(
+                        profile.validate(&header), Err(crate::jwe::JweError::MissingRequiredHeaderParameter)
+                    )),
+                }
+                header.zip = Some(crate::jwe::JweCompressionAlgorithm::Deflate);
+                assert!(matches!(profile.validate(&header), Err(crate::jwe::JweError::UnsupportedCompressionAlgorithm)));
+            }
+        }
         assert_eq!(openid4vp.allowed_key_management_algorithms.as_ref(), OPENID_KEY_MANAGEMENT.iter().copied().map(crate::api::contract::JoseJweHeaderAlgorithm::from).map(buffa::EnumValue::from).collect::<Vec<_>>().as_slice());
         assert_eq!(openid4vp.allowed_content_encryption_algorithms.as_ref(), OPENID_CONTENT_ENCRYPTION.iter().copied().map(crate::api::contract::JoseJweContentEncryptionAlgorithm::from).map(buffa::EnumValue::from).collect::<Vec<_>>().as_slice());
         Ok(())

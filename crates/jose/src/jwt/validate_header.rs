@@ -170,14 +170,6 @@ impl JwtHeaderEncodeOptions {
         Self { typ }
     }
 
-    /// Returns encode options for a conventional `typ = "JWT"` header.
-    #[must_use]
-    pub fn jwt() -> Self {
-        Self::new(Some(
-            crate::generated_contract::policy_defaults::JWT_TYPE.to_owned(),
-        ))
-    }
-
     /// Returns the configured protected-header `typ` value.
     #[must_use]
     pub fn typ(&self) -> Option<&str> {
@@ -210,20 +202,6 @@ impl<'a> JwtHeaderValidationOptions<'a> {
             allow_embedded_key_header,
             accepted_typ_values,
         }
-    }
-
-    /// Returns the default signed-JWT policy used by verifier helpers.
-    ///
-    /// Require explicit `typ: JWT` so a signature issued for a generic JWS
-    /// cannot be reused as a JWT with the same key. Legacy issuers can opt in
-    /// to missing `typ` through [`Self::new`].
-    #[must_use]
-    pub const fn standard_jwt() -> Self {
-        Self::new(
-            crate::generated_contract::policy_defaults::JWT_ALLOW_MISSING_TYPE,
-            crate::generated_contract::policy_defaults::JWT_ALLOW_EMBEDDED_KEY,
-            crate::generated_contract::policy_defaults::JWT_ACCEPTED_TYPES,
-        )
     }
 
     /// Allows signed JWTs that omit `typ`.

@@ -494,6 +494,15 @@ fn rejects_ecdh_es_unexpected_party_info() -> Result<(), JweError> {
     ))?;
 
     assert!(matches!(err, JweError::ApvPolicyMismatch));
+    let resolver = P256EcdhEsJweKeyResolver::new(&recipient_private);
+    let matching = policy.with_expected_apv(b"issuer");
+    assert!(decrypt_compact_jwe_bytes(&compact, &matching, &resolver).is_ok());
+    for wrong in [b"Wallet".as_slice(), b"", b"wallet-extra"] {
+        assert!(matches!(
+            decrypt_compact_jwe_bytes(&compact, &matching.with_expected_apu(wrong), &resolver),
+            Err(JweError::ApuPolicyMismatch)
+        ));
+    }
     Ok(())
 }
 
