@@ -16,7 +16,7 @@ use crate::jws::suites::eddsa::sign_eddsa_jws;
 use crate::jws::suites::es256::{sign_es256_jws, sign_p256_jose_prehash};
 use crate::jws::AuthenticatedCompactJws;
 
-use super::{verify_jws, JwsAlgorithm, JwsVerifyError, JwsVerifyErrorReason, JwsVerifyInput};
+use super::{verify_jws, JwsAlgorithm, JwsVerifyError, JwsVerifyErrorReason};
 
 const P256_N: [u8; 32] = [
     0xff, 0xff, 0xff, 0xff, 0x00, 0x00, 0x00, 0x00, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff,
@@ -32,24 +32,16 @@ const P256_HALF_N: [u8; 32] = [
 fn verifies_supported_algorithms() {
     let (es256_public, es256_private) = generate_keypair(Algorithm::P256).unwrap();
     let es256_compact = sign_es256_jws(&es256_private, "stage-5-es256").unwrap();
-    let es256_payload = verify_jws(JwsVerifyInput::new(
-        JwsAlgorithm::Es256,
-        &es256_compact,
-        &es256_public,
-    ))
-    .unwrap()
-    .into_payload();
+    let es256_payload = verify_jws(JwsAlgorithm::Es256, &es256_compact, &es256_public)
+        .unwrap()
+        .into_payload();
     assert_eq!(es256_payload.as_slice(), b"stage-5-es256");
 
     let (eddsa_public, eddsa_private) = generate_keypair(Algorithm::Ed25519).unwrap();
     let eddsa_compact = sign_eddsa_jws(&eddsa_private, "stage-5-eddsa").unwrap();
-    let eddsa_payload = verify_jws(JwsVerifyInput::new(
-        JwsAlgorithm::Eddsa,
-        &eddsa_compact,
-        &eddsa_public,
-    ))
-    .unwrap()
-    .into_payload();
+    let eddsa_payload = verify_jws(JwsAlgorithm::Eddsa, &eddsa_compact, &eddsa_public)
+        .unwrap()
+        .into_payload();
     assert_eq!(eddsa_payload.as_slice(), b"stage-5-eddsa");
 }
 
@@ -65,18 +57,9 @@ fn compact_jws_certificate_metadata_cannot_replace_the_callers_key() {
         "{signing_input}.{}",
         bytes_to_base64url(signature.as_slice())
     );
-    let error = expect_verify_error(verify_jws(JwsVerifyInput::new(
-        JwsAlgorithm::Es256,
-        &compact,
-        &trusted_public,
-    )));
+    let error = expect_verify_error(verify_jws(JwsAlgorithm::Es256, &compact, &trusted_public));
     assert_eq!(error.reason(), JwsVerifyErrorReason::InvalidSignature);
-    let verified = verify_jws(JwsVerifyInput::new(
-        JwsAlgorithm::Es256,
-        &compact,
-        &other_public,
-    ))
-    .unwrap();
+    let verified = verify_jws(JwsAlgorithm::Es256, &compact, &other_public).unwrap();
     assert_eq!(verified.payload(), b"payload");
 }
 
@@ -94,12 +77,7 @@ fn returns_the_exact_authenticated_protected_header() {
         bytes_to_base64url(signature.as_slice())
     );
 
-    let authenticated = verify_jws(JwsVerifyInput::new(
-        JwsAlgorithm::Es256,
-        &compact,
-        &public_key,
-    ))
-    .unwrap();
+    let authenticated = verify_jws(JwsAlgorithm::Es256, &compact, &public_key).unwrap();
 
     assert_eq!(authenticated.protected_header(), protected_header);
     assert_eq!(authenticated.payload(), b"authenticated-payload");
@@ -118,11 +96,7 @@ fn never_releases_a_modified_protected_header() {
         bytes_to_base64url(signature.as_slice())
     );
 
-    let error = expect_verify_error(verify_jws(JwsVerifyInput::new(
-        JwsAlgorithm::Es256,
-        &compact,
-        &public_key,
-    )));
+    let error = expect_verify_error(verify_jws(JwsAlgorithm::Es256, &compact, &public_key));
 
     assert_eq!(error.reason(), JwsVerifyErrorReason::InvalidSignature);
 }
@@ -187,11 +161,7 @@ fn eddsa_never_reports_the_es256_raw_signature_reason() {
     let header = bytes_to_base64url(br#"{"alg":"EdDSA"}"#);
     let signature = bytes_to_base64url(&[0u8; 64]);
     let compact = format!("{header}.payload.{signature}");
-    let error = expect_verify_error(verify_jws(JwsVerifyInput::new(
-        JwsAlgorithm::Eddsa,
-        &compact,
-        &public_key,
-    )));
+    let error = expect_verify_error(verify_jws(JwsAlgorithm::Eddsa, &compact, &public_key));
 
     assert_eq!(error.reason(), JwsVerifyErrorReason::InvalidSignature);
 }
@@ -207,11 +177,7 @@ fn authenticates_encoded_payload_before_rejecting_invalid_base64url() {
         bytes_to_base64url(signature.as_slice())
     );
 
-    let error = expect_verify_error(verify_jws(JwsVerifyInput::new(
-        JwsAlgorithm::Es256,
-        &compact,
-        &public_key,
-    )));
+    let error = expect_verify_error(verify_jws(JwsAlgorithm::Es256, &compact, &public_key));
     assert_eq!(error.reason(), JwsVerifyErrorReason::BadPayloadBase64);
 }
 
@@ -227,11 +193,7 @@ fn checks_signature_before_decoding_payload() {
         bytes_to_base64url(signature.as_slice())
     );
 
-    let error = expect_verify_error(verify_jws(JwsVerifyInput::new(
-        JwsAlgorithm::Es256,
-        &compact,
-        &public_key,
-    )));
+    let error = expect_verify_error(verify_jws(JwsAlgorithm::Es256, &compact, &public_key));
     assert_eq!(error.reason(), JwsVerifyErrorReason::InvalidSignature);
 }
 
@@ -248,22 +210,14 @@ fn accepts_valid_high_s_es256_signature() {
         bytes_to_base64url(high_s_signature.as_slice())
     );
 
-    let verified_payload = verify_jws(JwsVerifyInput::new(
-        JwsAlgorithm::Es256,
-        &compact,
-        &public_key,
-    ))
-    .unwrap()
-    .into_payload();
+    let verified_payload = verify_jws(JwsAlgorithm::Es256, &compact, &public_key)
+        .unwrap()
+        .into_payload();
     assert_eq!(verified_payload.as_slice(), b"high-s");
 }
 
 fn assert_reason(compact: &str, public_key: &[u8], expected: JwsVerifyErrorReason) {
-    let error = expect_verify_error(verify_jws(JwsVerifyInput::new(
-        JwsAlgorithm::Es256,
-        compact,
-        public_key,
-    )));
+    let error = expect_verify_error(verify_jws(JwsAlgorithm::Es256, compact, public_key));
     assert_eq!(error.reason(), expected);
 }
 

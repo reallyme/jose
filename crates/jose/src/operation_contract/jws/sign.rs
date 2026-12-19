@@ -13,28 +13,6 @@ use crate::jws::parse_header::JwsAlgorithm;
 use crate::jws::sign::{encode_compact_jws, encode_jws_signing_input, JwsSigningInputError};
 use crate::jws::sign_p256::{sign_p256_jose_signature, P256JoseSignErrorReason};
 
-/// Borrowed input for one compact-JWS signing operation.
-pub(crate) struct JwsSignInput<'a> {
-    algorithm: JwsAlgorithm,
-    private_key: &'a [u8],
-    payload: &'a str,
-}
-
-impl<'a> JwsSignInput<'a> {
-    /// Builds a borrowed semantic signing request.
-    pub(crate) const fn new(
-        algorithm: JwsAlgorithm,
-        private_key: &'a [u8],
-        payload: &'a str,
-    ) -> Self {
-        Self {
-            algorithm,
-            private_key,
-            payload,
-        }
-    }
-}
-
 /// Owned compact-JWS signing result.
 pub(crate) struct SignedCompactJws(String);
 
@@ -77,13 +55,16 @@ impl JwsSignError {
 }
 
 /// Signs one compact JWS with the selected typed algorithm.
-pub(crate) fn sign_jws(input: JwsSignInput<'_>) -> Result<SignedCompactJws, JwsSignError> {
-    let header_algorithm = input.algorithm;
-    let signing_input = encode_jws_signing_input(header_algorithm, input.payload.as_bytes())
-        .map_err(map_signing_input_error)?;
-    let signature = match input.algorithm {
+pub(crate) fn sign_jws(
+    algorithm: JwsAlgorithm,
+    private_key: &[u8],
+    payload: &str,
+) -> Result<SignedCompactJws, JwsSignError> {
+    let signing_input =
+        encode_jws_signing_input(algorithm, payload.as_bytes()).map_err(map_signing_input_error)?;
+    let signature = match algorithm {
         JwsAlgorithm::Es256 => Zeroizing::new(
-            sign_p256_jose_signature(input.private_key, &signing_input.signing_input)
+            sign_p256_jose_signature(private_key, &signing_input.signing_input)
                 .map_err(|error| match error.reason() {
                     P256JoseSignErrorReason::SignFailed => {
                         JwsSignError::new(JwsSignErrorReason::SignFailed)
@@ -97,7 +78,7 @@ pub(crate) fn sign_jws(input: JwsSignInput<'_>) -> Result<SignedCompactJws, JwsS
         JwsAlgorithm::Eddsa => Zeroizing::new(
             dispatch_sign(
                 CryptoAlgorithm::Ed25519,
-                input.private_key,
+                private_key,
                 &signing_input.signing_input,
             )
             .map_err(|_| JwsSignError::new(JwsSignErrorReason::SignFailed))?,

@@ -7,8 +7,8 @@
 mod sign;
 mod verify;
 
-pub(crate) use sign::{sign_jws, JwsSignError, JwsSignErrorReason, JwsSignInput};
-pub(crate) use verify::{verify_jws, JwsVerifyError, JwsVerifyErrorReason, JwsVerifyInput};
+pub(crate) use sign::{sign_jws, JwsSignError, JwsSignErrorReason};
+pub(crate) use verify::{verify_jws, JwsVerifyError, JwsVerifyErrorReason};
 
 #[cfg(test)]
 mod verify_tests;

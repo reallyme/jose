@@ -18,32 +18,6 @@ use crate::verify_signed_payload::verify_signed_payload;
 const ED25519_SIGNATURE_LENGTH: usize = 64;
 const ES256_SIGNATURE_LENGTH: usize = reallyme_crypto::p256::P256_ECDSA_JOSE_SIGNATURE_LEN;
 
-/// Borrowed input for one compact-JWS verification operation.
-///
-/// The input deliberately owns no token or key bytes. Native callers retain
-/// their buffers, while generated request owners remain alive until the
-/// protobuf adapter has completed the semantic call and encoded its result.
-pub(crate) struct JwsVerifyInput<'a> {
-    algorithm: JwsAlgorithm,
-    compact: &'a str,
-    public_key: &'a [u8],
-}
-
-impl<'a> JwsVerifyInput<'a> {
-    /// Builds a borrowed semantic verification request.
-    pub(crate) const fn new(
-        algorithm: JwsAlgorithm,
-        compact: &'a str,
-        public_key: &'a [u8],
-    ) -> Self {
-        Self {
-            algorithm,
-            compact,
-            public_key,
-        }
-    }
-}
-
 /// Stable internal reasons for compact-JWS verification failure.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) enum JwsVerifyErrorReason {
@@ -91,19 +65,21 @@ impl JwsVerifyError {
 /// preserves the existing validation order. Payload decoding occurs only after
 /// the signature authenticates the encoded payload segment.
 pub(crate) fn verify_jws(
-    input: JwsVerifyInput<'_>,
+    algorithm: JwsAlgorithm,
+    compact: &str,
+    public_key: &[u8],
 ) -> Result<AuthenticatedCompactJws, JwsVerifyError> {
     let parts = parse_compact_jws(
-        input.compact,
+        compact,
         JwsVerifyError::new(JwsVerifyErrorReason::InvalidCompact),
         JwsVerifyError::new(JwsVerifyErrorReason::LengthOverflow),
     )?;
     verify_signed_payload(
-        input.public_key,
+        public_key,
         |_| {
             decode_and_validate_header(
                 parts.protected_header(),
-                input.algorithm,
+                algorithm,
                 JwsVerifyError::new(JwsVerifyErrorReason::BadHeaderBase64),
                 JwsVerifyError::new(JwsVerifyErrorReason::BadHeaderUtf8),
                 JwsVerifyError::new(JwsVerifyErrorReason::HeaderMismatch),
@@ -115,7 +91,7 @@ pub(crate) fn verify_jws(
                 parts.signature(),
                 JwsVerifyError::new(JwsVerifyErrorReason::BadSignatureBase64),
             )?;
-            match input.algorithm {
+            match algorithm {
                 JwsAlgorithm::Es256 => verify_es256(&signature, signing_input, caller_key),
                 JwsAlgorithm::Eddsa => verify_eddsa(&signature, signing_input, caller_key),
             }

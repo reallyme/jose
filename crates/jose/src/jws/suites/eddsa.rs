@@ -10,8 +10,8 @@ use zeroize::Zeroizing;
 use crate::{
     jws::sign::JwsSigningInputError,
     operation_contract::jws::{
-        sign_jws, verify_jws, JwsAlgorithm, JwsSignError, JwsSignErrorReason, JwsSignInput,
-        JwsVerifyError, JwsVerifyErrorReason, JwsVerifyInput,
+        sign_jws, verify_jws, JwsAlgorithm, JwsSignError, JwsSignErrorReason, JwsVerifyError,
+        JwsVerifyErrorReason,
     },
 };
 
@@ -58,13 +58,9 @@ pub enum JwsEddsaError {
 /// Returns [`JwsEddsaError`] when signing-input construction overflows,
 /// Ed25519 signing fails, or compact serialization fails.
 pub fn sign_eddsa_jws(secret_key: &[u8], payload_text: &str) -> Result<String, JwsEddsaError> {
-    sign_jws(JwsSignInput::new(
-        JwsAlgorithm::Eddsa,
-        secret_key,
-        payload_text,
-    ))
-    .map(|compact| compact.into_string())
-    .map_err(map_jws_sign_error)
+    sign_jws(JwsAlgorithm::Eddsa, secret_key, payload_text)
+        .map(|compact| compact.into_string())
+        .map_err(map_jws_sign_error)
 }
 
 const fn map_jws_sign_error(error: JwsSignError) -> JwsEddsaError {
@@ -132,8 +128,7 @@ pub fn verify_eddsa_jws_and_decode_authenticated_parts(
     jws: &str,
     public_key: &[u8],
 ) -> Result<crate::jws::AuthenticatedCompactJws, JwsEddsaError> {
-    verify_jws(JwsVerifyInput::new(JwsAlgorithm::Eddsa, jws, public_key))
-        .map_err(map_jws_verify_error)
+    verify_jws(JwsAlgorithm::Eddsa, jws, public_key).map_err(map_jws_verify_error)
 }
 
 const fn map_jws_verify_error(error: JwsVerifyError) -> JwsEddsaError {

@@ -15,8 +15,8 @@ use crate::{
         verify_p256::{verify_p256_jose_signature, P256JoseVerifyError, P256JoseVerifyErrorReason},
     },
     operation_contract::jws::{
-        sign_jws, verify_jws, JwsAlgorithm, JwsSignError, JwsSignErrorReason, JwsSignInput,
-        JwsVerifyError, JwsVerifyErrorReason, JwsVerifyInput,
+        sign_jws, verify_jws, JwsAlgorithm, JwsSignError, JwsSignErrorReason, JwsVerifyError,
+        JwsVerifyErrorReason,
     },
 };
 
@@ -138,13 +138,9 @@ const fn map_p256_verify_error(error: P256JoseVerifyError) -> JwsEs256Error {
 /// Returns [`JwsEs256Error`] when signing-input construction overflows, P-256
 /// signing fails, signature conversion fails, or compact serialization fails.
 pub fn sign_es256_jws(secret_key: &[u8], payload_text: &str) -> Result<String, JwsEs256Error> {
-    sign_jws(JwsSignInput::new(
-        JwsAlgorithm::Es256,
-        secret_key,
-        payload_text,
-    ))
-    .map(|compact| compact.into_string())
-    .map_err(map_jws_sign_error)
+    sign_jws(JwsAlgorithm::Es256, secret_key, payload_text)
+        .map(|compact| compact.into_string())
+        .map_err(map_jws_sign_error)
 }
 
 const fn map_jws_sign_error(error: JwsSignError) -> JwsEs256Error {
@@ -225,12 +221,7 @@ pub fn verify_es256_jws_and_decode_authenticated_parts(
     jws: &str,
     public_key_sec1: &[u8],
 ) -> Result<crate::jws::AuthenticatedCompactJws, JwsEs256Error> {
-    verify_jws(JwsVerifyInput::new(
-        JwsAlgorithm::Es256,
-        jws,
-        public_key_sec1,
-    ))
-    .map_err(map_jws_verify_error)
+    verify_jws(JwsAlgorithm::Es256, jws, public_key_sec1).map_err(map_jws_verify_error)
 }
 
 const fn map_jws_verify_error(error: JwsVerifyError) -> JwsEs256Error {

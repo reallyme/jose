@@ -11,7 +11,7 @@ use reallyme_jose_proto::generated::proto::reallyme::jose::v1::{
 };
 use zeroize::Zeroizing;
 
-use crate::operation_contract::jws::{sign_jws, JwsAlgorithm, JwsSignInput};
+use crate::operation_contract::jws::{sign_jws, JwsAlgorithm};
 use crate::wire::{JoseWireError, JoseWireResult};
 
 /// Validates and executes a generated compact-JWS signing request.
@@ -26,7 +26,7 @@ pub(crate) fn sign_jws_request(
         )
     })?;
     let algorithm = JwsAlgorithm::try_from(request.algorithm)?;
-    let compact = sign_jws(JwsSignInput::new(algorithm, &private_key, payload))
+    let compact = sign_jws(algorithm, &private_key, payload)
         .map_err(|error| crate::map_failure::jws_sign(&error))?
         .into_string();
 
