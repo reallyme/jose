@@ -16,10 +16,10 @@ permissions:
 env:
   CARGO_AUDIT_VERSION: 0.23.0
   CARGO_CHECK_EXTERNAL_TYPES_VERSION: 0.5.0
-  CARGO_NEXTEST_VERSION: 0.9.152
+  CARGO_NEXTEST_VERSION: 0.9.154
   EXTERNAL_TYPES_NIGHTLY: nightly-2026-03-20
   WASM_BINDGEN_CLI_VERSION: 0.2.130
-  WASM_PACK_VERSION: 0.15.1
+  WASM_PACK_VERSION: 0.15.2
 
 jobs:
   msrv:
@@ -74,20 +74,20 @@ jobs:
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
 
       - name: Install nextest
-        uses: taiki-e/install-action@6b1983e84476c97f6b18dcdbcd440e2c7b9cb579 # v2.91.0
+        uses: taiki-e/install-action@501bf3595e5fdb7b77ce4ef5d2296dfecfe6602c # v2.91.3
         with:
-          tool: cargo-nextest@0.9.152
+          tool: cargo-nextest@0.9.154
 
       - name: Install cargo-deny
         run: cargo +1.100.1 install cargo-deny --version '=0.22.3' --locked --force
 
       - name: Install cargo-audit
-        uses: taiki-e/install-action@6b1983e84476c97f6b18dcdbcd440e2c7b9cb579 # v2.91.0
+        uses: taiki-e/install-action@501bf3595e5fdb7b77ce4ef5d2296dfecfe6602c # v2.91.3
         with:
           tool: cargo-audit@0.23.0
 
       - name: Install external-type checker
-        uses: taiki-e/install-action@6b1983e84476c97f6b18dcdbcd440e2c7b9cb579 # v2.91.0
+        uses: taiki-e/install-action@501bf3595e5fdb7b77ce4ef5d2296dfecfe6602c # v2.91.3
         with:
           tool: cargo-check-external-types@0.5.0
 
@@ -95,12 +95,12 @@ jobs:
         run: rustup toolchain install "$EXTERNAL_TYPES_NIGHTLY" --profile minimal
 
       - name: Install wasm-bindgen test runner
-        uses: taiki-e/install-action@6b1983e84476c97f6b18dcdbcd440e2c7b9cb579 # v2.91.0
+        uses: taiki-e/install-action@501bf3595e5fdb7b77ce4ef5d2296dfecfe6602c # v2.91.3
         with:
           tool: wasm-bindgen-cli@${{ env.WASM_BINDGEN_CLI_VERSION }}
 
       - name: Install wasm-pack
-        uses: taiki-e/install-action@6b1983e84476c97f6b18dcdbcd440e2c7b9cb579 # v2.91.0
+        uses: taiki-e/install-action@501bf3595e5fdb7b77ce4ef5d2296dfecfe6602c # v2.91.3
         with:
           tool: wasm-pack@${{ env.WASM_PACK_VERSION }}
 

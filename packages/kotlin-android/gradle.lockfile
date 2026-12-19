@@ -2,7 +2,7 @@
 # Manual edits can break the build and are not advised.
 # This file is expected to be part of source control.
 # To regenerate this file, run: ./gradlew :dependencies --write-locks
-at.yawk.lz4:lz4-java:1.15.0=ktlint,ktlintRuleset
+at.yawk.lz4:lz4-java:1.16.0=ktlint,ktlintRuleset
 ch.qos.logback:logback-classic:1.6.8=ktlint,ktlintRuleset
 ch.qos.logback:logback-core:1.6.8=ktlint,ktlintRuleset
 com.android.tools.analytics-library:protos:32.5.3=androidLintTool
@@ -94,9 +94,9 @@ io.github.ktlint.core:ktlint-rule-engine-core:2.0.0=ktlint,ktlintRuleset
 io.github.ktlint.core:ktlint-rule-engine:2.0.0=ktlint,ktlintRuleset
 io.github.ktlint.core:ktlint-ruleset-standard:2.0.0=ktlint,ktlintRuleset
 io.github.oshai:kotlin-logging-jvm:8.0.7=ktlint,ktlintRuleset
-io.opentelemetry:opentelemetry-api:1.68.0=ktlint,ktlintRuleset
-io.opentelemetry:opentelemetry-common:1.68.0=ktlint,ktlintRuleset
-io.opentelemetry:opentelemetry-context:1.68.0=ktlint,ktlintRuleset
+io.opentelemetry:opentelemetry-api:1.69.1=ktlint,ktlintRuleset
+io.opentelemetry:opentelemetry-common:1.69.1=ktlint,ktlintRuleset
+io.opentelemetry:opentelemetry-context:1.69.1=ktlint,ktlintRuleset
 io.vavr:vavr-match:0.10.4=ktlint,ktlintRuleset
 io.vavr:vavr:0.10.4=ktlint,ktlintRuleset
 jakarta.activation:jakarta.activation-api:1.2.1=androidLintTool

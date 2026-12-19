@@ -30,7 +30,7 @@ env:
   CARGO_AUDIT_VERSION: 0.23.0
   CARGO_CHECK_EXTERNAL_TYPES_VERSION: 0.5.0
   CARGO_DENY_VERSION: 0.22.3
-  CARGO_NEXTEST_VERSION: 0.9.152
+  CARGO_NEXTEST_VERSION: 0.9.154
   CARGO_SEMVER_CHECKS_VERSION: 0.52.0
   KANI_VERSION: "0.68.0"
   KANI_BUNDLE_SHA256: 32e2b484d73ede0bbf64a2cf0879c4259422497d8aec4ee67d448de9ae7843d3
@@ -64,7 +64,7 @@ jobs:
           toolchain: 1.100.1
 
       - name: Install dependency maintenance tools
-        uses: taiki-e/install-action@6b1983e84476c97f6b18dcdbcd440e2c7b9cb579 # v2.91.0
+        uses: taiki-e/install-action@501bf3595e5fdb7b77ce4ef5d2296dfecfe6602c # v2.91.3
         with:
           tool: cargo-audit@0.23.0
           fallback: none
@@ -150,21 +150,21 @@ jobs:
           key: buffa-${{ env.BUFFA_VERSION }}
 
       - name: Install nextest
-        uses: taiki-e/install-action@6b1983e84476c97f6b18dcdbcd440e2c7b9cb579 # v2.91.0
+        uses: taiki-e/install-action@501bf3595e5fdb7b77ce4ef5d2296dfecfe6602c # v2.91.3
         with:
-          tool: cargo-nextest@0.9.152
+          tool: cargo-nextest@0.9.154
 
       - name: Install cargo-deny
         # The patched release is newer than the pinned installer catalog.
         run: cargo +1.100.1 install cargo-deny --version '=0.22.3' --locked --force
 
       - name: Install cargo-audit
-        uses: taiki-e/install-action@6b1983e84476c97f6b18dcdbcd440e2c7b9cb579 # v2.91.0
+        uses: taiki-e/install-action@501bf3595e5fdb7b77ce4ef5d2296dfecfe6602c # v2.91.3
         with:
           tool: cargo-audit@0.23.0
 
       - name: Install external-type checker
-        uses: taiki-e/install-action@6b1983e84476c97f6b18dcdbcd440e2c7b9cb579 # v2.91.0
+        uses: taiki-e/install-action@501bf3595e5fdb7b77ce4ef5d2296dfecfe6602c # v2.91.3
         with:
           tool: cargo-check-external-types@0.5.0
 
@@ -172,7 +172,7 @@ jobs:
         run: rustup toolchain install "$EXTERNAL_TYPES_NIGHTLY" --profile minimal
 
       - name: Install wasm-bindgen test runner
-        uses: taiki-e/install-action@6b1983e84476c97f6b18dcdbcd440e2c7b9cb579 # v2.91.0
+        uses: taiki-e/install-action@501bf3595e5fdb7b77ce4ef5d2296dfecfe6602c # v2.91.3
         with:
           tool: wasm-bindgen-cli@${{ env.WASM_BINDGEN_CLI_VERSION }}
 

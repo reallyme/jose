@@ -442,7 +442,7 @@ assertContains("packages/ts/src/provider.ts", "installReallyMeJoseWasmProvider")
 assertContains("packages/ts/src/facade.ts", "export const ReallyMeJose = Object.freeze");
 assertContains("packages/ts/src/facade-support.ts", "outcome.value.protectedHeaderJson.fill(0)");
 assertContains("packages/ts/src/facade-support.ts", "outcome.value.payload.fill(0)");
-assertContains("packages/ts/scripts/build-wasm.mjs", 'const REQUIRED_WASM_PACK_VERSION = "0.15.1"');
+assertContains("packages/ts/scripts/build-wasm.mjs", 'const REQUIRED_WASM_PACK_VERSION = "0.15.2"');
 assertContains("packages/ts/scripts/build-wasm.mjs", 'const REQUIRED_WASM_BINDGEN_VERSION = "0.2.130"');
 assertContains("packages/ts/scripts/check-pack.mjs", "unreviewed semantic export");
 assertContains("packages/ts/test/vector-conformance.test.mjs", "all 104 cross-lane conformance vectors");
@@ -844,7 +844,7 @@ assertContains(
 assertContains(".github/workflows/readiness.yml", releaseReadinessCommand);
 assertContains(".github/workflows/readiness.yml", "runs-on: macos-26");
 assertContains(".github/workflows/readiness.yml", "WASM_BINDGEN_CLI_VERSION: 0.2.130");
-assertContains(".github/workflows/readiness.yml", "WASM_PACK_VERSION: 0.15.1");
+assertContains(".github/workflows/readiness.yml", "WASM_PACK_VERSION: 0.15.2");
 assertContains(
   ".github/workflows/readiness.yml",
   'tool: wasm-bindgen-cli@${{ env.WASM_BINDGEN_CLI_VERSION }}',
@@ -1301,8 +1301,8 @@ assertContains(
   ".github/workflows/crates-package-preflight.yml",
   "run: scripts/check_public_external_types.sh",
 );
-assertContains(".github/workflows/rust-ci.yml", "CARGO_NEXTEST_VERSION: 0.9.152");
-assertContains(".github/workflows/crates-package-preflight.yml", "CARGO_NEXTEST_VERSION: 0.9.152");
+assertContains(".github/workflows/rust-ci.yml", "CARGO_NEXTEST_VERSION: 0.9.154");
+assertContains(".github/workflows/crates-package-preflight.yml", "CARGO_NEXTEST_VERSION: 0.9.154");
 assertContains(
   ".github/workflows/crates-package-preflight.yml",
   cargoDenyInstall,
@@ -1658,7 +1658,7 @@ assertWorkflowPermissionsPolicy({
     publish: { actions: "read", contents: "read", "id-token": "write" },
   },
 });
-assertContains("Cargo.toml", 'jni = "0.22.4"');
+assertContains("Cargo.toml", 'jni = "0.22.5"');
 assertContains("crates/ffi/Cargo.toml", "jni = { workspace = true }");
 assertContains("crates/ffi/src/lib.rs", "mod kotlin;");
 assertNotContains("crates/ffi/src/lib.rs", "pub mod kotlin;");
