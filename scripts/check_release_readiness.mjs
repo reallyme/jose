@@ -8,7 +8,6 @@ import { checkProtobufContract } from "./check-protobuf-contract.mjs";
 import { checkProtobufHardening } from "./check-protobuf-hardening.mjs";
 import { compatibleCaretFloor, compatibleMavenFloor, compatibleRangeFloor, declaredGradleRange, isCompatibleVersion } from "./dependency-policy.mjs";
 import { assertOperationContractArchitecture } from "./operation-contract-readiness.mjs";
-import { schemaMessages } from "./read-proto-schema.mjs";
 
 const coreUrl = process.env.RELEASE_READINESS_CORE_URL;
 if (typeof coreUrl !== "string" || coreUrl.length === 0) {
@@ -90,7 +89,7 @@ for (const [workflow, job] of [
   });
 }
 assertOperationContractArchitecture({ readText, listFiles, fail });
-checkProtobufContract();
+const scalarFieldClassifications = checkProtobufContract();
 checkProtobufHardening();
 runNodeCheck("scripts/check-protobuf-contract.test.mjs");
 runNodeCheck("scripts/check-protobuf-hardening.test.mjs");
@@ -969,16 +968,6 @@ for (const step of extractWorkflowSteps(protobufWorkflow)) {
   }
 }
 const [protoSchema] = protobufFirstPolicy.schemaPaths;
-const scalarFieldClassifications = [];
-for (const { name, body, rawBody } of schemaMessages(readText(protoSchema))) {
-  for (const field of body.matchAll(/^[ \t]*(?:(?:optional|repeated)\s+)?(bytes|string)\s+(\w+)\s*=\s*\d+/gmu)) {
-    const precedingComment = /(?:^[ \t]*\/\/[^\n]*\n)+$/mu.exec(rawBody.slice(0, field.index))?.[0];
-    if (!precedingComment?.includes("SENSITIVE:")) {
-      fail(`${protoSchema} must classify ${name}.${field[2]} as sensitive`);
-    }
-    scalarFieldClassifications.push({ message: name, field: field[2], kind: field[1], sensitivity: "sensitive" });
-  }
-}
 assertReallyMeProtobufReleasePolicy({
   workflow: protobufWorkflow,
   workflowMode: "delegated",

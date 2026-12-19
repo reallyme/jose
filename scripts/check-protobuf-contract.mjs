@@ -12,6 +12,35 @@ const root = new URL("../", import.meta.url);
 const read = (path) => readFileSync(new URL(path, root), "utf8");
 const title = (name) => name.split("_").map((part) => part[0].toUpperCase() + part.slice(1)).join("");
 
+function classifySensitiveFields(messages) {
+  const classifications = [];
+  for (const { name, body, rawBody } of messages) {
+    if (/\bbool\s+has_\w+\s*=/u.test(body)) throw new TypeError("handmade presence flag in schema");
+    for (const field of body.matchAll(/^[ \t]*(?:(optional|repeated)\s+)?([.\w]+)\s+(\w+)\s*=\s*\d+/gmu)) {
+      const [, presence, kind, member] = field;
+      const numericDate = name === "JoseJwtRegisteredClaims" && ["exp", "nbf", "iat"].includes(member);
+      const handle = member.endsWith("_handle");
+      if (numericDate || handle) {
+        if (presence !== "optional" || kind !== (numericDate ? "sint64" : "uint64")) {
+          throw new TypeError(`preserve presence and signedness for ${name}.${member}`);
+        }
+      } else if (!["bytes", "string", "sint64"].includes(kind)) {
+        continue;
+      }
+      // Only an immediately preceding comment block belongs to this field.
+      const comments = /(?:^|\n)(?:[ \t]*\/\/[^\n]*\n)+$/u.exec(rawBody.slice(0, field.index))?.[0];
+      if (!comments?.includes("SENSITIVE:")) {
+        throw new TypeError(`sensitive scalar lacks ownership declaration for ${name}.${member}`);
+      }
+      // The shared checker reads integer ownership directly from the schema.
+      if (kind === "bytes" || kind === "string") {
+        classifications.push({ message: name, field: member, kind, sensitivity: "sensitive" });
+      }
+    }
+  }
+  return classifications;
+}
+
 export function assertProtobufContract({ schema, sources, dispatcher, responseBuilders, failures, errorTests }) {
   const messages = schemaMessages(schema);
   const messageByName = new Map(messages.map((message) => [message.name, message]));
@@ -32,13 +61,7 @@ export function assertProtobufContract({ schema, sources, dispatcher, responseBu
   for (const name of [...messageByName.keys(), ...enumNames]) {
     if (!reachable.has(name)) throw new TypeError("schema type is unreachable from the public contract");
   }
-  for (const { rawBody } of messages) {
-    if (/\bbool\s+has_\w+\s*=/u.test(rawBody)) throw new TypeError("handmade presence flag in schema");
-    for (const field of rawBody.matchAll(/^\s*(?:(?:optional|repeated)\s+)?(?:bytes|string|sint64)\s+\w+\s*=/gmu)) {
-      const comments = rawBody.slice(0, field.index).match(/(?:\s*\/\/[^\n]*\n)+\s*$/u)?.[0] ?? "";
-      if (!comments.includes("SENSITIVE:")) throw new TypeError("sensitive scalar lacks ownership declaration");
-    }
-  }
+  const classifications = classifySensitiveFields(messages);
   const bindings = [...schema.matchAll(/\/\/ Rust failure: (\w+::\w+)(?:\(_\))?/gu)].map((match) => match[1]);
   if (new Set(bindings).size !== bindings.length) throw new TypeError("native failure has multiple schema reasons");
   const request = messages.find(({ name }) => name === "JoseOperationRequest");
@@ -57,6 +80,7 @@ export function assertProtobufContract({ schema, sources, dispatcher, responseBu
     if (!responseBuilders.includes(`Response::${variant}(`)) throw new TypeError("operation result pairing missing");
   }
   assertNativeBindings({ schema, messages, enumNames, sources, failures, errorTests, failureBindings: bindings });
+  return classifications;
 }
 
 function sources() {
@@ -73,7 +97,7 @@ function sources() {
 }
 
 export function checkProtobufContract() {
-  assertProtobufContract({
+  return assertProtobufContract({
     schema: read("crates/proto/proto/reallyme/jose/v1/jose.proto"), sources: sources(),
     dispatcher: read("crates/jose/src/wire/operation_response.rs"),
     responseBuilders: read("crates/jose/src/wire/operation_response/build_response.rs"),

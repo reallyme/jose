@@ -74,6 +74,43 @@ test("sensitive scalar ownership must be declared in the schema", () => {
   value.schema = value.schema.replace(" bytes key", " // SENSITIVE: signing material.\n bytes key");
   assert.doesNotThrow(() => assertProtobufContract(value));
 });
+test("a sensitivity annotation cannot classify the next field too", () => {
+  const value = fixture();
+  value.schema = value.schema.replace("message ReadRequest {}", `message ReadRequest {
+    // SENSITIVE: signing material.
+    bytes key = 1;
+    string label = 2;
+  }`);
+  assert.throws(() => assertProtobufContract(value), /ownership declaration for ReadRequest\.label/u);
+  value.schema = value.schema.replace("string label", "// SENSITIVE: private label.\n    string label");
+  assert.deepEqual(assertProtobufContract(value), [
+    { message: "ReadRequest", field: "key", kind: "bytes", sensitivity: "sensitive" },
+    { message: "ReadRequest", field: "label", kind: "string", sensitivity: "sensitive" },
+  ]);
+});
+
+test("provider handles and JWT dates retain sensitive optional integer types", () => {
+  for (const member of ["signer_handle", "exp", "iat", "nbf"]) {
+    const handle = member === "signer_handle";
+    const message = handle ? "ReadRequest" : "JoseJwtRegisteredClaims";
+    const kind = handle ? "uint64" : "sint64";
+    const value = fixture();
+    const schema = value.schema.replaceAll("ReadRequest", message);
+    const field = (type) => schema.replace(`message ${message} {}`, `message ${message} {
+      // SENSITIVE: private value.
+      ${type} ${member} = 1;
+    }`);
+    value.schema = field(`optional ${kind}`);
+    assert.deepEqual(assertProtobufContract(value), []);
+    value.schema = value.schema.replace("SENSITIVE:", "Unclassified:");
+    assert.throws(() => assertProtobufContract(value), /ownership declaration/u);
+    for (const type of [kind, "optional string", handle ? "optional sint64" : "optional uint64"]) {
+      value.schema = field(type);
+      assert.throws(() => assertProtobufContract(value), /presence and signedness/u);
+    }
+  }
+});
+
 test("one native failure cannot name two public reasons", () => {
   const value = fixture(); value.schema += "\n// Rust failure: DomainError::Invalid\n// Rust failure: DomainError::Invalid\n";
   assert.throws(() => assertProtobufContract(value), TypeError);
