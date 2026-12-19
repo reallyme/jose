@@ -4,6 +4,8 @@
 
 //! ES256 compact JWS support.
 
+include!("es256.adapters.rs");
+
 use reallyme_crypto::p256::P256_ECDSA_JOSE_SIGNATURE_LEN;
 use thiserror::Error;
 use zeroize::Zeroizing;

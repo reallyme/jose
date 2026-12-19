@@ -2,6 +2,8 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+include!("thumbprint_sha256.adapters.rs");
+
 use zeroize::Zeroizing;
 
 use super::{encode_required_members::encode, JwkThumbprintErrorReason};

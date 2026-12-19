@@ -2,6 +2,8 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+include!("borrow_json_members.adapters.rs");
+
 use serde_json::{Map, Value};
 use zeroize::Zeroizing;
 

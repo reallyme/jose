@@ -26,8 +26,12 @@
       "369c3c9494edc4103765e36235acf5159a5acd31c081580af8d316fabfab4ec2"
     ],
     [
+      "scripts/generate-adapter-proofs.mjs",
+      "373a22bd649fabcedf1ee35e88c8e60dd4c3be01c849efebaa4198edf754bb09"
+    ],
+    [
       "scripts/generate-contract-values.mjs",
-      "fa6a42943d6407f3769a1d952bf8e2098fa365c8a946e05b8ed65a0b9c85ce8e"
+      "48726fdfbc1031fafc205f5347c12ef20f7090f23497d4021743b0f0bf4a07b5"
     ],
     [
       "scripts/generate-jose-proto.mjs",
@@ -172,20 +176,76 @@
       "9dcf701065a7712b5a39dd1a06a2431ab0fe9df80530b11dd0c0cf32f18e71fa"
     ],
     [
+      "crates/jose/src/jwe/derive_key.adapters.rs",
+      "bc3eca04b995c1e6c2a9fb23c38a2091b9d5d71a10e20da5338341466dc7a28e"
+    ],
+    [
+      "crates/jose/src/jwk/borrow_json_members.adapters.rs",
+      "9b6afac15ee33d8db412f96eee467d3098b345b48c645a4b1b8f434e24a138af"
+    ],
+    [
+      "crates/jose/src/jwk/thumbprint_sha256.adapters.rs",
+      "098cbe086a03b452e7def91016e61d70188d0e03d3dea07b697ddc27f9feea3b"
+    ],
+    [
       "crates/jose/src/jws/authenticated.AuthenticatedCompactJws.rs",
       "683f4fc56079dd41744d61fbc5a49a9424293de9a3ff6f47419dcebeca85c68a"
+    ],
+    [
+      "crates/jose/src/jws/encode_x509_protected_header.adapters.rs",
+      "1efd8f8e28c5f718039994113e31942d35b65f59c09249d2ed0006847a7f1d81"
+    ],
+    [
+      "crates/jose/src/jws/provider.adapters.rs",
+      "70484d3e1454b58997cc04e4711bd6f25442bb7b2dea0d34adc03ed851519422"
+    ],
+    [
+      "crates/jose/src/jws/suites/eddsa.adapters.rs",
+      "09368482d8b12c230aa660550871e50b8d6f352c8625eac0325afedd6f88c32c"
+    ],
+    [
+      "crates/jose/src/jws/suites/es256.adapters.rs",
+      "565ce482b18dee0c9f4b7aaa33d0d7ba825a445515aa96a176468fe0b8da99f8"
     ],
     [
       "crates/jose/src/jws/transport/compose.UnauthenticatedCompactJws.rs",
       "4a8509636b5a2838e70a91180b5c98189ebbd9673340c8b68da6f1968e2c6af0"
     ],
     [
+      "crates/jose/src/jws/transport/compose.adapters.rs",
+      "d677aa955c938237ed1c85807e656549fcd222ae09cabcfb1e5039ffe1b13726"
+    ],
+    [
+      "crates/jose/src/jws/transport/frame.adapters.rs",
+      "cbfd9978e59e84c43d9199f49978a8a78c102fe0e35428680f305c144365a2b7"
+    ],
+    [
       "crates/jose/src/jws/transport/map_reason.rs",
       "cf2c1b3dde0cd317ed10a7bba7ab1ebc60e4830827798a252a2447af192cc429"
     ],
     [
+      "crates/jose/src/jwt/select_algorithm.adapters.rs",
+      "fe231cd17108c297a3f7d9e03a413087cf4c16fcd4c6d142943dba4235742bdc"
+    ],
+    [
+      "crates/jose/src/jwt/unsigned.adapters.rs",
+      "c66332242c8b5895c1aad3005fd2886e94602bc54cdc6ec50e16605d60d8b22a"
+    ],
+    [
+      "crates/jose/src/jwt/verify.adapters.rs",
+      "a77f4b1fbbbb83117a1b1c7b0530cae13225c5bd56aae87f70e66d6fbd24a34c"
+    ],
+    [
       "crates/jose/src/map_failure.rs",
       "3f9363037f4839f912d7d50b6f50791715d9021cd7c7a9830e6a76a43825c63a"
+    ],
+    [
+      "crates/jose/src/wire.adapters.rs",
+      "032aa4acdd04a99be5091d25365880a2451a12e7546442c2075c4af9c7238075"
+    ],
+    [
+      "crates/jose/src/wire/operation_response.adapters.rs",
+      "94ab1510dba3a79d2b9982fb1a32a61621baa5d5394b76e98f30ea398659e660"
     ],
     [
       "crates/proto/src/generated/contract_values.rs",

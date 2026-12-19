@@ -2,6 +2,8 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+include!("provider.adapters.rs");
+
 use reallyme_codec::base64url::{base64url_to_bytes, bytes_to_base64url};
 use zeroize::Zeroizing;
 

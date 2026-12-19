@@ -2,6 +2,8 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+include!("unsigned.adapters.rs");
+
 use std::collections::BTreeSet;
 use std::fmt::Formatter;
 

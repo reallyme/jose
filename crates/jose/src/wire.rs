@@ -12,6 +12,8 @@
 
 mod operation_response;
 
+include!("wire.adapters.rs");
+
 use buffa::{DecodeOptions, EnumValue};
 pub use reallyme_jose_proto::generated::contract_values::JoseMessage;
 use reallyme_jose_proto::generated::proto::reallyme::jose::v1::{

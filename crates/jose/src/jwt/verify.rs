@@ -2,6 +2,8 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+include!("verify.adapters.rs");
+
 use serde::de::DeserializeOwned;
 
 use crate::jws::suites::es256::verify_p256_jose_prehash;

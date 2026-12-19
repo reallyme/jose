@@ -2,6 +2,8 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+include!("derive_key.adapters.rs");
+
 use reallyme_codec::base64url::base64url_to_bytes;
 
 use reallyme_crypto::concat_kdf::{

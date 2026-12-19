@@ -2,6 +2,8 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+include!("select_algorithm.adapters.rs");
+
 use super::JwtError;
 use crate::Algorithm;
 

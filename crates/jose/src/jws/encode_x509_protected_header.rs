@@ -2,6 +2,8 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+include!("encode_x509_protected_header.adapters.rs");
+
 use reallyme_codec::base64::bytes_to_base64;
 use reallyme_jose_proto::generated::contract_values::{
     X509_HEADER_CERTIFICATES, X509_HEADER_CERTIFICATE_BYTES, X509_HEADER_CHAIN_BYTES,

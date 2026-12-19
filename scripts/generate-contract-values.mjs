@@ -10,6 +10,7 @@ import { spawnSync } from "node:child_process";
 import { sdkVerification } from "./generate-sdk-verification.mjs";
 import { policyPresets } from "./generate-policy-presets.mjs";
 import { schemaMessages } from "./read-proto-schema.mjs";
+import { adapterProofs } from "./generate-adapter-proofs.mjs";
 import { nativeAbi } from "./generate-native-abi.mjs";
 import { nativeSelectors } from "./generate-native-selectors.mjs";
 import { swiftCleanup } from "./generate-swift-cleanup.mjs";
@@ -313,6 +314,7 @@ use reallyme_jose_proto::generated::proto::reallyme::jose::v1::JoseErrorReason;
   const formattedTransportReasons = spawnSync("rustfmt", ["--edition", "2021", "--emit", "stdout"], { input: transportReasons, encoding: "utf8" });
   if (formattedTransportReasons.status !== 0) throw new TypeError("formatting transport reason mappings failed");
   const files = new Map([
+    ...adapterProofs(schema, header),
     ...jwsOwners(schema),
     ...nativeAbi(schema, header,
       readFileSync(new URL("crates/ffi/include/reallyme_jose.h", root), "utf8"),

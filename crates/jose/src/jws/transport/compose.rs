@@ -2,6 +2,8 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+include!("compose.adapters.rs");
+
 use zeroize::{Zeroize, ZeroizeOnDrop, Zeroizing};
 
 use crate::api::contract::{JoseJwsTransportComposeBudgets, JoseJwsTransportPolicy};

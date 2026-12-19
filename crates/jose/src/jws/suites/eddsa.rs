@@ -4,6 +4,8 @@
 
 //! EdDSA compact JWS support for Ed25519 keys.
 
+include!("eddsa.adapters.rs");
+
 use thiserror::Error;
 use zeroize::Zeroizing;
 

@@ -4,6 +4,8 @@
 
 //! Canonical versioned protobuf responses for executable JOSE operations.
 
+include!("operation_response.adapters.rs");
+
 use crate::operation_contract::protobuf::{capabilities, extended, external_signature, jwk};
 use crate::operation_contract::providers::{BuiltinProviders, OperationProviders};
 use buffa::EnumValue;

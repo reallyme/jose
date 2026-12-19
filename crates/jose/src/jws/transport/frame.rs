@@ -2,6 +2,8 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+include!("frame.adapters.rs");
+
 use crate::api::contract::{JoseJwsTransportFrameBudgets, JoseJwsTransportPolicy};
 
 use super::{admit, JwsTransportErrorReason as Error};
