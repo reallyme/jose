@@ -235,8 +235,12 @@ pub(crate) fn encrypt_compact_jwe_bytes_core<R: SecureRandom + ?Sized>(
         request.apu().is_some(),
         request.apv().is_some(),
     )?;
-    let protected_header_json =
-        Zeroizing::new(serde_json::to_vec(&header).map_err(|_| JweError::InvalidHeader)?);
+    let protected_header_json = crate::serialize_bounded::encode(
+        &header,
+        super::MAX_COMPACT_JWE_BYTES,
+        JweError::InputTooLarge,
+        JweError::InvalidHeader,
+    )?;
     // The serialized owner is sufficient from here. Do not retain the separate
     // party-information copies while sizing or encrypting the message.
     drop(header);
@@ -338,8 +342,15 @@ pub fn encrypt_compact_jwe_json<T: Serialize, R: SecureRandom + ?Sized>(
     key_encryptor: &mut dyn JweContentEncryptionKeyEncryptor,
     rng: &mut R,
 ) -> Result<String, JweError> {
-    let plaintext =
-        Zeroizing::new(serde_json::to_vec(payload).map_err(|_| JweError::InvalidPayloadJson)?);
+    let plaintext = crate::serialize_bounded::encode(
+        payload,
+        MAX_DECOMPRESSED_JWE_BYTES,
+        JweError::InputTooLarge,
+        JweError::InvalidPayloadJson,
+    )?;
+    // Custom serializers can emit duplicate keys that the receiver rejects.
+    crate::reject_duplicate_json_members::reject_duplicate_json_members(&plaintext)
+        .map_err(|_| JweError::InvalidPayloadJson)?;
     crate::operation_contract::jwe::encrypt_jwe(
         &CompactJweEncryptRequest::new(&plaintext, enc),
         key_encryptor,

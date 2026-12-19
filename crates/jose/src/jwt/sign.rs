@@ -64,8 +64,7 @@ pub fn encode_signed_jwt_with_header_options<C: Serialize>(
     private_key: &[u8],
     header_options: &JwtHeaderEncodeOptions,
 ) -> Result<String, JwtError> {
-    let payload_json =
-        Zeroizing::new(serde_json::to_vec(claims).map_err(|_| JwtError::Serialization)?);
+    let payload_json = super::strict_json::serialize_claims_or_header(claims)?;
     crate::operation_contract::jwt::sign_jwt(&payload_json, jwk, private_key, header_options)
 }
 
@@ -105,8 +104,7 @@ pub fn encode_signed_jwt_with_signer_and_header_options<C: Serialize>(
     signer: &dyn Signer,
     header_options: &JwtHeaderEncodeOptions,
 ) -> Result<String, JwtError> {
-    let payload_json =
-        Zeroizing::new(serde_json::to_vec(claims).map_err(|_| JwtError::Serialization)?);
+    let payload_json = super::strict_json::serialize_claims_or_header(claims)?;
     crate::operation_contract::jwt::sign_jwt_with_signer(&payload_json, jwk, signer, header_options)
 }
 
@@ -196,8 +194,7 @@ fn encode_signing_input(
         embedded_key_header: false,
     };
 
-    let header_json =
-        Zeroizing::new(serde_json::to_vec(&header).map_err(|_| JwtError::Serialization)?);
+    let header_json = super::strict_json::serialize_claims_or_header(&header)?;
     // Reject before invoking local or remote signers: an oversized token can
     // never be consumed by our verifier, regardless of the signature bytes.
     let encoded_len = base64url_len(header_json.len())

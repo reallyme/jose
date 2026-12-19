@@ -73,6 +73,8 @@ mod reject_duplicate_json_members;
 #[cfg(any(feature = "native", feature = "wasm"))]
 mod resolve_algorithm;
 #[cfg(any(feature = "native", feature = "wasm"))]
+mod serialize_bounded;
+#[cfg(any(feature = "native", feature = "wasm"))]
 mod verify_signed_payload;
 
 #[cfg(any(feature = "native", feature = "wasm"))]

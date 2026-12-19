@@ -106,8 +106,7 @@ impl Default for UnsignedJwtHeader {
 /// [`JwtError::LengthOverflow`] if compact serialization length arithmetic
 /// overflows.
 pub fn encode_unsigned_jwt<Claims: Serialize>(claims: &Claims) -> Result<String, JwtError> {
-    let claims_json =
-        Zeroizing::new(serde_json::to_vec(claims).map_err(|_| JwtError::Serialization)?);
+    let claims_json = super::strict_json::serialize_claims_or_header(claims)?;
     crate::operation_contract::jwt::encode_unsigned_jwt(&claims_json)
 }
 
@@ -119,8 +118,7 @@ pub(crate) fn encode_unsigned_jwt_claims_json_core(claims_json: &[u8]) -> Result
     validate_claims_for_encoding(&claims)?;
     let header = UnsignedJwtHeader::default();
 
-    let header_json =
-        Zeroizing::new(serde_json::to_vec(&header).map_err(|_| JwtError::Serialization)?);
+    let header_json = super::strict_json::serialize_claims_or_header(&header)?;
 
     let len = base64url_len(header_json.len())
         .and_then(|length| length.checked_add(base64url_len(claims_json.len())?))

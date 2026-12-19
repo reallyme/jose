@@ -12,6 +12,17 @@ pub(crate) fn reject_duplicate_object_members(bytes: &[u8]) -> Result<(), JwtErr
     reject_duplicates(bytes).map_err(|_| JwtError::InvalidClaims)
 }
 
+pub(super) fn serialize_claims_or_header<T: serde::Serialize>(
+    value: &T,
+) -> Result<crate::Zeroizing<Vec<u8>>, JwtError> {
+    crate::serialize_bounded::encode(
+        value,
+        super::MAX_COMPACT_JWT_BYTES,
+        JwtError::InputTooLarge,
+        JwtError::Serialization,
+    )
+}
+
 pub(crate) struct SensitiveJsonValue(JsonValue);
 
 impl SensitiveJsonValue {

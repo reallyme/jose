@@ -560,3 +560,46 @@ fn is_native_only_jwe_vector(case: &JweVectorCase) -> bool {
             .as_ref()
             .is_some_and(|key| matches!(key.len(), 96 | 132))
 }
+
+#[test]
+fn json_encryption_rejects_invalid_output_before_using_the_key() -> Result<(), JweError> {
+    struct RepeatedKey;
+    impl serde::Serialize for RepeatedKey {
+        fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+            use serde::ser::SerializeMap;
+            let mut map = serializer.serialize_map(Some(2))?;
+            map.serialize_entry("claim", &1)?;
+            map.serialize_entry("claim", &2)?;
+            map.end()
+        }
+    }
+
+    let enc = JweContentEncryptionAlgorithm::A128Gcm;
+    let mut rng = FixedRandom::new([9; 12]);
+    let mut invalid_key = DirectJweKeyEncryptor::new(&[]);
+    assert!(matches!(
+        reallyme_jose::jwe::encrypt_compact_jwe_json(&RepeatedKey, enc, &mut invalid_key, &mut rng),
+        Err(JweError::InvalidPayloadJson)
+    ));
+    let oversized = "x".repeat(MAX_DECOMPRESSED_JWE_BYTES);
+    assert!(matches!(
+        reallyme_jose::jwe::encrypt_compact_jwe_json(&oversized, enc, &mut invalid_key, &mut rng),
+        Err(JweError::InputTooLarge)
+    ));
+
+    let key = [7; 16];
+    let payload = json!({"claim": "value"});
+    let compact = reallyme_jose::jwe::encrypt_compact_jwe_json(
+        &payload,
+        enc,
+        &mut DirectJweKeyEncryptor::new(&key),
+        &mut rng,
+    )?;
+    let decoded: Value = decrypt_compact_jwe_json(
+        &compact,
+        &CompactJwePolicy::openid4vp_direct_post_jwt(),
+        &DirectJweKeyResolver::new(&key),
+    )?;
+    assert_eq!(payload, decoded);
+    Ok(())
+}
