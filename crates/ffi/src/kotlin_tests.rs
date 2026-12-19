@@ -86,3 +86,14 @@ fn jni_rejects_a_failed_transport_even_if_it_returned_an_owner() {
 
     assert!(transfer_c_response(b"{}", failed_transfer).is_err());
 }
+
+#[test]
+fn jni_resource_limit_response_matches_canonical_wire_encoding() {
+    use reallyme_crypto::csprng::OsSecureRandom;
+    use reallyme_jose::wire::{execute_operation_v1, MAX_JOSE_PROTO_MESSAGE_BYTES};
+
+    let direct = super::resource_limit_response();
+    let sentinel = vec![0_u8; MAX_JOSE_PROTO_MESSAGE_BYTES.saturating_add(1)];
+    let canonical = execute_operation_v1(&sentinel, &mut OsSecureRandom);
+    assert_eq!(direct.as_slice(), canonical.as_slice());
+}

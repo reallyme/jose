@@ -6,8 +6,12 @@
 
 use js_sys::Uint8Array;
 use reallyme_crypto::csprng::OsSecureRandom;
+use reallyme_jose::api::contract::{
+    jose_error, jose_operation_response, JoseError, JoseErrorReason, JoseOperationContractVersion,
+    JoseOperationResponse, JosePrimitiveError,
+};
 use reallyme_jose::wire::{
-    execute_operation_json_v1, execute_operation_v1, MAX_JOSE_PROTO_JSON_BYTES,
+    encode_protobuf, execute_operation_json_v1, execute_operation_v1, MAX_JOSE_PROTO_JSON_BYTES,
     MAX_JOSE_PROTO_MESSAGE_BYTES,
 };
 use wasm_bindgen::prelude::wasm_bindgen;
@@ -17,9 +21,13 @@ use zeroize::Zeroizing;
 /// Execute one binary `JoseOperationRequest` and return a binary response.
 #[must_use]
 pub fn execute_operation(request: &Uint8Array) -> Uint8Array {
-    let request = bounded_request(request, MAX_JOSE_PROTO_MESSAGE_BYTES);
-    let mut random = OsSecureRandom;
-    let response = execute_operation_v1(request.as_slice(), &mut random);
+    let response = match bounded_request(request, MAX_JOSE_PROTO_MESSAGE_BYTES) {
+        BoundedRequest::Bytes(bytes) => {
+            let mut random = OsSecureRandom;
+            execute_operation_v1(bytes.as_slice(), &mut random)
+        }
+        BoundedRequest::Oversized => resource_limit_response(),
+    };
     Uint8Array::from(response.as_slice())
 }
 
@@ -27,25 +35,50 @@ pub fn execute_operation(request: &Uint8Array) -> Uint8Array {
 /// Execute one generated ProtoJSON request and return a binary response.
 #[must_use]
 pub fn execute_operation_json(request: &Uint8Array) -> Uint8Array {
-    let request = bounded_request(request, MAX_JOSE_PROTO_JSON_BYTES);
-    let mut random = OsSecureRandom;
-    let response = execute_operation_json_v1(request.as_slice(), &mut random);
+    let response = match bounded_request(request, MAX_JOSE_PROTO_JSON_BYTES) {
+        BoundedRequest::Bytes(bytes) => {
+            let mut random = OsSecureRandom;
+            execute_operation_json_v1(bytes.as_slice(), &mut random)
+        }
+        BoundedRequest::Oversized => resource_limit_response(),
+    };
     Uint8Array::from(response.as_slice())
 }
 
-fn bounded_request(request: &Uint8Array, maximum: usize) -> Zeroizing<Vec<u8>> {
-    let request_length = match usize::try_from(request.length()) {
-        Ok(value) => value,
-        Err(_) => usize::MAX,
-    };
-    if request_length <= maximum {
-        return Zeroizing::new(request.to_vec());
-    }
+enum BoundedRequest {
+    Bytes(Zeroizing<Vec<u8>>),
+    Oversized,
+}
 
-    // Route oversized input through the canonical Rust decoder without first
-    // copying attacker-controlled bytes into the WASM linear memory.
-    let Some(sentinel_length) = maximum.checked_add(1) else {
-        return Zeroizing::new(Vec::new());
+fn bounded_request(request: &Uint8Array, maximum: usize) -> BoundedRequest {
+    let Ok(request_length) = usize::try_from(request.length()) else {
+        return BoundedRequest::Oversized;
     };
-    Zeroizing::new(vec![0_u8; sentinel_length])
+    if request_length > maximum {
+        return BoundedRequest::Oversized;
+    }
+    let Ok(bounded_u32) = u32::try_from(request_length) else {
+        return BoundedRequest::Oversized;
+    };
+    // Slice to the already-validated length before copying so a hostile
+    // Uint8Array subclass or resizable buffer cannot exceed the checked bound.
+    let view = request.subarray(0, bounded_u32);
+    if view.length() != bounded_u32 {
+        return BoundedRequest::Oversized;
+    }
+    let mut bytes = Zeroizing::new(vec![0_u8; request_length]);
+    view.copy_to(&mut bytes);
+    BoundedRequest::Bytes(bytes)
+}
+
+fn resource_limit_response() -> Zeroizing<Vec<u8>> {
+    let error = JoseError::default().with_error(jose_error::Error::Primitive(Box::new(
+        JosePrimitiveError::default().with_reason(JoseErrorReason::CommonResourceLimitExceeded),
+    )));
+    let response = JoseOperationResponse::default()
+        .with_contract_version(JoseOperationContractVersion::V2)
+        .with_response(jose_operation_response::Response::BoundaryError(Box::new(
+            error,
+        )));
+    encode_protobuf(&response)
 }

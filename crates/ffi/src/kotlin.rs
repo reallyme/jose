@@ -117,7 +117,15 @@ fn execute_operation<'local>(
 ) -> jbyteArray {
     let guarded_outcome = catch_boundary_unwind(|| {
         env.with_env(|env| -> jni::errors::Result<jbyteArray> {
-            let request = bounded_request(env, request, maximum_request_bytes)?;
+            let request = match bounded_request(env, request, maximum_request_bytes)? {
+                BoundedRequest::Bytes(bytes) => bytes,
+                BoundedRequest::Oversized => {
+                    let response = resource_limit_response();
+                    return env
+                        .byte_array_from_slice(response.as_slice())
+                        .map(|array| array.into_raw());
+                }
+            };
             let response = match transfer_c_response(request.as_slice(), execute) {
                 Ok(response) => response,
                 Err(failure) => {
@@ -147,28 +155,43 @@ fn execute_operation<'local>(
     }
 }
 
+enum BoundedRequest {
+    Bytes(Zeroizing<Vec<u8>>),
+    Oversized,
+}
+
 fn bounded_request<'local>(
     env: &mut jni::Env<'local>,
     request: JByteArray<'local>,
     maximum_request_bytes: usize,
-) -> jni::errors::Result<Zeroizing<Vec<u8>>> {
+) -> jni::errors::Result<BoundedRequest> {
     let request_len = match request.len(env) {
         Ok(value) => value,
         Err(_) => return throw_provider_failure(env, NativeProviderFailure),
     };
     if request_len > maximum_request_bytes {
-        // Ask Rust to produce its canonical resource-limit response without
-        // copying an attacker-sized managed array into native memory.
-        let sentinel_len = match maximum_request_bytes.checked_add(1) {
-            Some(value) => value,
-            None => return throw_provider_failure(env, NativeProviderFailure),
-        };
-        return Ok(Zeroizing::new(vec![0_u8; sentinel_len]));
+        return Ok(BoundedRequest::Oversized);
     }
     match env.convert_byte_array(&request) {
-        Ok(value) => Ok(Zeroizing::new(value)),
+        Ok(value) => Ok(BoundedRequest::Bytes(Zeroizing::new(value))),
         Err(_) => throw_provider_failure(env, NativeProviderFailure),
     }
+}
+
+fn resource_limit_response() -> Zeroizing<Vec<u8>> {
+    use reallyme_jose::api::contract::{
+        jose_error, jose_operation_response, JoseError, JoseErrorReason,
+        JoseOperationContractVersion, JoseOperationResponse, JosePrimitiveError,
+    };
+    let error = JoseError::default().with_error(jose_error::Error::Primitive(Box::new(
+        JosePrimitiveError::default().with_reason(JoseErrorReason::CommonResourceLimitExceeded),
+    )));
+    let response = JoseOperationResponse::default()
+        .with_contract_version(JoseOperationContractVersion::V2)
+        .with_response(jose_operation_response::Response::BoundaryError(Box::new(
+            error,
+        )));
+    reallyme_jose::wire::encode_protobuf(&response)
 }
 
 // The slot is initialized before calling C, so even a failed transport that
