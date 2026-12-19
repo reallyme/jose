@@ -22,11 +22,11 @@ use zeroize::Zeroizing;
 #[must_use]
 pub fn execute_operation(request: &Uint8Array) -> Uint8Array {
     let response = match bounded_request(request, MAX_JOSE_PROTO_MESSAGE_BYTES) {
-        BoundedRequest::Bytes(bytes) => {
+        Some(bytes) => {
             let mut random = OsSecureRandom;
             execute_operation_v1(bytes.as_slice(), &mut random)
         }
-        BoundedRequest::Oversized => resource_limit_response(),
+        None => resource_limit_response(),
     };
     Uint8Array::from(response.as_slice())
 }
@@ -36,36 +36,29 @@ pub fn execute_operation(request: &Uint8Array) -> Uint8Array {
 #[must_use]
 pub fn execute_operation_json(request: &Uint8Array) -> Uint8Array {
     let response = match bounded_request(request, MAX_JOSE_PROTO_JSON_BYTES) {
-        BoundedRequest::Bytes(bytes) => {
+        Some(bytes) => {
             let mut random = OsSecureRandom;
             execute_operation_json_v1(bytes.as_slice(), &mut random)
         }
-        BoundedRequest::Oversized => resource_limit_response(),
+        None => resource_limit_response(),
     };
     Uint8Array::from(response.as_slice())
 }
 
-enum BoundedRequest {
-    Bytes(Zeroizing<Vec<u8>>),
-    Oversized,
-}
-
-fn bounded_request(request: &Uint8Array, maximum: usize) -> BoundedRequest {
-    let Ok(request_length) = usize::try_from(request.length()) else {
-        return BoundedRequest::Oversized;
-    };
+fn bounded_request(request: &Uint8Array, maximum: usize) -> Option<Zeroizing<Vec<u8>>> {
+    let request_length = usize::try_from(request.length()).ok()?;
     if request_length > maximum {
-        return BoundedRequest::Oversized;
+        return None;
     }
     // Allocate using the validated length rather than `to_vec()` so a hostile
     // Uint8Array subclass cannot trigger an unbounded allocation on a second
     // `.length()` read.
     let mut bytes = Zeroizing::new(vec![0_u8; request_length]);
     if usize::try_from(request.length()) != Ok(request_length) {
-        return BoundedRequest::Oversized;
+        return None;
     }
     request.copy_to(&mut bytes);
-    BoundedRequest::Bytes(bytes)
+    Some(bytes)
 }
 
 fn resource_limit_response() -> Zeroizing<Vec<u8>> {

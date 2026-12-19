@@ -118,8 +118,8 @@ fn execute_operation<'local>(
     let guarded_outcome = catch_boundary_unwind(|| {
         env.with_env(|env| -> jni::errors::Result<jbyteArray> {
             let request = match bounded_request(env, request, maximum_request_bytes)? {
-                BoundedRequest::Bytes(bytes) => bytes,
-                BoundedRequest::Oversized => {
+                Some(bytes) => bytes,
+                None => {
                     let response = resource_limit_response();
                     return env
                         .byte_array_from_slice(response.as_slice())
@@ -155,25 +155,20 @@ fn execute_operation<'local>(
     }
 }
 
-enum BoundedRequest {
-    Bytes(Zeroizing<Vec<u8>>),
-    Oversized,
-}
-
 fn bounded_request<'local>(
     env: &mut jni::Env<'local>,
     request: JByteArray<'local>,
     maximum_request_bytes: usize,
-) -> jni::errors::Result<BoundedRequest> {
+) -> jni::errors::Result<Option<Zeroizing<Vec<u8>>>> {
     let request_len = match request.len(env) {
         Ok(value) => value,
         Err(_) => return throw_provider_failure(env, NativeProviderFailure),
     };
     if request_len > maximum_request_bytes {
-        return Ok(BoundedRequest::Oversized);
+        return Ok(None);
     }
     match env.convert_byte_array(&request) {
-        Ok(value) => Ok(BoundedRequest::Bytes(Zeroizing::new(value))),
+        Ok(value) => Ok(Some(Zeroizing::new(value))),
         Err(_) => throw_provider_failure(env, NativeProviderFailure),
     }
 }
