@@ -24,3 +24,27 @@ pub(crate) fn read(
     }
     Ok(bytes)
 }
+
+pub(crate) fn copy_with_limit(
+    value: &[u8],
+    limit: usize,
+) -> Result<Zeroizing<Vec<u8>>, DecodeError> {
+    if value.len() > limit {
+        return Err(DecodeError::MessageTooLarge);
+    }
+    let mut bytes = Zeroizing::new(Vec::new());
+    bytes
+        .try_reserve_exact(value.len())
+        .map_err(|_| DecodeError::MessageTooLarge)?;
+    bytes.extend_from_slice(value);
+    Ok(bytes)
+}
+
+pub(crate) fn text(mut bytes: Zeroizing<Vec<u8>>) -> Result<String, DecodeError> {
+    // String reuses the initialized allocation. Reclaim the same allocation
+    // on invalid UTF-8 before the conversion error can discard it.
+    String::from_utf8(core::mem::take(&mut *bytes)).map_err(|error| {
+        let _rejected = Zeroizing::new(error.into_bytes());
+        DecodeError::InvalidUtf8
+    })
+}

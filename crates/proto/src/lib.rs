@@ -9,6 +9,8 @@ pub mod generated;
 
 #[cfg(feature = "generated")]
 mod secret_json_bytes;
+#[cfg(feature = "generated")]
+mod secret_json_string;
 
 #[cfg(feature = "generated")]
 mod guarded_decode;

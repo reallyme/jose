@@ -80,16 +80,7 @@ impl ProtoString for SecretString {
         payload.to_str().map(Into::into)
     }
     fn decode_length_delimited(payload: &mut FieldPayload<impl Buf>) -> Result<Self, DecodeError> {
-        let mut bytes = crate::guarded_decode::read(payload)?;
-        core::str::from_utf8(&bytes).map_err(|_| DecodeError::InvalidUtf8)?;
-        match String::from_utf8(core::mem::take(&mut *bytes)) {
-            Ok(text) => Ok(text.into()),
-            Err(error) => {
-                let mut rejected = Zeroizing::new(error.into_bytes());
-                rejected.zeroize();
-                Err(DecodeError::InvalidUtf8)
-            }
-        }
+        crate::guarded_decode::text(crate::guarded_decode::read(payload)?).map(Into::into)
     }
 }
 impl buffa::json_helpers::ProtoStringJson for SecretString {
@@ -99,19 +90,6 @@ impl buffa::json_helpers::ProtoStringJson for SecretString {
     fn deserialize_json<'de, D: serde::Deserializer<'de>>(
         deserializer: D,
     ) -> Result<Self, D::Error> {
-        struct Text;
-        impl serde::de::Visitor<'_> for Text {
-            type Value = SecretString;
-            fn expecting(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
-                f.write_str("a string")
-            }
-            fn visit_str<E: serde::de::Error>(self, value: &str) -> Result<Self::Value, E> {
-                Ok(value.into())
-            }
-            fn visit_string<E: serde::de::Error>(self, value: String) -> Result<Self::Value, E> {
-                Ok(value.into())
-            }
-        }
-        deserializer.deserialize_string(Text)
+        crate::secret_json_string::deserialize(deserializer)
     }
 }

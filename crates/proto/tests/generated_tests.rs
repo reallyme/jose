@@ -551,3 +551,55 @@ fn enum_json_preserves_known_open_null_and_lenient_values() -> serde_json::Resul
         Ok(())
     })
 }
+
+#[test]
+fn secret_json_fields_bound_borrowed_and_owned_input_by_encoded_bytes() {
+    use buffa::json_helpers::{ProtoBytesJson, ProtoStringJson};
+    use reallyme_jose_proto::generated::contract_values::PROTO_JSON_BYTES;
+    use reallyme_jose_proto::{SecretBytes, SecretString};
+    use serde::de::value::{BorrowedStrDeserializer, Error, StringDeserializer};
+
+    let text = "é".repeat(PROTO_JSON_BYTES / 2);
+    let encoded = "AAAA".repeat(PROTO_JSON_BYTES / 4);
+    assert_eq!(text.len(), PROTO_JSON_BYTES);
+    assert_eq!(encoded.len(), PROTO_JSON_BYTES);
+    let owned = StringDeserializer::<Error>::new;
+    assert!(
+        SecretString::deserialize_json(BorrowedStrDeserializer::<Error>::new(&text))
+            .is_ok_and(|s| s.as_str() == text)
+    );
+    assert!(SecretString::deserialize_json(owned(text.clone())).is_ok_and(|s| s.as_str() == text));
+    assert!(SecretBytes::deserialize_json(BorrowedStrDeserializer::<Error>::new(&encoded)).is_ok());
+    assert!(SecretBytes::deserialize_json(owned(encoded.clone())).is_ok());
+
+    let oversized_text = text + "a";
+    let oversized_encoded = encoded + "AAAA";
+    for error in [
+        SecretString::deserialize_json(BorrowedStrDeserializer::<Error>::new(&oversized_text))
+            .err(),
+        SecretString::deserialize_json(owned(oversized_text.clone())).err(),
+        SecretBytes::deserialize_json(BorrowedStrDeserializer::<Error>::new(&oversized_encoded))
+            .err(),
+        SecretBytes::deserialize_json(owned(oversized_encoded.clone())).err(),
+    ] {
+        assert!(error.is_some_and(|reason| reason.to_string()
+            == JoseErrorReason::CommonResourceLimitExceeded.proto_name()));
+    }
+}
+
+#[test]
+fn secret_json_bytes_preserve_base64_alphabets_and_redact_invalid_input() {
+    use buffa::json_helpers::ProtoBytesJson;
+    use reallyme_jose_proto::SecretBytes;
+    use serde::de::value::{BorrowedStrDeserializer, Error};
+
+    for spelling in ["+/8=", "-_8", "+/8", "-_8="] {
+        let decoded =
+            SecretBytes::deserialize_json(BorrowedStrDeserializer::<Error>::new(spelling));
+        assert!(decoded.is_ok_and(|bytes| bytes.as_slice() == [0xfb, 0xff]));
+    }
+    let invalid = BorrowedStrDeserializer::<Error>::new("sensitive!");
+    assert!(SecretBytes::deserialize_json(invalid).is_err_and(
+        |reason| reason.to_string() == JoseErrorReason::CommonMalformedJson.proto_name()
+    ));
+}

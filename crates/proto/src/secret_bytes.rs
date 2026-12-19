@@ -98,7 +98,6 @@ impl buffa::json_helpers::ProtoBytesJson for SecretBytes {
         deserializer: D,
     ) -> Result<Self, D::Error> {
         crate::secret_json_bytes::deserialize(deserializer)
-            .map(|mut value| core::mem::take(&mut *value).into())
     }
 }
 
