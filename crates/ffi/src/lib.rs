@@ -17,6 +17,9 @@
 #[cfg(not(kani))]
 compile_error!("reallyme-jose-ffi must be compiled with panic=unwind");
 
+#[path = "generated_contract/abi.rs"]
+mod abi;
+
 /// Panic containment shared by every non-leaf exported function.
 pub(crate) mod guard;
 /// JNI adapter for the typed Kotlin/JVM facade.

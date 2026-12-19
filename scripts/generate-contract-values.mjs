@@ -9,6 +9,7 @@ import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
 import { sdkVerification } from "./generate-sdk-verification.mjs";
 import { policyPresets } from "./generate-policy-presets.mjs";
+import { nativeAbi } from "./generate-native-abi.mjs";
 import { nativeSelectors } from "./generate-native-selectors.mjs";
 import { swiftCleanup } from "./generate-swift-cleanup.mjs";
 
@@ -66,6 +67,8 @@ function typescriptSdkErrorCodes(schema) {
 // check recomputes this list from generator output, never from destination files.
 function projectionInventory(files) {
   const inputs = [
+    "crates/ffi/include/reallyme_jose.h",
+    "packages/kotlin/src/main/kotlin/me/really/jose/ReallyMeJoseNative.kt",
     "buf.yaml", "buf.gen.yaml", "scripts/read-proto-schema.mjs",
     "packages/ts/src/proto/generated/reallyme/jose/v1/jose_pb.ts",
     ...globSync(["crates/proto/proto/**/*.proto", "contracts/**/*.proto", "scripts/generate-*.mjs"],
@@ -231,6 +234,9 @@ use reallyme_jose_proto::generated::proto::reallyme::jose::v1::JoseErrorReason;
   const formattedTransportReasons = spawnSync("rustfmt", ["--edition", "2021", "--emit", "stdout"], { input: transportReasons, encoding: "utf8" });
   if (formattedTransportReasons.status !== 0) throw new TypeError("formatting transport reason mappings failed");
   const files = new Map([
+    ...nativeAbi(schema, header,
+      readFileSync(new URL("crates/ffi/include/reallyme_jose.h", root), "utf8"),
+      readFileSync(new URL("packages/kotlin/src/main/kotlin/me/really/jose/ReallyMeJoseNative.kt", root), "utf8")),
     ...nativeSelectors(schema, header),
     ...policyPresets(schema, header),
     ...sdkVerification(schema, header),

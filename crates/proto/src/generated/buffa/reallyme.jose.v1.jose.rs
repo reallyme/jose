@@ -5328,6 +5328,29 @@ impl ::buffa::Enumeration for JoseTransportStatus {
         ]
     }
 }
+/// Native exports for JoseNativeAbiVersion V1. Each declaration binds one
+/// implementation to the schema. Parameter names distinguish like-typed slots.
+/// ABI operation: pub const extern "C" fn rm_jose_abi_version() -\> u32
+/// ABI operation: pub const extern "C" fn rm_jose_max_request_bytes() -\> usize
+/// ABI operation: pub const extern "C" fn rm_jose_max_json_request_bytes() -\> usize
+/// ABI operation: pub const extern "C" fn rm_jose_max_response_bytes() -\> usize
+/// ABI operation: pub unsafe extern "C" fn rm_jose_execute_operation_v1(abi_version: u32, request_ptr: *const u8, request_len: usize, output_ptr: *mut u8, output_capacity: usize, len_out: *mut usize) -\> i32
+/// ABI operation: pub unsafe extern "C" fn rm_jose_execute_operation_json_v1(abi_version: u32, request_ptr: *const u8, request_len: usize, output_ptr: *mut u8, output_capacity: usize, len_out: *mut usize) -\> i32
+/// ABI operation: pub unsafe extern "C" fn rm_jose_zeroize_buffer(abi_version: u32, ptr: *mut u8, len: usize) -\> i32
+/// ABI owned_response: pub unsafe extern "C" fn rm_jose_execute_owned_operation_v1(abi_version: u32, request: *const u8, request_len: usize, owner_out: *mut *mut JoseOwnedResponse) -\> i32
+/// ABI owned_response: pub unsafe extern "C" fn rm_jose_execute_owned_operation_json_v1(abi_version: u32, request: *const u8, request_len: usize, owner_out: *mut *mut JoseOwnedResponse) -\> i32
+/// ABI owned_response: pub unsafe extern "C" fn rm_jose_owned_response_view_v1(abi_version: u32, owner: *const JoseOwnedResponse, data_out: *mut *const u8, len_out: *mut usize) -\> i32
+/// ABI owned_response: pub unsafe extern "C" fn rm_jose_owned_response_release_v1(abi_version: u32, owner_slot: *mut *mut JoseOwnedResponse) -\> i32
+/// ABI kotlin: pub const extern "system" fn Java_me_really_jose_ReallyMeJoseNative_probeNative(_env: EnvUnowned\<'_\>, _receiver: JObject\<'_\>) -\> jint
+/// ABI kotlin: pub extern "system" fn Java_me_really_jose_ReallyMeJoseNative_abiVersionNative(_env: EnvUnowned\<'_\>, _receiver: JObject\<'_\>) -\> jint
+/// ABI kotlin: pub extern "system" fn Java_me_really_jose_ReallyMeJoseNative_maxRequestBytesNative(_env: EnvUnowned\<'_\>, _receiver: JObject\<'_\>) -\> jlong
+/// ABI kotlin: pub extern "system" fn Java_me_really_jose_ReallyMeJoseNative_maxJsonRequestBytesNative(_env: EnvUnowned\<'_\>, _receiver: JObject\<'_\>) -\> jlong
+/// ABI kotlin: pub extern "system" fn Java_me_really_jose_ReallyMeJoseNative_maxResponseBytesNative(_env: EnvUnowned\<'_\>, _receiver: JObject\<'_\>) -\> jlong
+/// ABI kotlin: pub extern "system" fn Java_me_really_jose_ReallyMeJoseNative_executeOperationNative\<'local\>(env: EnvUnowned\<'local\>, _receiver: JObject\<'local\>, request: JByteArray\<'local\>) -\> jbyteArray
+/// ABI kotlin: pub extern "system" fn Java_me_really_jose_ReallyMeJoseNative_executeOperationJsonNative\<'local\>(env: EnvUnowned\<'local\>, _receiver: JObject\<'local\>, request: JByteArray\<'local\>) -\> jbyteArray
+/// ABI wasm: #\[wasm_bindgen(js_name = executeOperation)\] pub fn execute_operation(request: &Uint8Array) -\> Uint8Array
+/// ABI wasm: #\[wasm_bindgen(js_name = executeOperationJson)\] pub fn execute_operation_json(request: &Uint8Array) -\> Uint8Array
+///
 /// Native function signatures retain ABI V1. The operation response contract
 /// version is independent and must also be checked by consumers.
 #[allow(non_camel_case_types)]

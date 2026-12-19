@@ -10,8 +10,16 @@
       "4d2277c283fb72cf164195ee5551d36a2d3b30022682c0810041a18ddd1ae08a"
     ],
     [
+      "crates/ffi/include/reallyme_jose.h",
+      "095b0d07e3f26f6fdf8998e24bab0e5367d37b843366f0e211d183a670ca3b4a"
+    ],
+    [
       "crates/proto/proto/reallyme/jose/v1/jose.proto",
-      "050f0649917c787dc99eae6e299179f9ebd0d96bf4483770b05af0a34d0b21c4"
+      "b2f47fd5098ad0ed28fe2c93c953ed92dbcc8aeadbaac490261c177d102adf3c"
+    ],
+    [
+      "packages/kotlin/src/main/kotlin/me/really/jose/ReallyMeJoseNative.kt",
+      "2b876da0fa04004ba7c9c1e0bb60666e7dd6993470898cac6180c3da49a877a7"
     ],
     [
       "packages/ts/src/proto/generated/reallyme/jose/v1/jose_pb.ts",
@@ -19,11 +27,15 @@
     ],
     [
       "scripts/generate-contract-values.mjs",
-      "f1bd9052f5b1dca4ff6c3bd5592507d3976ea046af3384c94c24e16ae04d716c"
+      "a1e795759e5791031a7ecf3e26c8188f0319011c94c006ac33ae004db6c58585"
     ],
     [
       "scripts/generate-jose-proto.mjs",
       "c6e0ee0b6c2a5a5d5e01989e17e4986ae88af95face3dd071b24ba27551cca6b"
+    ],
+    [
+      "scripts/generate-native-abi.mjs",
+      "786bf510e74ae0a4c3ef060e235033ed6254bc92aff55023ed26594673e336c7"
     ],
     [
       "scripts/generate-native-selectors.mjs",
@@ -47,6 +59,10 @@
     ]
   ],
   "outputs": [
+    [
+      "crates/ffi/src/generated_contract/abi.rs",
+      "930ea382f49af7e2dc6552225bd8b69b40bc98cee70ae6bf3880000edd336f3e"
+    ],
     [
       "crates/ffi/src/generated_contract/jose_ffi_status.rs",
       "94f1cb4cf601a5268e3a1014a9187c9282153bde09f500ffe1e14a3c5fb7a0b8"
@@ -170,6 +186,10 @@
     [
       "crates/proto/src/generated/package.rs",
       "149342150521bec9689741975c5c241728e4fa750896c81a45d5c5a2d0773a56"
+    ],
+    [
+      "crates/wasm/src/generated_contract/abi.rs",
+      "0b7bdc4687911c080c445987c6a677d571e61b7d25d8a65f5eecee852b1e1e94"
     ],
     [
       "packages/kotlin/src/main/kotlin/me/really/jose/ContractAlgorithms.kt",

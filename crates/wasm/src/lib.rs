@@ -6,6 +6,9 @@
 
 #![forbid(unsafe_code)]
 
+#[path = "generated_contract/abi.rs"]
+mod abi;
+
 mod operation;
 
 pub use operation::{execute_operation, execute_operation_json};
