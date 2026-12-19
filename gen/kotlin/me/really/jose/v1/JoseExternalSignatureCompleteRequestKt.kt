@@ -16,7 +16,7 @@ public inline fun joseExternalSignatureCompleteRequest(block: me.really.jose.v1.
  * the returned signature against public_key before assembling a compact token.
  * No caller-supplied preparation result is trusted. Native ECDSA signers may
  * return canonical DER for ES256; fixed-width r||s is accepted for ES256 and
- * ES256K, and EdDSA requires its fixed-width RFC 8032 signature.
+ * ES256K. EdDSA and ML-DSA require their fixed-width signatures.
  * ```
  *
  * Protobuf type `reallyme.jose.v1.JoseExternalSignatureCompleteRequest`

@@ -78,10 +78,12 @@ test("ML-DSA provider JWTs use the selected AKP algorithm and signature size", a
     [JoseSignatureAlgorithm.ML_DSA_65, "ML-DSA-65", 3309],
     [JoseSignatureAlgorithm.ML_DSA_87, "ML-DSA-87", 4627],
   ]) {
-    const privateKey = secret();
+    const privateKey = new Uint8Array(32);
     const provider = createReallyMeCryptoSignatureProvider(algorithm, privateKey);
     try {
       const publicKey = provider.publicKey;
+      const vector = new URL(`../../../vectors/rfc9964-${name.slice(-2)}.jws`, import.meta.url);
+      ReallyMeJose.verifyJws({ algorithm, compact: readFileSync(vector, "ascii").trimEnd(), publicKey });
       const jwkJson = utf8(JSON.stringify({ kty: "AKP", alg: name, pub: Buffer.from(publicKey).toString("base64url") }));
       const options = { claimsJson: claims(), jwkJson };
       const compact = await signJwtWithProvider(options, provider);
@@ -95,8 +97,11 @@ test("ML-DSA provider JWTs use the selected AKP algorithm and signature size", a
       verify(compact);
       const shortSignature = bytes.subarray(1).toString("base64url");
       assert.throws(() => verify(`${header}.${payload}.${shortSignature}`), typedFailure(JoseErrorReason.JWT_INVALID_SIGNATURE));
-      await assert.rejects(signJwsWithProvider({ protectedHeaderJson: utf8(`{"alg":"${name}"}`), payload: claims() }, provider),
-        typedFailure(JoseErrorReason.PROVIDER_UNSUPPORTED));
+      const rawJws = ReallyMeJose.signJws({ algorithm, privateKey, payload: claims() });
+      const protectedHeaderJson = Buffer.from(rawJws.split(".")[0], "base64url");
+      const jws = await signJwsWithProvider({ protectedHeaderJson, payload: claims() }, provider);
+      ReallyMeJose.verifyJws({ algorithm, compact: jws, publicKey });
+      assert.equal(jws, rawJws);
     } finally { provider.dispose(); privateKey.fill(0); }
   }
 });

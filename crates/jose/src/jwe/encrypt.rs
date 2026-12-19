@@ -25,25 +25,7 @@ const _: [(); reallyme_crypto::aes::AES_128_GCM_NONCE_LENGTH] =
 const _: [(); reallyme_crypto::aes::AES_128_GCM_NONCE_LENGTH] =
     [(); reallyme_crypto::aes::AES_256_GCM_NONCE_LENGTH];
 
-/// Compact JWE encryption request.
-pub struct CompactJweEncryptRequest<'a> {
-    /// Plaintext bytes to encrypt.
-    plaintext: &'a [u8],
-    /// Content-encryption algorithm.
-    enc: JweContentEncryptionAlgorithm,
-    /// Optional plaintext compression performed before content encryption.
-    compression: Option<JweCompressionAlgorithm>,
-    /// Optional key identifier copied into the protected header.
-    kid: Option<&'a str>,
-    /// Agreement PartyUInfo as raw bytes; JOSE encodes this as Base64URL.
-    apu: Option<&'a [u8]>,
-    /// Agreement PartyVInfo as raw bytes; JOSE encodes this as Base64URL.
-    apv: Option<&'a [u8]>,
-    /// Optional JOSE type.
-    typ: Option<&'a str>,
-    /// Optional JOSE content type.
-    cty: Option<&'a str>,
-}
+include!("encrypt.CompactJweEncryptRequest.rs");
 
 impl<'a> CompactJweEncryptRequest<'a> {
     /// Builds a compact-JWE encryption request over caller-owned plaintext bytes.
@@ -358,25 +340,7 @@ pub fn encrypt_compact_jwe_json<T: Serialize, R: SecureRandom + ?Sized>(
     )
 }
 
-#[derive(Serialize)]
-struct SerializableCompactJweProtectedHeader<'a> {
-    alg: JweKeyManagementAlgorithm,
-    enc: JweContentEncryptionAlgorithm,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    zip: Option<JweCompressionAlgorithm>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    kid: Option<&'a str>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    apu: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    apv: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    epk: Option<&'a JsonValue>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    typ: Option<&'a str>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    cty: Option<&'a str>,
-}
+include!("encrypt.SerializableCompactJweProtectedHeader.rs");
 
 impl Drop for SerializableCompactJweProtectedHeader<'_> {
     fn drop(&mut self) {

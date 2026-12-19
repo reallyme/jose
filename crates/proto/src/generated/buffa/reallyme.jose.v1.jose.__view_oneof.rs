@@ -1500,6 +1500,7 @@ pub mod jose_jwk_thumbprint_sha256request {
                 Self::Okp(value) => ::buffa::sensitive::Zeroize::zeroize(&mut **value),
                 Self::Rsa(value) => ::buffa::sensitive::Zeroize::zeroize(&mut **value),
                 Self::Oct(value) => ::buffa::sensitive::Zeroize::zeroize(&mut **value),
+                Self::Akp(value) => ::buffa::sensitive::Zeroize::zeroize(&mut **value),
             }
         }
     }
@@ -1535,6 +1536,13 @@ pub mod jose_jwk_thumbprint_sha256request {
         Oct(
             ::buffa::alloc::boxed::Box<
                 super::super::super::super::__buffa::view::JoseJwkThumbprintOctMembersView<
+                    'a,
+                >,
+            >,
+        ),
+        Akp(
+            ::buffa::alloc::boxed::Box<
+                super::super::super::super::__buffa::view::JoseJwkThumbprintAkpMembersView<
                     'a,
                 >,
             >,

@@ -76,11 +76,15 @@ class SignatureProviderTest {
                 Triple(ReallyMeJoseSignatureAlgorithm.ML_DSA_65, ReallyMeJwkAlgorithm.ML_DSA_65, 3_309),
                 Triple(ReallyMeJoseSignatureAlgorithm.ML_DSA_87, ReallyMeJwkAlgorithm.ML_DSA_87, 4_627),
             )
-        val secret = ByteArray(32) { 23 }
+        val secret = ByteArray(32)
         val claims = """{"sub":"synthetic"}""".toByteArray()
         try {
             for ((algorithm, jwkAlgorithm, signatureBytes) in suites) {
                 ReallyMeJoseCryptoSignatureProvider.software(algorithm, secret).use { provider ->
+                    val path = "/rfc9964-${jwkAlgorithm.algorithmName.takeLast(2)}.jws"
+                    val stream = requireNotNull(javaClass.getResourceAsStream(path))
+                    val published = stream.bufferedReader(Charsets.US_ASCII).use { it.readText().trimEnd() }
+                    ReallyMeJose.verifyJws(algorithm, published, provider.publicKey)
                     val jwk = ReallyMeJwk.toJcs(ReallyMeJwk.toJwk(jwkAlgorithm, provider.publicKey)).toByteArray()
                     val compact = ReallyMeJose.signJwt(claims, jwk, provider)
                     assertEquals(ReallyMeJose.signJwt(claims, jwk, secret), compact)
@@ -94,12 +98,11 @@ class SignatureProviderTest {
                             verification = ReallyMeJoseJwtVerification.SignatureOnly,
                         ),
                     )
-                    val failure =
-                        assertFailsWith<ReallyMeJoseException.JoseFailure> {
-                            ReallyMeJose
-                                .signJws("""{"alg":"${jwkAlgorithm.algorithmName}"}""".toByteArray(), claims, provider)
-                        }
-                    assertEquals(ReallyMeJoseErrorReason.PROVIDER_UNSUPPORTED, failure.reason)
+                    val rawJws = ReallyMeJose.signJws(algorithm, secret, claims)
+                    val header = Base64.getUrlDecoder().decode(rawJws.substringBefore('.'))
+                    val jws = ReallyMeJose.signJws(header, claims, provider)
+                    ReallyMeJose.verifyJws(algorithm, jws, provider.publicKey)
+                    assertEquals(rawJws, jws)
                 }
             }
         } finally {

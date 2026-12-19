@@ -79,7 +79,7 @@ public final class ConsumerR8RuntimeActivity extends Activity {
     byte[] plaintext = "stage-16 plaintext".getBytes(StandardCharsets.UTF_8);
     byte[] decrypted = null;
     try (ReallyMeJoseJweHeaderPolicy policy = new ReallyMeJoseJweHeaderPolicy(
-        true, "stage-16", null, null, null, null)) {
+        true, "stage-16", null, null, null, null, java.util.Collections.emptyList())) {
       String compact = ReallyMeJose.encryptJwe(
           ReallyMeJoseJweKeyManagementAlgorithm.DIRECT,
           ReallyMeJoseJweContentEncryptionAlgorithm.A128_GCM,

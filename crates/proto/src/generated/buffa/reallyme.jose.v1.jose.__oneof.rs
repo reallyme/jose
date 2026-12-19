@@ -2991,6 +2991,9 @@ pub mod jose_jwk_thumbprint_sha256request {
         Oct(
             ::buffa::alloc::boxed::Box<super::super::super::JoseJwkThumbprintOctMembers>,
         ),
+        Akp(
+            ::buffa::alloc::boxed::Box<super::super::super::JoseJwkThumbprintAkpMembers>,
+        ),
     }
     impl ::core::fmt::Debug for Key {
         fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
@@ -3004,6 +3007,7 @@ pub mod jose_jwk_thumbprint_sha256request {
                 Self::Okp(value) => ::buffa::sensitive::Zeroize::zeroize(&mut **value),
                 Self::Rsa(value) => ::buffa::sensitive::Zeroize::zeroize(&mut **value),
                 Self::Oct(value) => ::buffa::sensitive::Zeroize::zeroize(&mut **value),
+                Self::Akp(value) => ::buffa::sensitive::Zeroize::zeroize(&mut **value),
             }
         }
     }
@@ -3061,6 +3065,18 @@ pub mod jose_jwk_thumbprint_sha256request {
             Self::Some(Key::from(v))
         }
     }
+    impl ::core::convert::From<super::super::super::JoseJwkThumbprintAkpMembers>
+    for Key {
+        fn from(v: super::super::super::JoseJwkThumbprintAkpMembers) -> Self {
+            Self::Akp(::buffa::alloc::boxed::Box::new(v))
+        }
+    }
+    impl ::core::convert::From<super::super::super::JoseJwkThumbprintAkpMembers>
+    for ::core::option::Option<Key> {
+        fn from(v: super::super::super::JoseJwkThumbprintAkpMembers) -> Self {
+            Self::Some(Key::from(v))
+        }
+    }
     impl ::serde::Serialize for Key {
         fn serialize<__S: ::serde::Serializer>(
             &self,
@@ -3080,6 +3096,9 @@ pub mod jose_jwk_thumbprint_sha256request {
                 }
                 Self::Oct(v) => {
                     map.serialize_entry("oct", &**v)?;
+                }
+                Self::Akp(v) => {
+                    map.serialize_entry("akp", &**v)?;
                 }
             }
             map.end()

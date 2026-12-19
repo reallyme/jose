@@ -1,4 +1,4 @@
-#![allow(deprecated, missing_docs, clippy::expect_used, clippy::unwrap_used)]
+#![allow(missing_docs, clippy::expect_used, clippy::unwrap_used)]
 // SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
@@ -6,10 +6,11 @@
 use super::support::{gen_ed25519, sign_raw_ed25519_jwt_claims};
 use reallyme_crypto::jwk::Jwk;
 use reallyme_jose::jwt::{
-    decode_verify_jwt_with_temporal_validation, encode_signed_jwt, encode_unsigned_jwt, JwtError,
-    JwtTemporalClaim, JwtTemporalValidationPolicy,
+    decode_verify_jwt_with_claims_validation, encode_signed_jwt, encode_unsigned_jwt,
+    JwtClaimsValidationPolicy, JwtError, JwtTemporalClaim, JwtTemporalValidationPolicy,
 };
 
+const AUDIENCE: &str = "temporal-validation";
 const NOW_UNIX: u64 = 1_720_000_000;
 
 #[test]
@@ -22,12 +23,12 @@ fn strict_temporal_rejects_missing_exp() {
 
     let jwt = encode_signed_jwt(&claims, &k.jwk, &k.private).unwrap();
 
-    let err = decode_verify_jwt_with_temporal_validation::<serde_json::Value>(
+    let err = decode_verify_jwt_with_claims_validation::<serde_json::Value>(
         &jwt,
         &k.jwk,
         &k.public,
         NOW_UNIX,
-        JwtTemporalValidationPolicy::strict(),
+        JwtClaimsValidationPolicy::strict(AUDIENCE),
     )
     .unwrap_err();
 
@@ -62,6 +63,7 @@ fn strict_temporal_rejects_expiration_at_clock_skew_boundary() {
 #[test]
 fn strict_temporal_accepts_expiration_strictly_inside_clock_skew() {
     let claims = serde_json::json!({
+        "aud": AUDIENCE,
         "iss": "did:me:test",
         "sub": "alice",
         "exp": NOW_UNIX - 59,
@@ -90,6 +92,7 @@ fn temporal_rejects_expiration_at_verification_time_without_skew() {
 fn temporal_accepts_nbf_and_iat_at_skew_boundaries() {
     let policy = JwtTemporalValidationPolicy::new(true, true, true, 60, 60);
     let claims = serde_json::json!({
+        "aud": AUDIENCE,
         "iss": "did:me:test",
         "sub": "alice",
         "exp": NOW_UNIX + 300,
@@ -254,12 +257,12 @@ fn temporal_rejects_zero_verification_time_at_native_boundary() {
     });
     let compact = encode_signed_jwt(&claims, &key.jwk, &key.private).unwrap();
 
-    let error = decode_verify_jwt_with_temporal_validation::<serde_json::Value>(
+    let error = decode_verify_jwt_with_claims_validation::<serde_json::Value>(
         &compact,
         &key.jwk,
         &key.public,
         0,
-        JwtTemporalValidationPolicy::strict(),
+        JwtClaimsValidationPolicy::strict(AUDIENCE),
     )
     .unwrap_err();
 
@@ -278,12 +281,12 @@ fn temporal_rejects_checked_time_ceiling_overflow() {
     let jwt = encode_signed_jwt(&claims, &k.jwk, &k.private).unwrap();
     let policy = JwtTemporalValidationPolicy::new(true, true, false, 60, 60);
 
-    let err = decode_verify_jwt_with_temporal_validation::<serde_json::Value>(
+    let err = decode_verify_jwt_with_claims_validation::<serde_json::Value>(
         &jwt,
         &k.jwk,
         &k.public,
         u64::MAX - 1,
-        policy,
+        JwtClaimsValidationPolicy::new(policy, AUDIENCE, None, None),
     )
     .unwrap_err();
 
@@ -300,12 +303,12 @@ fn signed_verifier_rejects_unsigned_jwt() {
     });
     let jwt = encode_unsigned_jwt(&claims).unwrap();
 
-    let err = decode_verify_jwt_with_temporal_validation::<serde_json::Value>(
+    let err = decode_verify_jwt_with_claims_validation::<serde_json::Value>(
         &jwt,
         &k.jwk,
         &k.public,
         NOW_UNIX,
-        JwtTemporalValidationPolicy::strict(),
+        JwtClaimsValidationPolicy::strict(AUDIENCE),
     )
     .unwrap_err();
 
@@ -325,8 +328,12 @@ fn verify_claims(
         key.kid = None;
     }
 
-    decode_verify_jwt_with_temporal_validation::<serde_json::Value>(
-        &jwt, &jwk, &k.public, NOW_UNIX, policy,
+    decode_verify_jwt_with_claims_validation::<serde_json::Value>(
+        &jwt,
+        &jwk,
+        &k.public,
+        NOW_UNIX,
+        JwtClaimsValidationPolicy::new(policy, AUDIENCE, None, None),
     )
 }
 

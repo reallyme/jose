@@ -20,6 +20,9 @@ fn signature_selector_recognizes_only_declared_algorithms() {
             result == Ok(JwsAlgorithm::Es256),
             "the ES256 wire value selects ES256",
         ),
+        300 => kani::assert(result == Ok(JwsAlgorithm::MlDsa65), "ML-DSA-65 selected"),
+        310 => kani::assert(result == Ok(JwsAlgorithm::MlDsa87), "ML-DSA-87 selected"),
+        320 => kani::assert(result == Ok(JwsAlgorithm::MlDsa44), "ML-DSA-44 selected"),
         _ => kani::assert(
             result.is_err_and(|error| {
                 error.branch() == JoseWireErrorBranch::Provider

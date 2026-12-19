@@ -2485,10 +2485,13 @@ pub enum JoseSignatureAlgorithm {
     JOSE_SIGNATURE_ALGORITHM_ES256K = 230i32,
     /// RFC 9964 Algorithm Key Pairs have an algorithm identifier and no curve.
     /// ML-DSA: 300-399.
+    /// Rust variant: JwsAlgorithm.MlDsa65; label=ML-DSA-65
     /// Rust variant: JwtAlgorithm.MlDsa65; label=ML-DSA-65; backend=MlDsa65; key_type=Akp; public_key_bytes=1952; curve_id=JOSE_NAMED_CURVE_UNSPECIFIED; signature_bytes=3309; encoding_id=JOSE_SIGNATURE_ENCODING_FIXED_WIDTH; raw_provider=false
     JOSE_SIGNATURE_ALGORITHM_ML_DSA_65 = 300i32,
+    /// Rust variant: JwsAlgorithm.MlDsa87; label=ML-DSA-87
     /// Rust variant: JwtAlgorithm.MlDsa87; label=ML-DSA-87; backend=MlDsa87; key_type=Akp; public_key_bytes=2592; curve_id=JOSE_NAMED_CURVE_UNSPECIFIED; signature_bytes=4627; encoding_id=JOSE_SIGNATURE_ENCODING_FIXED_WIDTH; raw_provider=false
     JOSE_SIGNATURE_ALGORITHM_ML_DSA_87 = 310i32,
+    /// Rust variant: JwsAlgorithm.MlDsa44; label=ML-DSA-44
     /// Rust variant: JwtAlgorithm.MlDsa44; label=ML-DSA-44; backend=MlDsa44; key_type=Akp; public_key_bytes=1312; curve_id=JOSE_NAMED_CURVE_UNSPECIFIED; signature_bytes=2420; encoding_id=JOSE_SIGNATURE_ENCODING_FIXED_WIDTH; raw_provider=false
     JOSE_SIGNATURE_ALGORITHM_ML_DSA_44 = 320i32,
     /// Pure FIPS 205 SLH-DSA with empty context. SLH-DSA: 400-499.
@@ -3527,6 +3530,13 @@ pub enum JoseExternalJwsAlgorithm {
     JOSE_EXTERNAL_JWS_ALGORITHM_RS512 = 110i32,
     /// Rust variant: ExternalJwsAlgorithm.Hs256; label=HS256
     JOSE_EXTERNAL_JWS_ALGORITHM_HS256 = 111i32,
+    /// RFC 9964 requires pure ML-DSA with an empty context.
+    /// Rust variant: ExternalJwsAlgorithm.MlDsa44; label=ML-DSA-44
+    JOSE_EXTERNAL_JWS_ALGORITHM_ML_DSA_44 = 320i32,
+    /// Rust variant: ExternalJwsAlgorithm.MlDsa65; label=ML-DSA-65
+    JOSE_EXTERNAL_JWS_ALGORITHM_ML_DSA_65 = 300i32,
+    /// Rust variant: ExternalJwsAlgorithm.MlDsa87; label=ML-DSA-87
+    JOSE_EXTERNAL_JWS_ALGORITHM_ML_DSA_87 = 310i32,
 }
 impl JoseExternalJwsAlgorithm {
     ///Idiomatic alias for [`Self::JOSE_EXTERNAL_JWS_ALGORITHM_UNSPECIFIED`]; `Debug` prints the variant name.
@@ -3568,6 +3578,15 @@ impl JoseExternalJwsAlgorithm {
     ///Idiomatic alias for [`Self::JOSE_EXTERNAL_JWS_ALGORITHM_HS256`]; `Debug` prints the variant name.
     #[allow(non_upper_case_globals)]
     pub const Hs256: Self = Self::JOSE_EXTERNAL_JWS_ALGORITHM_HS256;
+    ///Idiomatic alias for [`Self::JOSE_EXTERNAL_JWS_ALGORITHM_ML_DSA_44`]; `Debug` prints the variant name.
+    #[allow(non_upper_case_globals)]
+    pub const MlDsa44: Self = Self::JOSE_EXTERNAL_JWS_ALGORITHM_ML_DSA_44;
+    ///Idiomatic alias for [`Self::JOSE_EXTERNAL_JWS_ALGORITHM_ML_DSA_65`]; `Debug` prints the variant name.
+    #[allow(non_upper_case_globals)]
+    pub const MlDsa65: Self = Self::JOSE_EXTERNAL_JWS_ALGORITHM_ML_DSA_65;
+    ///Idiomatic alias for [`Self::JOSE_EXTERNAL_JWS_ALGORITHM_ML_DSA_87`]; `Debug` prints the variant name.
+    #[allow(non_upper_case_globals)]
+    pub const MlDsa87: Self = Self::JOSE_EXTERNAL_JWS_ALGORITHM_ML_DSA_87;
 }
 impl ::core::default::Default for JoseExternalJwsAlgorithm {
     fn default() -> Self {
@@ -3651,6 +3670,15 @@ impl ::buffa::Enumeration for JoseExternalJwsAlgorithm {
             111i32 => {
                 ::core::option::Option::Some(Self::JOSE_EXTERNAL_JWS_ALGORITHM_HS256)
             }
+            320i32 => {
+                ::core::option::Option::Some(Self::JOSE_EXTERNAL_JWS_ALGORITHM_ML_DSA_44)
+            }
+            300i32 => {
+                ::core::option::Option::Some(Self::JOSE_EXTERNAL_JWS_ALGORITHM_ML_DSA_65)
+            }
+            310i32 => {
+                ::core::option::Option::Some(Self::JOSE_EXTERNAL_JWS_ALGORITHM_ML_DSA_87)
+            }
             _ => ::core::option::Option::None,
         }
     }
@@ -3698,6 +3726,15 @@ impl ::buffa::Enumeration for JoseExternalJwsAlgorithm {
             Self::JOSE_EXTERNAL_JWS_ALGORITHM_HS256 => {
                 "JOSE_EXTERNAL_JWS_ALGORITHM_HS256"
             }
+            Self::JOSE_EXTERNAL_JWS_ALGORITHM_ML_DSA_44 => {
+                "JOSE_EXTERNAL_JWS_ALGORITHM_ML_DSA_44"
+            }
+            Self::JOSE_EXTERNAL_JWS_ALGORITHM_ML_DSA_65 => {
+                "JOSE_EXTERNAL_JWS_ALGORITHM_ML_DSA_65"
+            }
+            Self::JOSE_EXTERNAL_JWS_ALGORITHM_ML_DSA_87 => {
+                "JOSE_EXTERNAL_JWS_ALGORITHM_ML_DSA_87"
+            }
         }
     }
     fn from_proto_name(name: &str) -> ::core::option::Option<Self> {
@@ -3743,6 +3780,15 @@ impl ::buffa::Enumeration for JoseExternalJwsAlgorithm {
             "JOSE_EXTERNAL_JWS_ALGORITHM_HS256" => {
                 ::core::option::Option::Some(Self::JOSE_EXTERNAL_JWS_ALGORITHM_HS256)
             }
+            "JOSE_EXTERNAL_JWS_ALGORITHM_ML_DSA_44" => {
+                ::core::option::Option::Some(Self::JOSE_EXTERNAL_JWS_ALGORITHM_ML_DSA_44)
+            }
+            "JOSE_EXTERNAL_JWS_ALGORITHM_ML_DSA_65" => {
+                ::core::option::Option::Some(Self::JOSE_EXTERNAL_JWS_ALGORITHM_ML_DSA_65)
+            }
+            "JOSE_EXTERNAL_JWS_ALGORITHM_ML_DSA_87" => {
+                ::core::option::Option::Some(Self::JOSE_EXTERNAL_JWS_ALGORITHM_ML_DSA_87)
+            }
             _ => ::core::option::Option::None,
         }
     }
@@ -3761,6 +3807,9 @@ impl ::buffa::Enumeration for JoseExternalJwsAlgorithm {
             Self::JOSE_EXTERNAL_JWS_ALGORITHM_RS384,
             Self::JOSE_EXTERNAL_JWS_ALGORITHM_RS512,
             Self::JOSE_EXTERNAL_JWS_ALGORITHM_HS256,
+            Self::JOSE_EXTERNAL_JWS_ALGORITHM_ML_DSA_44,
+            Self::JOSE_EXTERNAL_JWS_ALGORITHM_ML_DSA_65,
+            Self::JOSE_EXTERNAL_JWS_ALGORITHM_ML_DSA_87,
         ]
     }
 }
@@ -12300,6 +12349,9 @@ pub mod jose_operation_response {
 /// Rust adapter: wire.rs#decode_json
 /// Rust capability: operation_contract/providers.rs#OperationProviders
 /// Rust capability: operation_contract/providers.rs#BuiltinProviders
+/// TypeScript capability: sdk-models.ts#ReallyMeJoseWasmProvider
+/// WASM transport: executeOperation = protobuf
+/// WASM transport: executeOperationJson = protojson
 #[derive(Clone, PartialEq, Default)]
 #[derive(::serde::Serialize)]
 pub struct JoseOperationRequest {
@@ -31378,15 +31430,16 @@ pub const __JOSE_JWT_SIGN_WITH_PROVIDER_REQUEST_JSON_ANY: ::buffa::type_registry
 };
 /// Shared signing preparation for SDK-owned or hardware-held keys. Neither
 /// operation carries a private key or creates a global capability registry.
-/// Only EdDSA, ES256 and ES256K are admitted. Input signer_handle fields must
-/// be absent: the calling SDK retains its provider until completion.
-/// Swift capability: CryptoSignatureProvider.swift#ReallyMeJOSESignatureProvider
-/// Kotlin capability: SignatureProvider.kt#ReallyMeJoseSignatureProvider
-/// TypeScript capability: signature-provider.ts#ReallyMeJoseSignatureProvider
+/// The calling SDK retains its provider until completion. Input signer_handle
+/// fields must be absent. ML-DSA uses the exact signing input without prehashing.
+/// Swift capability: Domain.swift#ReallyMeJOSESignatureProvider
+/// Kotlin capability: Domain.kt#ReallyMeJoseSignatureProvider
+/// TypeScript capability: sdk-models.ts#ReallyMeJoseSignatureProvider
 #[derive(Clone, PartialEq, Default)]
 #[derive(::serde::Serialize)]
 pub struct JoseExternalSignatureInput {
-    /// SENSITIVE: trusted provider public key; compressed SEC1 for EC, raw Ed25519.
+    /// SENSITIVE: trusted provider public key. EC uses compressed SEC1.
+    /// Ed25519 and ML-DSA use raw public key bytes.
     /// JWT input must bind the same key through its public JWK.
     ///
     /// Field 3: `public_key`
@@ -32717,7 +32770,7 @@ pub mod jose_external_signature_prepare_response {
 /// the returned signature against public_key before assembling a compact token.
 /// No caller-supplied preparation result is trusted. Native ECDSA signers may
 /// return canonical DER for ES256; fixed-width r||s is accepted for ES256 and
-/// ES256K, and EdDSA requires its fixed-width RFC 8032 signature.
+/// ES256K. EdDSA and ML-DSA require their fixed-width signatures.
 #[derive(Clone, PartialEq, Default)]
 #[derive(::serde::Serialize)]
 pub struct JoseExternalSignatureCompleteRequest {
@@ -41474,6 +41527,7 @@ const _: fn() = || {
     __requires_wipe_owner::<JoseJwkThumbprintOkpMembers>();
     __requires_wipe_owner::<JoseJwkThumbprintRsaMembers>();
     __requires_wipe_owner::<JoseJwkThumbprintOctMembers>();
+    __requires_wipe_owner::<JoseJwkThumbprintAkpMembers>();
 };
 impl ::buffa::sensitive::Zeroize for JoseJwkThumbprintSha256Request {
     fn zeroize(&mut self) {
@@ -41540,6 +41594,14 @@ impl ::buffa::Message for JoseJwkThumbprintSha256Request {
                         += 1u64 + ::buffa::encoding::varint_len(inner as u64) as u64
                             + inner as u64;
                 }
+                __buffa::oneof::jose_jwk_thumbprint_sha256request::Key::Akp(x) => {
+                    let __slot = __cache.reserve();
+                    let inner = x.compute_size(__cache);
+                    __cache.set(__slot, inner);
+                    size
+                        += 1u64 + ::buffa::encoding::varint_len(inner as u64) as u64
+                            + inner as u64;
+                }
             }
         }
         ::buffa::saturate_size(size)
@@ -41580,6 +41642,14 @@ impl ::buffa::Message for JoseJwkThumbprintSha256Request {
                 __buffa::oneof::jose_jwk_thumbprint_sha256request::Key::Oct(x) => {
                     ::buffa::types::put_len_delimited_header(
                         4u32,
+                        u64::from(__cache.consume_next()),
+                        buf,
+                    );
+                    x.write_to(__cache, buf);
+                }
+                __buffa::oneof::jose_jwk_thumbprint_sha256request::Key::Akp(x) => {
+                    ::buffa::types::put_len_delimited_header(
+                        5u32,
                         u64::from(__cache.consume_next()),
                         buf,
                     );
@@ -41682,6 +41752,28 @@ impl ::buffa::Message for JoseJwkThumbprintSha256Request {
                     ::buffa::Message::merge_length_delimited(&mut val, buf, ctx)?;
                     self.key = ::core::option::Option::Some(
                         __buffa::oneof::jose_jwk_thumbprint_sha256request::Key::Oct(
+                            ::buffa::alloc::boxed::Box::new(val),
+                        ),
+                    );
+                }
+            }
+            5u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                if let ::core::option::Option::Some(
+                    __buffa::oneof::jose_jwk_thumbprint_sha256request::Key::Akp(
+                        ref mut existing,
+                    ),
+                ) = self.key
+                {
+                    ::buffa::Message::merge_length_delimited(&mut **existing, buf, ctx)?;
+                } else {
+                    let mut val = ::core::default::Default::default();
+                    ::buffa::Message::merge_length_delimited(&mut val, buf, ctx)?;
+                    self.key = ::core::option::Option::Some(
+                        __buffa::oneof::jose_jwk_thumbprint_sha256request::Key::Akp(
                             ::buffa::alloc::boxed::Box::new(val),
                         ),
                     );
@@ -41845,6 +41937,29 @@ impl<'de> ::serde::Deserialize<'de> for JoseJwkThumbprintSha256Request {
                                 __r.key = Some(__variant);
                             }
                         }
+                        "akp" => {
+                            let v: ::core::option::Option<JoseJwkThumbprintAkpMembers> = map
+                                .next_value_seed(
+                                    ::buffa::json_helpers::NullableDeserializeSeed(
+                                        ::buffa::json_helpers::DefaultDeserializeSeed::<
+                                            JoseJwkThumbprintAkpMembers,
+                                        >::new(),
+                                    ),
+                                )?;
+                            if let Some(v) = v {
+                                let __variant = __buffa::oneof::jose_jwk_thumbprint_sha256request::Key::Akp(
+                                    ::buffa::alloc::boxed::Box::new(v),
+                                );
+                                if __r.key.is_some() {
+                                    return Err(
+                                        ::serde::de::Error::custom(
+                                            "multiple oneof fields set for 'key'",
+                                        ),
+                                    );
+                                }
+                                __r.key = Some(__variant);
+                            }
+                        }
                         __unknown => {
                             return ::core::result::Result::Err(
                                 <__A::Error as ::serde::de::Error>::custom(
@@ -41891,6 +42006,318 @@ pub mod jose_jwk_thumbprint_sha256request {
     #[doc(inline)]
     pub use super::__buffa::view::oneof::jose_jwk_thumbprint_sha256request::Key as KeyView;
 }
+/// RFC 9964 section 6 includes alg in the public thumbprint.
+#[derive(Clone, PartialEq, Default)]
+#[derive(::serde::Serialize)]
+pub struct JoseJwkThumbprintAkpMembers {
+    /// SENSITIVE: caller-owned key metadata.
+    ///
+    /// Field 1: `alg`
+    #[serde(
+        rename = "alg",
+        with = "::buffa::json_helpers::string_policy",
+        skip_serializing_if = "::buffa::json_helpers::skip_if::is_empty_str"
+    )]
+    #[serde(default)]
+    pub alg: crate::SecretString,
+    /// SENSITIVE: base64url text of the JWK pub member.
+    ///
+    /// Field 2: `public_key`
+    #[serde(
+        rename = "publicKey",
+        alias = "public_key",
+        with = "::buffa::json_helpers::string_policy",
+        skip_serializing_if = "::buffa::json_helpers::skip_if::is_empty_str"
+    )]
+    #[serde(default)]
+    pub public_key: crate::SecretString,
+}
+impl ::core::fmt::Debug for JoseJwkThumbprintAkpMembers {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+        f.debug_struct("JoseJwkThumbprintAkpMembers")
+            .field("alg", &::core::format_args!("[REDACTED]"))
+            .field("public_key", &::core::format_args!("[REDACTED]"))
+            .finish()
+    }
+}
+impl JoseJwkThumbprintAkpMembers {
+    /// Protobuf type URL for this message, for use with `Any::pack` and
+    /// `Any::unpack_if`.
+    ///
+    /// Format: `type.googleapis.com/<fully.qualified.TypeName>`
+    pub const TYPE_URL: &'static str = "type.googleapis.com/reallyme.jose.v1.JoseJwkThumbprintAkpMembers";
+}
+impl JoseJwkThumbprintAkpMembers {
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::alg`] to `value`, consuming and returning `self`.
+    pub fn with_alg(
+        mut self,
+        value: impl ::core::convert::Into<crate::SecretString>,
+    ) -> Self {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.alg);
+        self.alg = value.into();
+        self
+    }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::public_key`] to `value`, consuming and returning `self`.
+    pub fn with_public_key(
+        mut self,
+        value: impl ::core::convert::Into<crate::SecretString>,
+    ) -> Self {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.public_key);
+        self.public_key = value.into();
+        self
+    }
+}
+const _: fn() = || {
+    fn __requires_wipe_owner<
+        T: ::buffa::sensitive::Zeroize + ::buffa::sensitive::ZeroizeOnDrop,
+    >() {}
+    __requires_wipe_owner::<crate::SecretString>();
+    __requires_wipe_owner::<crate::SecretString>();
+};
+impl ::buffa::sensitive::Zeroize for JoseJwkThumbprintAkpMembers {
+    fn zeroize(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.alg);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.public_key);
+    }
+}
+impl ::buffa::sensitive::ZeroizeOnDrop for JoseJwkThumbprintAkpMembers {}
+impl ::core::ops::Drop for JoseJwkThumbprintAkpMembers {
+    fn drop(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
+    }
+}
+::buffa::impl_default_instance!(JoseJwkThumbprintAkpMembers);
+impl ::buffa::MessageName for JoseJwkThumbprintAkpMembers {
+    const PACKAGE: &'static str = "reallyme.jose.v1";
+    const NAME: &'static str = "JoseJwkThumbprintAkpMembers";
+    const FULL_NAME: &'static str = "reallyme.jose.v1.JoseJwkThumbprintAkpMembers";
+    const TYPE_URL: &'static str = "type.googleapis.com/reallyme.jose.v1.JoseJwkThumbprintAkpMembers";
+}
+impl ::buffa::Message for JoseJwkThumbprintAkpMembers {
+    /// Returns the total encoded size in bytes.
+    ///
+    /// Accumulates in `u64` (which cannot overflow for in-memory
+    /// data) and saturates to `u32` at return, so a message whose
+    /// encoded size exceeds the 2 GiB protobuf limit yields a value
+    /// above [`::buffa::MAX_MESSAGE_BYTES`] that the encode entry
+    /// points reject, never a silently wrapped size.
+    #[allow(clippy::let_and_return)]
+    fn compute_size(&self, _cache: &mut ::buffa::SizeCache) -> u32 {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        let mut size = 0u64;
+        if !self.alg.is_empty() {
+            size += 1u64 + ::buffa::types::string_encoded_len(&self.alg) as u64;
+        }
+        if !self.public_key.is_empty() {
+            size += 1u64 + ::buffa::types::string_encoded_len(&self.public_key) as u64;
+        }
+        ::buffa::saturate_size(size)
+    }
+    fn write_to(
+        &self,
+        _cache: &mut ::buffa::SizeCache,
+        buf: &mut impl ::buffa::EncodeSink,
+    ) {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        if !self.alg.is_empty() {
+            ::buffa::types::put_string_field(1u32, &self.alg, buf);
+        }
+        if !self.public_key.is_empty() {
+            ::buffa::types::put_string_field(2u32, &self.public_key, buf);
+        }
+    }
+    fn merge_field(
+        &mut self,
+        tag: ::buffa::encoding::Tag,
+        buf: &mut impl ::buffa::bytes::Buf,
+        ctx: ::buffa::DecodeContext<'_>,
+    ) -> ::core::result::Result<(), ::buffa::DecodeError> {
+        #[allow(unused_imports)]
+        use ::buffa::bytes::Buf as _;
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        match tag.field_number() {
+            1u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                self.alg = ::buffa::types::decode_string_to_ctx(buf, ctx)?;
+            }
+            2u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                self.public_key = ::buffa::types::decode_string_to_ctx(buf, ctx)?;
+            }
+            _ => {
+                ::buffa::encoding::skip_unknown_field(tag, buf, ctx)?;
+            }
+        }
+        ::core::result::Result::Ok(())
+    }
+    fn clear(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
+        self.alg = ::core::default::Default::default();
+        self.public_key = ::core::default::Default::default();
+    }
+}
+impl<'de> ::serde::Deserialize<'de> for JoseJwkThumbprintAkpMembers {
+    fn deserialize<__D: ::serde::Deserializer<'de>>(
+        d: __D,
+    ) -> ::core::result::Result<Self, __D::Error> {
+        struct _V;
+        impl<'de> ::serde::de::Visitor<'de> for _V {
+            type Value = JoseJwkThumbprintAkpMembers;
+            fn expecting(
+                &self,
+                f: &mut ::core::fmt::Formatter<'_>,
+            ) -> ::core::fmt::Result {
+                f.write_str("struct JoseJwkThumbprintAkpMembers")
+            }
+            fn visit_none<__E: ::serde::de::Error>(
+                self,
+            ) -> ::core::result::Result<JoseJwkThumbprintAkpMembers, __E> {
+                ::serde::de::Visitor::visit_map(
+                    self,
+                    ::serde::de::value::MapDeserializer::<
+                        _,
+                        __E,
+                    >::new(
+                        ::core::iter::empty::<
+                            (::core::primitive::u8, ::core::primitive::u8),
+                        >(),
+                    ),
+                )
+            }
+            fn visit_enum<__A: ::serde::de::EnumAccess<'de>>(
+                self,
+                tagged: __A,
+            ) -> ::core::result::Result<Self::Value, __A::Error> {
+                ::buffa::json_helpers::deserialize_tagged(self, tagged)
+            }
+            #[allow(clippy::field_reassign_with_default)]
+            fn visit_map<__A: ::serde::de::MapAccess<'de>>(
+                self,
+                mut map: __A,
+            ) -> ::core::result::Result<JoseJwkThumbprintAkpMembers, __A::Error> {
+                #[allow(unused_mut)]
+                let mut __r = <JoseJwkThumbprintAkpMembers as ::core::default::Default>::default();
+                let mut __f_alg = false;
+                let mut __f_public_key = false;
+                #[allow(clippy::never_loop)]
+                while let ::core::option::Option::Some(key) = map
+                    .next_key::<::buffa::alloc::string::String>()?
+                {
+                    let key = ::buffa::sensitive::Zeroizing::new(key);
+                    if key.as_str() == ::buffa::json_helpers::SERDE_JSON_NUMBER_KEY {
+                        return ::core::result::Result::Err(
+                            <__A::Error as ::serde::de::Error>::invalid_type(
+                                ::serde::de::Unexpected::Other("number"),
+                                &self,
+                            ),
+                        );
+                    }
+                    match key.as_str() {
+                        "alg" => {
+                            if __f_alg {
+                                return ::core::result::Result::Err(
+                                    <__A::Error as ::serde::de::Error>::duplicate_field("alg"),
+                                );
+                            }
+                            __f_alg = true;
+                            let value = {
+                                struct _S;
+                                impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
+                                    type Value = crate::SecretString;
+                                    fn deserialize<__D: ::serde::Deserializer<'de>>(
+                                        self,
+                                        d: __D,
+                                    ) -> ::core::result::Result<
+                                        crate::SecretString,
+                                        __D::Error,
+                                    > {
+                                        ::buffa::json_helpers::string_policy::deserialize(d)
+                                    }
+                                }
+                                map.next_value_seed(_S)?
+                            };
+                            ::buffa::sensitive::Zeroize::zeroize(&mut __r.alg);
+                            __r.alg = value;
+                        }
+                        "publicKey" | "public_key" => {
+                            if __f_public_key {
+                                return ::core::result::Result::Err(
+                                    <__A::Error as ::serde::de::Error>::duplicate_field(
+                                        "public_key",
+                                    ),
+                                );
+                            }
+                            __f_public_key = true;
+                            let value = {
+                                struct _S;
+                                impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
+                                    type Value = crate::SecretString;
+                                    fn deserialize<__D: ::serde::Deserializer<'de>>(
+                                        self,
+                                        d: __D,
+                                    ) -> ::core::result::Result<
+                                        crate::SecretString,
+                                        __D::Error,
+                                    > {
+                                        ::buffa::json_helpers::string_policy::deserialize(d)
+                                    }
+                                }
+                                map.next_value_seed(_S)?
+                            };
+                            ::buffa::sensitive::Zeroize::zeroize(&mut __r.public_key);
+                            __r.public_key = value;
+                        }
+                        __unknown => {
+                            return ::core::result::Result::Err(
+                                <__A::Error as ::serde::de::Error>::custom(
+                                    ::buffa::sensitive::JsonErrorReason::UnknownField,
+                                ),
+                            );
+                        }
+                    }
+                }
+                ::core::result::Result::Ok(__r)
+            }
+            ::buffa::json_helpers::reject_other_json_kinds!(
+                bool, i64, u64, i128, u128, f64, str, string, bytes, byte_buf, unit, seq
+            );
+        }
+        if d.is_human_readable() { d.deserialize_any(_V) } else { d.deserialize_map(_V) }
+    }
+}
+impl ::buffa::json_helpers::ProtoElemJson for JoseJwkThumbprintAkpMembers {
+    fn serialize_proto_json<__S: ::serde::Serializer>(
+        v: &Self,
+        s: __S,
+    ) -> ::core::result::Result<__S::Ok, __S::Error> {
+        ::serde::Serialize::serialize(v, s)
+    }
+    fn deserialize_proto_json<'de, __D: ::serde::Deserializer<'de>>(
+        d: __D,
+    ) -> ::core::result::Result<Self, __D::Error> {
+        <Self as ::serde::Deserialize>::deserialize(d)
+    }
+}
+#[doc(hidden)]
+pub const __JOSE_JWK_THUMBPRINT_AKP_MEMBERS_JSON_ANY: ::buffa::type_registry::JsonAnyEntry = ::buffa::type_registry::JsonAnyEntry {
+    type_url: "type.googleapis.com/reallyme.jose.v1.JoseJwkThumbprintAkpMembers",
+    to_json: ::buffa::type_registry::any_to_json::<JoseJwkThumbprintAkpMembers>,
+    from_json: ::buffa::type_registry::any_from_json::<JoseJwkThumbprintAkpMembers>,
+    is_wkt: false,
+};
 #[derive(Clone, PartialEq, Default)]
 #[derive(::serde::Serialize)]
 pub struct JoseJwkThumbprintEcMembers {

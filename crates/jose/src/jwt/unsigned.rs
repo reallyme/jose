@@ -23,12 +23,7 @@ use crate::measure_encoding::base64url_len;
 use crate::reject_duplicate_json_members::decode_unique_json;
 use crate::Zeroizing;
 
-/// Standard unsigned JWT header.
-#[derive(Debug, Clone, Serialize)]
-struct UnsignedJwtHeader {
-    alg: String,
-    typ: Option<String>,
-}
+include!("unsigned.UnsignedJwtHeader.rs");
 
 impl Drop for UnsignedJwtHeader {
     fn drop(&mut self) {
@@ -37,56 +32,7 @@ impl Drop for UnsignedJwtHeader {
     }
 }
 
-impl<'de> Deserialize<'de> for UnsignedJwtHeader {
-    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
-    where
-        D: serde::Deserializer<'de>,
-    {
-        deserializer.deserialize_map(UnsignedJwtHeaderVisitor)
-    }
-}
-
-struct UnsignedJwtHeaderVisitor;
-
-impl<'de> Visitor<'de> for UnsignedJwtHeaderVisitor {
-    type Value = UnsignedJwtHeader;
-
-    fn expecting(&self, formatter: &mut Formatter<'_>) -> std::fmt::Result {
-        formatter.write_str("an unsigned JWT JOSE header object")
-    }
-
-    fn visit_map<A>(self, mut map: A) -> Result<Self::Value, A::Error>
-    where
-        A: MapAccess<'de>,
-    {
-        let mut seen = BTreeSet::new();
-        let mut alg = None;
-        let mut typ = None;
-
-        while let Some(key) = map.next_key::<String>()? {
-            if !seen.insert(key.clone()) {
-                return Err(serde::de::Error::custom(JwtError::InvalidHeader));
-            }
-
-            match key.as_str() {
-                "alg" => alg = Some(map.next_value()?),
-                "typ" => typ = Some(map.next_value()?),
-                "b64" | "crit" | "zip" | "jku" | "jwk" | "x5u" | "x5c" => {
-                    let _ = map.next_value::<IgnoredAny>()?;
-                    return Err(serde::de::Error::custom(JwtError::InvalidHeader));
-                }
-                _ => {
-                    let _ = map.next_value::<IgnoredAny>()?;
-                }
-            }
-        }
-
-        Ok(UnsignedJwtHeader {
-            alg: alg.ok_or_else(|| serde::de::Error::custom(JwtError::InvalidHeader))?,
-            typ,
-        })
-    }
-}
+include!("unsigned.reader.rs");
 
 impl Default for UnsignedJwtHeader {
     fn default() -> Self {

@@ -127,8 +127,8 @@ fn validate_public_key(algorithm: JwtAlgorithm, key: &[u8]) -> JoseWireResult<()
             let _x = Zeroizing::new(x);
             let _y = Zeroizing::new(y);
         }
-        // AKP public bytes were validated and matched to the JWT JWK above.
-        _ => {}
+        _ if algorithm.akp_public_key_len() == Some(key.len()) => {}
+        _ => return Err(invalid()),
     }
     Ok(())
 }
@@ -171,7 +171,11 @@ fn verify_signature(
             public_key,
         )
         .map_err(|_| invalid()),
-        JwtAlgorithm::Eddsa | JwtAlgorithm::Es256k => reallyme_crypto::dispatch::verify(
+        JwtAlgorithm::Eddsa
+        | JwtAlgorithm::Es256k
+        | JwtAlgorithm::MlDsa44
+        | JwtAlgorithm::MlDsa65
+        | JwtAlgorithm::MlDsa87 => reallyme_crypto::dispatch::verify(
             algorithm.backend(),
             public_key,
             signing_input,

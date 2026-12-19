@@ -7,6 +7,7 @@
     "code": {
       "workflow": "rust-ci.yml",
       "paths": [
+        "contracts/",
         "crates/",
         "deny.toml",
         "tools/",
@@ -17,6 +18,7 @@
     "proto": {
       "workflow": "protobuf-ci.yml",
       "paths": [
+        "contracts/",
         "crates/",
         "gen/",
         "packages/",

@@ -14,42 +14,7 @@ pub(crate) const SHA256_DIGEST_BYTES: usize = reallyme_crypto::sha2::SHA2_256_DI
 pub const MAX_JWK_THUMBPRINT_MEMBER_BYTES: usize =
     reallyme_jose_proto::generated::contract_values::JWK_THUMBPRINT_MEMBER_BYTES;
 
-/// Borrowed, already encoded members required by a JWK key type.
-///
-/// Key type is fixed by the variant. Optional metadata and private asymmetric
-/// key members cannot enter the canonical serialization. The caller retains
-/// ownership and cleanup responsibility for all borrowed text, including `k`.
-/// No key material is copied into this view or exposed through diagnostics.
-pub enum JwkThumbprintMembers<'a> {
-    /// EC public key members, including both coordinates.
-    Ec {
-        /// JWK curve name.
-        crv: &'a str,
-        /// Base64URL-encoded x coordinate.
-        x: &'a str,
-        /// Base64URL-encoded y coordinate.
-        y: &'a str,
-    },
-    /// Octet key pair public members, such as an Ed25519 key.
-    Okp {
-        /// JWK curve name.
-        crv: &'a str,
-        /// Base64URL-encoded public key.
-        x: &'a str,
-    },
-    /// RSA public key members.
-    Rsa {
-        /// Base64URLUInt-encoded public exponent.
-        e: &'a str,
-        /// Base64URLUInt-encoded modulus.
-        n: &'a str,
-    },
-    /// Symmetric octet key members. The borrowed key remains caller-owned.
-    Oct {
-        /// Base64URL-encoded secret key.
-        k: &'a str,
-    },
-}
+include!("thumbprint_sha256.JwkThumbprintMembers.rs");
 
 /// Computes the RFC 7638 SHA-256 digest of the required JWK members.
 ///

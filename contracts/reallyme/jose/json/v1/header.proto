@@ -1,0 +1,66 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+//
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.jose.json.v1;
+
+// Protected member projections only. These are not new transport operations.
+// Verification must still inspect the original member stream to detect
+// duplicates, unsupported critical parameters and key substitution attempts.
+message SignedJwtHeader {
+  string alg = 1;
+  optional string typ = 2 [debug_redact = true];
+  optional string kid = 3 [debug_redact = true];
+}
+
+message UnsignedJwtHeader {
+  string alg = 1;
+  optional string typ = 2 [debug_redact = true];
+}
+
+// Presence of these parameters changes payload processing or introduces a
+// second key source. These projections classify names before reading values.
+message UnsupportedJwsMembers {
+  bool b64 = 1;
+  bool crit = 2;
+  bool zip = 3;
+  bool jku = 4;
+  bool x5u = 5;
+  bool jwk = 6;
+}
+
+message UnsupportedSignedJwtMembers {
+  bool b64 = 1;
+  bool crit = 2;
+  bool cty = 3;
+  bool zip = 4;
+  bool jku = 5;
+  bool x5u = 6;
+}
+
+message EmbeddedKeyMembers {
+  bool jwk = 1;
+  bool x5c = 2;
+}
+
+message UnsupportedJweMembers {
+  bool b64 = 1;
+  bool crit = 2;
+  bool jku = 3;
+  bool x5u = 4;
+  bool x5c = 5;
+  bool jwk = 6;
+}
+
+// Unsigned JWTs admit neither compression nor any key source.
+message UnsupportedUnsignedJwtMembers {
+  bool b64 = 1;
+  bool crit = 2;
+  bool zip = 3;
+  bool jku = 4;
+  bool jwk = 5;
+  bool x5u = 6;
+  bool x5c = 7;
+}

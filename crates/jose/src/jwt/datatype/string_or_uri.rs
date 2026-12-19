@@ -5,13 +5,7 @@
 use serde::{Deserialize, Serialize};
 use zeroize::Zeroize;
 
-/// A string that is either a free string or a URI.
-///
-/// JWT treats these identically.
-/// Clones own independent strings, each cleared on drop.
-#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(transparent)]
-pub struct StringOrURI(pub String);
+include!("string_or_uri.StringOrURI.rs");
 
 impl core::fmt::Debug for StringOrURI {
     fn fmt(&self, formatter: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {

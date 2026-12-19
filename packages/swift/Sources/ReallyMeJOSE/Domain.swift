@@ -2,7 +2,19 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-public struct ReallyMeJOSEJWTHeaderPolicy: Sendable, Equatable {
+// Derived from the protobuf contract. Change the schema and regenerate.
+
+import ReallyMeJOSEProto
+
+/// Sign the full message and transfer ownership of the signature to JOSE.
+public protocol ReallyMeJOSESignatureProvider {
+  var algorithm: ReallyMeJOSESignatureAlgorithm { get }
+  var encoding: ReallyMeProtoJoseSignatureEncoding { get }
+  var publicKey: [UInt8] { get }
+  func sign(message: [UInt8]) throws(ReallyMeJOSEError) -> [UInt8]
+}
+
+public struct ReallyMeJOSEJWTHeaderPolicy: Sendable, Equatable, CustomReflectable {
   public let allowMissingTyp: Bool
   public let allowEmbeddedKeyHeader: Bool
   public let acceptedTypValues: [String]
@@ -16,9 +28,11 @@ public struct ReallyMeJOSEJWTHeaderPolicy: Sendable, Equatable {
     self.allowEmbeddedKeyHeader = allowEmbeddedKeyHeader
     self.acceptedTypValues = acceptedTypValues
   }
+
+  public var customMirror: Mirror { Mirror(self, children: [("value", "<redacted>")]) }
 }
 
-public struct ReallyMeJOSEJWTClaimsPolicy: Sendable, Equatable {
+public struct ReallyMeJOSEJWTClaimsPolicy: Sendable, Equatable, CustomReflectable {
   public let requireExpiration: Bool
   public let requireNotBefore: Bool
   public let requireIssuedAt: Bool
@@ -50,9 +64,11 @@ public struct ReallyMeJOSEJWTClaimsPolicy: Sendable, Equatable {
     self.expectedIssuer = expectedIssuer
     self.expectedSubject = expectedSubject
   }
+
+  public var customMirror: Mirror { Mirror(self, children: [("value", "<redacted>")]) }
 }
 
-public struct ReallyMeJOSEJWEHeaderPolicy: Sendable, Equatable {
+public struct ReallyMeJOSEJWEHeaderPolicy: Sendable, Equatable, CustomReflectable {
   public let requireKeyIdentifier: Bool
   public let expectedKeyIdentifier: String?
   public let expectedType: String?
@@ -78,26 +94,18 @@ public struct ReallyMeJOSEJWEHeaderPolicy: Sendable, Equatable {
     self.expectedAgreementPartyVInfo = expectedAgreementPartyVInfo
     self.allowedCompressionAlgorithms = allowedCompressionAlgorithms
   }
-}
 
-// These policies can carry user identifiers and correlating protocol values.
-// Incidental logging and reflection must not reveal their stored fields.
-extension ReallyMeJOSEJWTHeaderPolicy: CustomReflectable {
   public var customMirror: Mirror { Mirror(self, children: [("value", "<redacted>")]) }
 }
 
-extension ReallyMeJOSEJWTClaimsPolicy: CustomReflectable {
-  public var customMirror: Mirror { Mirror(self, children: [("value", "<redacted>")]) }
-}
-
-extension ReallyMeJOSEJWEHeaderPolicy: CustomReflectable {
-  public var customMirror: Mirror { Mirror(self, children: [("value", "<redacted>")]) }
-}
-
-/// An absent options object selects the standard JWT type. Within an options
-/// object, a nil type explicitly omits the protected-header parameter.
 public struct ReallyMeJOSEJWTHeaderOptions: Sendable, Equatable, CustomReflectable {
   public let type: String?
-  public init(type: String? = nil) { self.type = type }
+
+  public init(
+    type: String? = nil
+  ) {
+    self.type = type
+  }
+
   public var customMirror: Mirror { Mirror(self, children: [("value", "<redacted>")]) }
 }

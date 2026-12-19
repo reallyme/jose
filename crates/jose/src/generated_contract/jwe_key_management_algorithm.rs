@@ -7,13 +7,22 @@
 use crate::api::contract::JoseJweHeaderAlgorithm as Contract;
 
 /// Closed native view of the schema's JoseJweHeaderAlgorithm selector.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[derive(Clone, Copy, Debug, Eq, PartialEq, serde::Serialize)]
 #[non_exhaustive]
 pub enum JweKeyManagementAlgorithm {
     /// Schema-defined dir identity.
+    #[serde(rename = "dir")]
     Direct,
     /// Schema-defined ECDH-ES identity.
+    #[serde(rename = "ECDH-ES")]
     EcdhEs,
+}
+
+impl<'de> serde::Deserialize<'de> for JweKeyManagementAlgorithm {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let label = <String as serde::Deserialize>::deserialize(deserializer)?;
+        Self::parse(&label).map_err(serde::de::Error::custom)
+    }
 }
 
 impl TryFrom<buffa::EnumValue<crate::api::contract::JoseJweHeaderAlgorithm>>

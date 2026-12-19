@@ -96,10 +96,11 @@ fn json_adapter_ignores_extra_fields_and_input_member_order(
         thumbprint_sha256_from_json(&required)?
     );
 
-    for jwk in valid_json_keys() {
+    for jwk in valid_json_keys()? {
         let mut extended = jwk.clone();
         if let Value::Object(fields) = &mut extended {
             fields.insert("kid".into(), Value::String("x".repeat(8193)));
+            fields.insert("priv".into(), json!("ignored"));
             fields.insert("d".into(), json!({"invalid": [1,2,3]}));
             fields.insert("other".into(), json!({"kty":"incorrect", "k":null}));
         }
@@ -141,18 +142,24 @@ fn escapes_json_syntax_controls_and_preserves_unicode() -> Result<(), Box<dyn st
     Ok(())
 }
 
-fn valid_json_keys() -> [Value; 4] {
-    [
+fn valid_json_keys() -> Result<[Value; 5], Box<dyn std::error::Error>> {
+    let encoded = encode(&JwkThumbprintMembers::Akp {
+        alg: "ML-DSA-44",
+        public_key: "key",
+    })?;
+    Ok([
+        serde_json::from_slice(&encoded)?,
         json!({"kty":"EC","crv":"P-256","x":"x","y":"y"}),
         json!({"kty":"OKP","crv":"Ed25519","x":"x"}),
         json!({"kty":"RSA","e":"AQAB","n":"n"}),
         json!({"kty":"oct","k":"k"}),
-    ]
+    ])
 }
 
 #[test]
-fn rejects_each_missing_empty_mistyped_and_oversized_json_member() {
-    for jwk in valid_json_keys() {
+fn rejects_each_missing_empty_mistyped_and_oversized_json_member(
+) -> Result<(), Box<dyn std::error::Error>> {
+    for jwk in valid_json_keys()? {
         if let Value::Object(fields) = jwk {
             for name in fields.keys() {
                 let mut missing = fields.clone();
@@ -187,6 +194,7 @@ fn rejects_each_missing_empty_mistyped_and_oversized_json_member() {
             }
         }
     }
+    Ok(())
 }
 
 #[test]
@@ -205,8 +213,16 @@ fn rejects_non_objects_and_unsupported_key_types() {
     }
 }
 
-fn with_each_member(value: &str) -> [JwkThumbprintMembers<'_>; 8] {
+fn with_each_member(value: &str) -> [JwkThumbprintMembers<'_>; 10] {
     [
+        JwkThumbprintMembers::Akp {
+            alg: value,
+            public_key: "key",
+        },
+        JwkThumbprintMembers::Akp {
+            alg: "ML-DSA-44",
+            public_key: value,
+        },
         JwkThumbprintMembers::Ec {
             crv: value,
             x: "x",

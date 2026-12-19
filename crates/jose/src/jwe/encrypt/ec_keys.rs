@@ -2,8 +2,6 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use serde_json::Map;
-
 use reallyme_codec::base64url::base64url_to_bytes;
 
 use crate::jwe::validate_ephemeral_key::{EphemeralCurve, PublicEphemeralJwk};
@@ -80,12 +78,15 @@ fn ec_epk_from_sec1_public_key(
     let uncompressed = ec_uncompressed_public_key(public_key_sec1, curve, compress, decompress)?;
     let (x, y) = ephemeral_coordinates(&uncompressed, curve)?;
 
-    let mut epk = Map::new();
-    epk.insert("kty".to_owned(), JsonValue::String("EC".to_owned()));
-    epk.insert("crv".to_owned(), JsonValue::String(curve.name().to_owned()));
-    epk.insert("x".to_owned(), JsonValue::String(encode_coordinate(x)?));
-    epk.insert("y".to_owned(), JsonValue::String(encode_coordinate(y)?));
-    Ok(JsonValue::Object(epk))
+    let x = encode_coordinate(x)?;
+    let y = encode_coordinate(y)?;
+    serde_json::to_value(PublicEphemeralJwk {
+        key_type: crate::jwk::member_names::EC,
+        curve: curve.name(),
+        x: &x,
+        y: &y,
+    })
+    .map_err(|_| JweError::InvalidKeyAgreementKey)
 }
 
 fn encode_coordinate(coordinate: &[u8]) -> Result<String, JweError> {

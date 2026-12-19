@@ -304,6 +304,87 @@ fn hs256_rejects_embedded_public_keys_before_provider_selection() {
 }
 
 #[test]
+fn ml_dsa_provider_rejects_bad_akp_and_impossible_output_before_signing(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let called = Cell::new(false);
+    let sign = |request: &JoseJwsSignWithProviderRequest| {
+        sign_compact_jws_with_provider(request, |_, _| {
+            called.set(true);
+            Ok::<_, JoseWireError>(Zeroizing::new(vec![0; 2420]))
+        })
+    };
+    let inspected = reallyme_jose::jws::inspect_compact_jws(
+        &JoseJwsInspectRequest::default()
+            .with_compact(include_str!("../../../vectors/rfc9964-44.jws").trim_end()),
+    )?;
+    let header: serde_json::Value = serde_json::from_slice(&inspected.protected_header_json)?;
+    let (public, _seed) = reallyme_crypto::dispatch::derive_keypair(
+        reallyme_crypto::core::Algorithm::MlDsa44,
+        &[0; 32],
+    )?;
+    let key = serde_json::to_value(reallyme_crypto::jwk::AkpJwk {
+        kty: "AKP".into(),
+        alg: "ML-DSA-44".into(),
+        public_key: bytes_to_base64url(&public),
+        use_: None,
+        kid: None,
+    })?;
+    let request =
+        |jwk: serde_json::Value| -> Result<JoseJwsSignWithProviderRequest, serde_json::Error> {
+            let mut protected = header.clone();
+            if let Some(fields) = protected.as_object_mut() {
+                fields.insert("jwk".into(), jwk);
+            }
+            Ok(sign_request()
+                .with_algorithm(JoseExternalJwsAlgorithm::MlDsa44)
+                .with_protected_header_json(serde_json::to_vec(&protected)?))
+        };
+    for (name, value) in [
+        ("alg", None),
+        ("alg", Some("ML-DSA-65")),
+        ("priv", Some("")),
+        ("pub", Some("AA")),
+        ("use", Some("enc")),
+    ] {
+        let mut invalid = key.clone();
+        if let Some(fields) = invalid.as_object_mut() {
+            if let Some(text) = value {
+                fields.insert(name.into(), text.into());
+            } else {
+                fields.remove(name);
+            }
+        }
+        assert_eq!(
+            sign(&request(invalid)?).err().map(JoseWireError::reason),
+            Some(JoseErrorReason::JwsHeaderMismatch)
+        );
+    }
+    let valid = request(key)?;
+    assert_eq!(
+        sign(&valid.clone().with_max_compact_bytes(3000))
+            .err()
+            .map(JoseWireError::reason),
+        Some(JoseErrorReason::CommonResourceLimitExceeded)
+    );
+    assert!(!called.get());
+    let result = sign(&valid)?;
+    assert!(called.get());
+    let [input, _] = reallyme_jose::jws::compact_jws_signing_parts(&result.compact)?;
+    called.set(false);
+    let invalid =
+        verify_compact_jws_with_provider(&verify_request(&format!("{input}.AQ")), |_, _, _| {
+            called.set(true);
+            Ok::<_, JoseWireError>(())
+        });
+    assert_eq!(
+        invalid.err().map(JoseWireError::reason),
+        Some(JoseErrorReason::JwsBadRawSignature)
+    );
+    assert!(!called.get());
+    Ok(())
+}
+
+#[test]
 fn signing_parts_borrow_the_original_bytes_at_the_compact_limit() -> JoseWireResult<()> {
     use reallyme_jose::jws::{compact_jws_signing_parts, MAX_COMPACT_JWS_BYTES};
 

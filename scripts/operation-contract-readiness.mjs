@@ -308,7 +308,7 @@ export function assertOperationContractArchitecture({ readText, listFiles, fail 
       calls: new Map([
         ["signing_input", 1],
         ["operation_contract::jwt::verify_jwt_signature_only", 1],
-        ["operation_contract::jwt::verify_jwt_with_temporal_policy", 3],
+        ["operation_contract::jwt::verify_jwt_with_temporal_policy", 0],
         ["operation_contract::jwt::verify_jwt_with_claims_policy", 1],
       ]),
       required: [],

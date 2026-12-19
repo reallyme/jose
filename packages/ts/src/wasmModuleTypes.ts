@@ -2,6 +2,8 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+// Derived from the protobuf contract. Change the schema and regenerate.
+
 export type ReallyMeJoseWasmInitOutput = Readonly<{ memory: unknown }>;
 
 export declare function initSync(module: { module: Uint8Array }): ReallyMeJoseWasmInitOutput;

@@ -9,8 +9,8 @@ import { checkMavenDependencies } from "./check-maven-dependencies.mjs";
 function fixture(crypto, range = "[0.5.7,0.6.0)") {
   const declarations = [
     ["me.really", crypto, range, "runtime"],
-    ["com.google.protobuf", "protobuf-javalite", "[4.36.2,5.0.0)", "compile"],
-    ["com.google.protobuf", "protobuf-kotlin-lite", "[4.36.2,5.0.0)", "compile"],
+    ["com.google.protobuf", "protobuf-javalite", "[4.37.0,5.0.0)", "compile"],
+    ["com.google.protobuf", "protobuf-kotlin-lite", "[4.37.0,5.0.0)", "compile"],
   ];
   const pom = `<project xmlns="http://maven.apache.org/POM/4.0.0"><dependencies>${declarations
     .map(([group, name, version, scope]) => `<dependency><groupId>${group}</groupId><artifactId>${name}</artifactId><version>${version}</version><scope>${scope}</scope></dependency>`)

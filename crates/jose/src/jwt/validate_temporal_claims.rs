@@ -10,20 +10,7 @@ use super::{JwtError, JwtTemporalClaim};
 const MAX_TEMPORAL_SKEW_SECONDS: u64 =
     reallyme_jose_proto::generated::contract_values::TEMPORAL_SKEW_SECONDS;
 
-/// Temporal claim validation policy for signed JWT verification.
-#[derive(Debug, Clone, Copy)]
-pub struct JwtTemporalValidationPolicy {
-    /// Require an `exp` claim.
-    require_exp: bool,
-    /// Require an `nbf` claim.
-    require_nbf: bool,
-    /// Require an `iat` claim.
-    require_iat: bool,
-    /// Symmetric leeway applied to `exp` and `nbf`, in seconds.
-    clock_skew_seconds: u64,
-    /// Maximum accepted future skew for `iat`, in seconds.
-    max_future_iat_skew_seconds: u64,
-}
+include!("validate_temporal_claims.JwtTemporalValidationPolicy.rs");
 
 impl JwtTemporalValidationPolicy {
     /// Builds a temporal-claim validation policy.

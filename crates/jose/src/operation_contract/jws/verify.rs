@@ -4,7 +4,6 @@
 
 //! Canonical compact-JWS verification semantics.
 
-use reallyme_crypto::core::Algorithm as CryptoAlgorithm;
 use reallyme_crypto::dispatch::verify as dispatch_verify;
 use thiserror::Error;
 
@@ -15,7 +14,6 @@ use crate::jws::verify_p256::{verify_p256_jose_signature, P256JoseVerifyErrorRea
 use crate::jws::AuthenticatedCompactJws;
 use crate::verify_signed_payload::verify_signed_payload;
 
-const ED25519_SIGNATURE_LENGTH: usize = 64;
 const ES256_SIGNATURE_LENGTH: usize = reallyme_crypto::p256::P256_ECDSA_JOSE_SIGNATURE_LEN;
 
 /// Stable internal reasons for compact-JWS verification failure.
@@ -93,7 +91,12 @@ pub(crate) fn verify_jws(
             )?;
             match algorithm {
                 JwsAlgorithm::Es256 => verify_es256(&signature, signing_input, caller_key),
-                JwsAlgorithm::Eddsa => verify_eddsa(&signature, signing_input, caller_key),
+                JwsAlgorithm::Eddsa
+                | JwsAlgorithm::MlDsa44
+                | JwsAlgorithm::MlDsa65
+                | JwsAlgorithm::MlDsa87 => {
+                    verify_fixed_width(algorithm, &signature, signing_input, caller_key)
+                }
             }
         },
         |protected_header| {
@@ -124,20 +127,21 @@ fn verify_es256(
     })
 }
 
-fn verify_eddsa(
+fn verify_fixed_width(
+    algorithm: JwsAlgorithm,
     signature: &[u8],
     signing_input: &[u8],
     public_key: &[u8],
 ) -> Result<(), JwsVerifyError> {
-    if signature.len() != ED25519_SIGNATURE_LENGTH {
+    let suite = algorithm.suite();
+    if signature.len() != suite.signature_len()
+        || suite
+            .akp_public_key_len()
+            .is_some_and(|len| public_key.len() != len)
+    {
         return Err(JwsVerifyError::new(JwsVerifyErrorReason::InvalidSignature));
     }
 
-    dispatch_verify(
-        CryptoAlgorithm::Ed25519,
-        public_key,
-        signing_input,
-        signature,
-    )
-    .map_err(|_| JwsVerifyError::new(JwsVerifyErrorReason::InvalidSignature))
+    dispatch_verify(suite.backend(), public_key, signing_input, signature)
+        .map_err(|_| JwsVerifyError::new(JwsVerifyErrorReason::InvalidSignature))
 }

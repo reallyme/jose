@@ -486,10 +486,13 @@ enum JoseSignatureAlgorithm {
 
   // RFC 9964 Algorithm Key Pairs have an algorithm identifier and no curve.
   // ML-DSA: 300-399.
+  // Rust variant: JwsAlgorithm.MlDsa65; label=ML-DSA-65
   // Rust variant: JwtAlgorithm.MlDsa65; label=ML-DSA-65; backend=MlDsa65; key_type=Akp; public_key_bytes=1952; curve_id=JOSE_NAMED_CURVE_UNSPECIFIED; signature_bytes=3309; encoding_id=JOSE_SIGNATURE_ENCODING_FIXED_WIDTH; raw_provider=false
   JOSE_SIGNATURE_ALGORITHM_ML_DSA_65 = 300;
+  // Rust variant: JwsAlgorithm.MlDsa87; label=ML-DSA-87
   // Rust variant: JwtAlgorithm.MlDsa87; label=ML-DSA-87; backend=MlDsa87; key_type=Akp; public_key_bytes=2592; curve_id=JOSE_NAMED_CURVE_UNSPECIFIED; signature_bytes=4627; encoding_id=JOSE_SIGNATURE_ENCODING_FIXED_WIDTH; raw_provider=false
   JOSE_SIGNATURE_ALGORITHM_ML_DSA_87 = 310;
+  // Rust variant: JwsAlgorithm.MlDsa44; label=ML-DSA-44
   // Rust variant: JwtAlgorithm.MlDsa44; label=ML-DSA-44; backend=MlDsa44; key_type=Akp; public_key_bytes=1312; curve_id=JOSE_NAMED_CURVE_UNSPECIFIED; signature_bytes=2420; encoding_id=JOSE_SIGNATURE_ENCODING_FIXED_WIDTH; raw_provider=false
   JOSE_SIGNATURE_ALGORITHM_ML_DSA_44 = 320;
 
@@ -643,6 +646,9 @@ message JoseOperationResponse {
 // Rust adapter: wire.rs#decode_json
 // Rust capability: operation_contract/providers.rs#OperationProviders
 // Rust capability: operation_contract/providers.rs#BuiltinProviders
+// TypeScript capability: sdk-models.ts#ReallyMeJoseWasmProvider
+// WASM transport: executeOperation = protobuf
+// WASM transport: executeOperationJson = protojson
 message JoseOperationRequest {
   reserved 1 to 8;
 
@@ -671,9 +677,6 @@ message JoseOperationRequest {
     // Rust adapter: jwt/verify.rs#decode_verify_jwt_signature_only
     // Rust adapter: jwt/verify.rs#decode_verify_jwt_signature_only_with_header_validation
     // Rust adapter: jwt/verify.rs#decode_verify_jwt_claims_json_signature_only_with_header_validation
-    // Rust adapter: jwt/verify.rs#decode_verify_jwt_with_temporal_validation
-    // Rust adapter: jwt/verify.rs#decode_verify_jwt_with_temporal_validation_and_header_validation
-    // Rust adapter: jwt/verify.rs#decode_verify_jwt_claims_json_with_temporal_validation_and_header_validation
     // Rust adapter: jwt/verify.rs#decode_verify_jwt_with_claims_validation
     // Rust adapter: jwt/verify.rs#decode_verify_jwt_with_claims_validation_and_header_validation
     // Rust adapter: jwt/verify.rs#decode_verify_jwt_claims_json_with_claims_validation_and_header_validation
@@ -745,6 +748,13 @@ enum JoseExternalJwsAlgorithm {
   JOSE_EXTERNAL_JWS_ALGORITHM_RS512 = 110;
   // Rust variant: ExternalJwsAlgorithm.Hs256; label=HS256
   JOSE_EXTERNAL_JWS_ALGORITHM_HS256 = 111;
+  // RFC 9964 requires pure ML-DSA with an empty context.
+  // Rust variant: ExternalJwsAlgorithm.MlDsa44; label=ML-DSA-44
+  JOSE_EXTERNAL_JWS_ALGORITHM_ML_DSA_44 = 320;
+  // Rust variant: ExternalJwsAlgorithm.MlDsa65; label=ML-DSA-65
+  JOSE_EXTERNAL_JWS_ALGORITHM_ML_DSA_65 = 300;
+  // Rust variant: ExternalJwsAlgorithm.MlDsa87; label=ML-DSA-87
+  JOSE_EXTERNAL_JWS_ALGORITHM_ML_DSA_87 = 310;
 }
 
 // Sign attached compact JWS with exact caller-supplied protected-header bytes.
@@ -1261,17 +1271,18 @@ message JoseJwtSignWithProviderRequest {
 
 // Shared signing preparation for SDK-owned or hardware-held keys. Neither
 // operation carries a private key or creates a global capability registry.
-// Only EdDSA, ES256 and ES256K are admitted. Input signer_handle fields must
-// be absent: the calling SDK retains its provider until completion.
-// Swift capability: CryptoSignatureProvider.swift#ReallyMeJOSESignatureProvider
-// Kotlin capability: SignatureProvider.kt#ReallyMeJoseSignatureProvider
-// TypeScript capability: signature-provider.ts#ReallyMeJoseSignatureProvider
+// The calling SDK retains its provider until completion. Input signer_handle
+// fields must be absent. ML-DSA uses the exact signing input without prehashing.
+// Swift capability: Domain.swift#ReallyMeJOSESignatureProvider
+// Kotlin capability: Domain.kt#ReallyMeJoseSignatureProvider
+// TypeScript capability: sdk-models.ts#ReallyMeJoseSignatureProvider
 message JoseExternalSignatureInput {
   oneof operation {
     JoseJwsSignWithProviderRequest jws = 1;
     JoseJwtSignWithProviderRequest jwt = 2;
   }
-  // SENSITIVE: trusted provider public key; compressed SEC1 for EC, raw Ed25519.
+  // SENSITIVE: trusted provider public key. EC uses compressed SEC1.
+  // Ed25519 and ML-DSA use raw public key bytes.
   // JWT input must bind the same key through its public JWK.
   bytes public_key = 3;
 }
@@ -1300,7 +1311,7 @@ message JoseExternalSignaturePrepareResponse {
 // the returned signature against public_key before assembling a compact token.
 // No caller-supplied preparation result is trusted. Native ECDSA signers may
 // return canonical DER for ES256; fixed-width r||s is accepted for ES256 and
-// ES256K, and EdDSA requires its fixed-width RFC 8032 signature.
+// ES256K. EdDSA and ML-DSA require their fixed-width signatures.
 message JoseExternalSignatureCompleteRequest {
   JoseExternalSignatureInput input = 1;
   // SENSITIVE: signature returned by the bound provider.
@@ -1615,7 +1626,16 @@ message JoseJwkThumbprintSha256Request {
     JoseJwkThumbprintOkpMembers okp = 2;
     JoseJwkThumbprintRsaMembers rsa = 3;
     JoseJwkThumbprintOctMembers oct = 4;
+    JoseJwkThumbprintAkpMembers akp = 5;
   }
+}
+
+// RFC 9964 section 6 includes alg in the public thumbprint.
+message JoseJwkThumbprintAkpMembers {
+  // SENSITIVE: caller-owned key metadata.
+  string alg = 1;
+  // SENSITIVE: base64url text of the JWK pub member.
+  string public_key = 2;
 }
 
 message JoseJwkThumbprintEcMembers {

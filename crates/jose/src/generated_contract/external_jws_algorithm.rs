@@ -34,6 +34,12 @@ pub enum ExternalJwsAlgorithm {
     Rs512,
     /// Schema-defined HS256 identity.
     Hs256,
+    /// Schema-defined ML-DSA-44 identity.
+    MlDsa44,
+    /// Schema-defined ML-DSA-65 identity.
+    MlDsa65,
+    /// Schema-defined ML-DSA-87 identity.
+    MlDsa87,
 }
 
 impl TryFrom<buffa::EnumValue<crate::api::contract::JoseExternalJwsAlgorithm>>
@@ -54,6 +60,9 @@ impl TryFrom<buffa::EnumValue<crate::api::contract::JoseExternalJwsAlgorithm>>
             Some(Contract::JOSE_EXTERNAL_JWS_ALGORITHM_RS384) => Ok(Self::Rs384),
             Some(Contract::JOSE_EXTERNAL_JWS_ALGORITHM_RS512) => Ok(Self::Rs512),
             Some(Contract::JOSE_EXTERNAL_JWS_ALGORITHM_HS256) => Ok(Self::Hs256),
+            Some(Contract::JOSE_EXTERNAL_JWS_ALGORITHM_ML_DSA_44) => Ok(Self::MlDsa44),
+            Some(Contract::JOSE_EXTERNAL_JWS_ALGORITHM_ML_DSA_65) => Ok(Self::MlDsa65),
+            Some(Contract::JOSE_EXTERNAL_JWS_ALGORITHM_ML_DSA_87) => Ok(Self::MlDsa87),
             _ => Err(crate::wire::JoseWireError::primitive_internal(
                 crate::api::contract::JoseErrorReason::JOSE_ERROR_REASON_JWS_HEADER_MISMATCH,
             )),
@@ -76,6 +85,9 @@ impl From<ExternalJwsAlgorithm> for Contract {
             ExternalJwsAlgorithm::Rs384 => Self::JOSE_EXTERNAL_JWS_ALGORITHM_RS384,
             ExternalJwsAlgorithm::Rs512 => Self::JOSE_EXTERNAL_JWS_ALGORITHM_RS512,
             ExternalJwsAlgorithm::Hs256 => Self::JOSE_EXTERNAL_JWS_ALGORITHM_HS256,
+            ExternalJwsAlgorithm::MlDsa44 => Self::JOSE_EXTERNAL_JWS_ALGORITHM_ML_DSA_44,
+            ExternalJwsAlgorithm::MlDsa65 => Self::JOSE_EXTERNAL_JWS_ALGORITHM_ML_DSA_65,
+            ExternalJwsAlgorithm::MlDsa87 => Self::JOSE_EXTERNAL_JWS_ALGORITHM_ML_DSA_87,
         }
     }
 }
@@ -97,6 +109,9 @@ impl ExternalJwsAlgorithm {
             Self::Rs384 => "RS384",
             Self::Rs512 => "RS512",
             Self::Hs256 => "HS256",
+            Self::MlDsa44 => "ML-DSA-44",
+            Self::MlDsa65 => "ML-DSA-65",
+            Self::MlDsa87 => "ML-DSA-87",
         }
     }
 }
@@ -116,6 +131,9 @@ impl ExternalJwsAlgorithm {
             "RS384" => Some(Self::Rs384),
             "RS512" => Some(Self::Rs512),
             "HS256" => Some(Self::Hs256),
+            "ML-DSA-44" => Some(Self::MlDsa44),
+            "ML-DSA-65" => Some(Self::MlDsa65),
+            "ML-DSA-87" => Some(Self::MlDsa87),
             _ => None,
         }
     }

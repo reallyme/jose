@@ -18,6 +18,18 @@ fn schema_parity_and_invalid_values() {
             Contract::JOSE_SIGNATURE_ALGORITHM_ES256,
             JwsAlgorithm::Es256,
         ),
+        (
+            Contract::JOSE_SIGNATURE_ALGORITHM_ML_DSA_65,
+            JwsAlgorithm::MlDsa65,
+        ),
+        (
+            Contract::JOSE_SIGNATURE_ALGORITHM_ML_DSA_87,
+            JwsAlgorithm::MlDsa87,
+        ),
+        (
+            Contract::JOSE_SIGNATURE_ALGORITHM_ML_DSA_44,
+            JwsAlgorithm::MlDsa44,
+        ),
     ];
     for (contract, native) in cases {
         assert_eq!(

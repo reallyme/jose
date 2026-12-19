@@ -12,7 +12,7 @@ use super::{thumbprint_sha256, JwkThumbprintErrorReason, JwkThumbprintMembers};
 /// Borrows required members from a caller-owned JSON value and computes its digest.
 ///
 /// Ignores all extra fields, including private asymmetric material, key IDs,
-/// algorithms, and nested metadata. Only required members are inspected, so
+/// optional algorithm hints, and nested metadata. Only required members are inspected, so
 /// optional fields cannot affect either the digest or member limits. The caller
 /// owns JSON parsing, duplicate-member rejection, input limits, and cleanup of
 /// the JSON value; this adapter neither clones nor owns its strings.
@@ -27,29 +27,11 @@ pub fn thumbprint_sha256_from_json(
     let object = jwk
         .as_object()
         .ok_or(JwkThumbprintErrorReason::InvalidJsonObject)?;
-    let members = match member(object, "kty")? {
-        "EC" => JwkThumbprintMembers::Ec {
-            crv: member(object, "crv")?,
-            x: member(object, "x")?,
-            y: member(object, "y")?,
-        },
-        "OKP" => JwkThumbprintMembers::Okp {
-            crv: member(object, "crv")?,
-            x: member(object, "x")?,
-        },
-        "RSA" => JwkThumbprintMembers::Rsa {
-            e: member(object, "e")?,
-            n: member(object, "n")?,
-        },
-        "oct" => JwkThumbprintMembers::Oct {
-            k: member(object, "k")?,
-        },
-        _ => return Err(JwkThumbprintErrorReason::UnsupportedKeyType),
-    };
+    let members = JwkThumbprintMembers::from_object(object)?;
     thumbprint_sha256(&members)
 }
 
-fn member<'a>(
+pub(super) fn member<'a>(
     object: &'a Map<String, Value>,
     name: &str,
 ) -> Result<&'a str, JwkThumbprintErrorReason> {

@@ -32,8 +32,8 @@ export function checkMavenDependencies(pom, metadata, artifact, gradleBuild) {
   }
   for (const [group, name, scope, baseline] of [
     ["me.really", crypto, "runtime", "0.5.7"],
-    ["com.google.protobuf", "protobuf-javalite", "compile", "4.36.2"],
-    ["com.google.protobuf", "protobuf-kotlin-lite", "compile", "4.36.2"],
+    ["com.google.protobuf", "protobuf-javalite", "compile", "4.37.0"],
+    ["com.google.protobuf", "protobuf-kotlin-lite", "compile", "4.37.0"],
   ]) {
     const declarations = dependencies.filter((entry) => entry.groupId === group && entry.artifactId === name);
     const [declared] = declarations;

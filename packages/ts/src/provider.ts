@@ -4,12 +4,10 @@
 
 import { ReallyMeJoseError, ReallyMeJoseSdkErrorCode } from "./errors.js";
 
-type OperationFunction = (request: Uint8Array) => unknown;
+import type { ReallyMeJoseWasmProvider } from "./sdk-models.js";
+export type { ReallyMeJoseWasmProvider } from "./sdk-models.js";
 
-export type ReallyMeJoseWasmProvider = Readonly<{
-  executeOperation: OperationFunction;
-  executeOperationJson: OperationFunction;
-}>;
+type OperationFunction = ReallyMeJoseWasmProvider["executeOperation"];
 
 let installedProvider: ReallyMeJoseWasmProvider | undefined;
 

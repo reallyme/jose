@@ -90,7 +90,7 @@ let package = Package(
     .library(name: "ReallyMeJOSEProto", targets: ["ReallyMeJOSEProto"]),
   ],
   dependencies: [
-    .package(url: "https://github.com/apple/swift-protobuf.git", from: "1.41.0"),
+    .package(url: "https://github.com/apple/swift-protobuf.git", from: "1.44.0"),
     .package(url: "https://github.com/reallyme/crypto.git", "0.5.7"..<"0.6.0"),
     .package(url: "https://github.com/reallyme/codec", "0.4.9"..<"0.5.0"),
   ],

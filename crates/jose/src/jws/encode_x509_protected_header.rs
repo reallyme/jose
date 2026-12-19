@@ -19,14 +19,7 @@ use crate::api::contract::{
 use crate::generated_contract::ExternalJwsAlgorithm;
 use crate::wire::{JoseWireError, JoseWireResult};
 
-#[derive(Serialize)]
-struct X509ProtectedHeader<'a> {
-    alg: &'static str,
-    typ: &'a str,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    kid: Option<&'a str>,
-    x5c: &'a [String],
-}
+include!("encode_x509_protected_header.X509ProtectedHeader.rs");
 
 /// Encodes the exact JSON bytes for a protected JWS header with an `x5c` chain.
 ///
@@ -63,8 +56,7 @@ pub fn encode_x509_protected_header(
         .and_then(|length| length.checked_mul(6))
         .ok_or_else(resource_limit)?;
     let alg = algorithm.as_str();
-    let mut json_capacity = br#"{"alg":"","typ":"","kid":"","x5c":[]}"#
-        .len()
+    let mut json_capacity = HEADER_OVERHEAD
         .checked_add(alg.len())
         .and_then(|length| length.checked_add(metadata_bytes))
         .ok_or_else(resource_limit)?;

@@ -6,15 +6,6 @@ import Foundation
 import ReallyMeCrypto
 import ReallyMeJOSEProto
 
-/// Process-local signer for the schema's external-signature operations.
-/// Sign the full message, hashing once for EC, and transfer the signature to JOSE.
-public protocol ReallyMeJOSESignatureProvider {
-  var algorithm: ReallyMeJOSESignatureAlgorithm { get }
-  var encoding: ReallyMeProtoJoseSignatureEncoding { get }
-  var publicKey: [UInt8] { get }
-  func sign(message: [UInt8]) throws(ReallyMeJOSEError) -> [UInt8]
-}
-
 /// Published Crypto SDK adapter. Closing it clears local storage without deleting platform keys.
 public final class ReallyMeJOSECryptoSignatureProvider: ReallyMeJOSESignatureProvider,
   CustomReflectable

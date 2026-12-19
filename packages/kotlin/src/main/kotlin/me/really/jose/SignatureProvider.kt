@@ -10,15 +10,6 @@ import me.really.crypto.ReallyMeSignatureKeyPair
 import me.really.crypto.ReallyMeSlhDsa
 import me.really.jose.v1.JoseSignatureEncoding
 
-/** Process-local signer. Sign the full message and transfer signature ownership to JOSE. */
-public interface ReallyMeJoseSignatureProvider {
-    public val algorithm: ReallyMeJoseSignatureAlgorithm
-    public val encoding: JoseSignatureEncoding
-    public val publicKey: ByteArray
-
-    public fun sign(message: ByteArray): ByteArray
-}
-
 /** Published Crypto SDK adapter. close() clears its owned key and prevents further signing. */
 public class ReallyMeJoseCryptoSignatureProvider private constructor(
     override val algorithm: ReallyMeJoseSignatureAlgorithm,

@@ -55,14 +55,10 @@ pub use unsigned::{decode_unsigned_jwt, decode_unsigned_jwt_claims_json, encode_
 pub use validate_header::{JwtHeaderEncodeOptions, JwtHeaderValidationOptions};
 pub use validate_registered_claims::JwtClaimsValidationPolicy;
 pub use validate_temporal_claims::JwtTemporalValidationPolicy;
-#[allow(deprecated)]
 pub use verify::{
     decode_verify_jwt_claims_json_signature_only_with_header_validation,
     decode_verify_jwt_claims_json_with_claims_validation_and_header_validation,
-    decode_verify_jwt_claims_json_with_temporal_validation_and_header_validation,
     decode_verify_jwt_signature_only, decode_verify_jwt_signature_only_with_header_validation,
     decode_verify_jwt_with_claims_validation,
     decode_verify_jwt_with_claims_validation_and_header_validation,
-    decode_verify_jwt_with_temporal_validation,
-    decode_verify_jwt_with_temporal_validation_and_header_validation,
 };

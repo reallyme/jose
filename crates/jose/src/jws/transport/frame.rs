@@ -8,16 +8,7 @@ use crate::api::contract::{JoseJwsTransportFrameBudgets, JoseJwsTransportPolicy}
 
 use super::{admit, JwsTransportErrorReason as Error};
 
-/// Borrowed projection of the schema-defined unauthenticated framing request.
-/// The caller retains ownership and cleanup of the original compact text.
-pub struct FrameCompactJwsRequest<'a, 'policy> {
-    /// Original UTF-8 compact text; no normalization is performed.
-    pub compact: &'a str,
-    /// Independent admission of each member's emptiness and characters.
-    pub policy: &'policy JoseJwsTransportPolicy,
-    /// Explicit caller byte budget, independent of verification limits.
-    pub budgets: &'policy JoseJwsTransportFrameBudgets,
-}
+include!("frame.FrameCompactJwsRequest.rs");
 
 /// Unauthenticated encoded slices borrowed from their original compact input.
 ///

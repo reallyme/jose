@@ -4,7 +4,6 @@
 
 package me.really.jose
 
-import me.really.jose.v1.JoseExternalJwsAlgorithm
 import me.really.jose.v1.JoseExternalSignatureCompleteRequest
 import me.really.jose.v1.JoseExternalSignatureInput
 import me.really.jose.v1.JoseExternalSignaturePrepareRequest
@@ -138,12 +137,4 @@ private inline fun <T : Any> providerValue(action: () -> T?): T =
         action() ?: throw providerFailure()
     } catch (_: Exception) {
         throw providerFailure()
-    }
-
-private fun externalAlgorithm(value: ReallyMeJoseSignatureAlgorithm): JoseExternalJwsAlgorithm =
-    when (value) {
-        ReallyMeJoseSignatureAlgorithm.ED_DSA -> JoseExternalJwsAlgorithm.JOSE_EXTERNAL_JWS_ALGORITHM_EDDSA
-        ReallyMeJoseSignatureAlgorithm.ES256 -> JoseExternalJwsAlgorithm.JOSE_EXTERNAL_JWS_ALGORITHM_ES256
-        ReallyMeJoseSignatureAlgorithm.ES256K -> JoseExternalJwsAlgorithm.JOSE_EXTERNAL_JWS_ALGORITHM_ES256K
-        else -> throw providerFailure()
     }

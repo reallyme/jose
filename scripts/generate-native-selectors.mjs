@@ -8,7 +8,10 @@ const snake = (value) => value.replace(/([a-z0-9])([A-Z])/gu, "$1_$2").toLowerCa
 
 // Selector declarations and protocol properties share the schema's ownership.
 // In particular, a profile may deliberately accept only a subset of an enum.
-export function nativeSelectors(schema, header) {
+export function nativeSelectors(schema, header, protocol) {
+  const compact = protocol.file.flatMap(file => file.messageType).find(message => message.name === "CompactJwsHeader");
+  const algorithmMember = compact?.field.find(field => field.name === "alg")?.jsonName;
+  if (!algorithmMember) throw new TypeError("missing compact JWS algorithm member");
   const files = new Map();
   const modules = [];
   for (const [, annotations, contract, body] of schema.matchAll(/((?:\/\/ Rust selector: [^\n]+\n)+)enum (\w+) \{([\s\S]*?)\n\}/gu)) {
@@ -25,8 +28,22 @@ export function nativeSelectors(schema, header) {
       const error = ffi ? "Self" : "crate::wire::JoseWireError";
       const rejection = ffi ? `Self::${reason}` : `crate::wire::JoseWireError::${branch}_internal(crate::api::contract::JoseErrorReason::JOSE_ERROR_REASON_${reason})`;
       let source = header + `use ${ffi ? "reallyme_jose" : "crate"}::api::contract::${contract} as Contract;\n\n`;
-      source += `/// Closed native view of the schema's ${contract} selector.\n#[derive(Clone, Copy, Debug, Eq, PartialEq)]\n${scope === "crate" ? "" : "#[non_exhaustive]\n"}${visibility} enum ${name} {\n`;
-      source += cases.map(({ variant, properties }) => `    /// Schema-defined ${properties.label ?? variant} identity.\n    ${variant},`).join("\n") + "\n}\n\n";
+      const headerEnum = scope === "public" && name.startsWith("Jwe") && name.endsWith("Algorithm");
+      const serde = headerEnum ? ", serde::Serialize" : "";
+      source += `/// Closed native view of the schema's ${contract} selector.\n#[derive(Clone, Copy, Debug, Eq, PartialEq${serde})]\n${scope === "crate" ? "" : "#[non_exhaustive]\n"}${visibility} enum ${name} {\n`;
+      source += cases.map(({variant, properties}) => {
+        if (headerEnum && !properties.label) throw new TypeError("missing JOSE algorithm label");
+        const rename = headerEnum ? `    #[serde(rename = ${JSON.stringify(properties.label)})]\n` : "";
+        return `    /// Schema-defined ${properties.label ?? variant} identity.\n${rename}    ${variant},`;
+      }).join("\n") + "\n}\n\n";
+      // Enum deserializers also accept externally tagged maps. JOSE allows
+      // only the exact string label, even when decoding an isolated selector.
+      if (headerEnum) source += `impl<'de> serde::Deserialize<'de> for ${name} {
+        fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+          let label = <String as serde::Deserialize>::deserialize(deserializer)?;
+          Self::parse(&label).map_err(serde::de::Error::custom)
+        }
+      }\n\n`;
       source += `impl TryFrom<buffa::EnumValue<${ffi ? "reallyme_jose" : "crate"}::api::contract::${contract}>> for ${name} {\n    type Error = ${error};\n    fn try_from(value: buffa::EnumValue<Contract>) -> Result<Self, Self::Error> {\n        match value.as_known() {\n`;
       source += cases.map(({ variant, value }) => `            Some(Contract::${value}) => Ok(Self::${variant}),`).join("\n");
       source += `\n            _ => Err(${rejection}),\n        }\n    }\n}\n\nimpl From<${name}> for Contract {\n    fn from(value: ${name}) -> Self {\n        match value {\n`;
@@ -45,7 +62,9 @@ export function nativeSelectors(schema, header) {
         if (name !== "JwsAlgorithm") method("as_str", "&'static str", ({ properties }) => JSON.stringify(properties.label), visibility);
         source += `impl ${name} {\n    pub(crate) fn from_jose_name(value: &str) -> Option<Self> {\n        match value {\n` + cases.map(({ variant, properties }) => `            ${JSON.stringify(properties.label)} => Some(Self::${variant}),`).join("\n") + "\n            _ => None,\n        }\n    }\n}\n\n";
       }
-      if (name === "JwsAlgorithm") method("protected_header_json", "&'static [u8]", ({ properties }) => `br#"${JSON.stringify({ alg: properties.label })}"#`);
+      // Compact JWS shares backend and size metadata with the signature selector.
+      if (name === "JwsAlgorithm") method("suite", "super::JwtAlgorithm", ({ variant }) => `super::JwtAlgorithm::${variant}`);
+      if (name === "JwsAlgorithm") method("protected_header_json", "&'static [u8]", ({ properties }) => `br#"${JSON.stringify({ [algorithmMember]: properties.label })}"#`);
       if (cases.every(({ properties }) => properties.backend !== undefined)) method("backend", "crate::Algorithm", ({ properties }) => `crate::Algorithm::${properties.backend}`);
       if (cases.every(({ properties }) => properties.curve_id !== undefined)) method("named_curve", "crate::api::contract::JoseNamedCurve", ({ properties }) => `crate::api::contract::JoseNamedCurve::${properties.curve_id}`);
       if (cases.every(({ properties }) => properties.encoding_id !== undefined)) method("signature_encoding", "crate::api::contract::JoseSignatureEncoding", ({ properties }) => `crate::api::contract::JoseSignatureEncoding::${properties.encoding_id}`);

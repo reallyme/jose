@@ -109,14 +109,3 @@ extension ReallyMeJOSE {
     }
   }
 }
-
-private func externalAlgorithm(_ value: ReallyMeJOSESignatureAlgorithm)
-  throws(ReallyMeJOSEError) -> ReallyMeProtoJoseExternalJwsAlgorithm
-{
-  switch value {
-  case .edDSA: .eddsa
-  case .es256: .es256
-  case .es256k: .es256K
-  default: throw .jose(reason: .providerUnsupported)
-  }
-}

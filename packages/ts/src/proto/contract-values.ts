@@ -5,7 +5,18 @@
 // Derived from the protobuf contract. Change the schema and regenerate.
 
 import type { ReallyMeSignatureAlgorithm } from "@reallyme/crypto";
-import { JoseErrorReason, JoseSdkErrorCode, JoseSignatureAlgorithm } from "./generated/reallyme/jose/v1/jose_pb.js";
+import { JoseErrorReason, JoseExternalJwsAlgorithm, JoseSdkErrorCode, JoseSignatureAlgorithm } from "./generated/reallyme/jose/v1/jose_pb.js";
+
+const externalAlgorithms = new Map<JoseSignatureAlgorithm, JoseExternalJwsAlgorithm>([
+  [JoseSignatureAlgorithm.EDDSA, JoseExternalJwsAlgorithm.EDDSA],
+  [JoseSignatureAlgorithm.ES256, JoseExternalJwsAlgorithm.ES256],
+  [JoseSignatureAlgorithm.ES256K, JoseExternalJwsAlgorithm.ES256K],
+  [JoseSignatureAlgorithm.ML_DSA_65, JoseExternalJwsAlgorithm.ML_DSA_65],
+  [JoseSignatureAlgorithm.ML_DSA_87, JoseExternalJwsAlgorithm.ML_DSA_87],
+  [JoseSignatureAlgorithm.ML_DSA_44, JoseExternalJwsAlgorithm.ML_DSA_44],
+]);
+export const JWS_ALGORITHMS = Object.freeze([...externalAlgorithms.keys()]);
+export const externalJwsAlgorithm = (value: JoseSignatureAlgorithm): JoseExternalJwsAlgorithm | undefined => externalAlgorithms.get(value);
 
 const postQuantumSignatures = new Map<JoseSignatureAlgorithm, Readonly<{ name: ReallyMeSignatureAlgorithm; slhSeedBytes: number | null }>>([
   [JoseSignatureAlgorithm.ML_DSA_65, { name: "ML-DSA-65", slhSeedBytes: null }],

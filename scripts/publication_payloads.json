@@ -29,6 +29,8 @@
     "dist/proto/generated/reallyme/jose/v1/jose_pb.js",
     "dist/provider.d.ts",
     "dist/provider.js",
+    "dist/sdk-models.d.ts",
+    "dist/sdk-models.js",
     "dist/sign-external.d.ts",
     "dist/sign-external.js",
     "dist/signature-provider.d.ts",

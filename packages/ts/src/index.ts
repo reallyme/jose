@@ -7,7 +7,6 @@ export { ReallyMeJoseError, ReallyMeJoseSdkErrorCode } from "./errors.js";
 export type { ReallyMeJoseErrorBranch } from "./errors.js";
 export { ReallyMeJose } from "./facade.js";
 export { createReallyMeCryptoSignatureProvider } from "./signature-provider.js";
-export type { ReallyMeJoseSignatureProvider } from "./signature-provider.js";
 export { signJwsWithProvider, signJwtWithProvider } from "./sign-external.js";
 export type {
   ReallyMeJoseDecryptJweOptions,
@@ -20,13 +19,14 @@ export type {
   ReallyMeJoseSignJwtOptions,
   ReallyMeJoseVerifyJwsOptions,
   ReallyMeJoseVerifyJwtOptions,
-} from "./facade.js";
+  ReallyMeJoseSignatureProvider,
+  ReallyMeJoseWasmProvider,
+} from "./sdk-models.js";
 export { bestEffortClear } from "./memory.js";
 export {
   createReallyMeJoseWasmProvider,
   installReallyMeJoseWasmProvider,
 } from "./provider.js";
-export type { ReallyMeJoseWasmProvider } from "./provider.js";
 export {
   JoseErrorReason,
   JoseJweCompressionAlgorithm,

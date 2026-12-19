@@ -174,9 +174,14 @@ func clearSensitiveFields(_ message: inout ReallyMeProtoJoseJwkThumbprintSha256R
   case .okp: clearSensitiveFields(&message.okp)
   case .rsa: clearSensitiveFields(&message.rsa)
   case .oct: clearSensitiveFields(&message.oct)
+  case .akp: clearSensitiveFields(&message.akp)
   case nil: break
   }
   message = ReallyMeProtoJoseJwkThumbprintSha256Request()
+}
+
+func clearSensitiveFields(_ message: inout ReallyMeProtoJoseJwkThumbprintAkpMembers) {
+  message = ReallyMeProtoJoseJwkThumbprintAkpMembers()
 }
 
 func clearSensitiveFields(_ message: inout ReallyMeProtoJoseJwkThumbprintEcMembers) {

@@ -111,8 +111,8 @@ const buffaVersion = "0.1.3";
 const cryptoVersion = "0.5.7";
 const codecVersion = "0.4.9";
 const protobufEsVersion = "2.17.0";
-const protobufJvmVersion = "4.36.2";
-const protobufSwiftVersion = "1.41.0";
+const protobufJvmVersion = "4.37.0";
+const protobufSwiftVersion = "1.44.0";
 
 function requireCompatibleVersion(version, floor, label) {
   if (!isCompatibleVersion(version, floor)) fail(`${label} must resolve within the compatible range starting at ${floor}`);
@@ -511,7 +511,8 @@ assertContains(
 );
 assertContains("crates/jose/src/jwe/derive_key.rs", "JweError::InvalidSharedSecret");
 assertContains("crates/jose/src/jwe/derive_key.rs", "JweError::KeyDerivation");
-assertContains("crates/jose/src/jwe/validate_header.rs", "struct PublicEpkJwk");
+assertContains("crates/jose/src/jwe/validate_header.rs", 'include!("validate_header.PublicEpkJwk.rs");');
+assertContains("crates/jose/src/jwe/validate_header.PublicEpkJwk.rs", "struct PublicEpkJwk");
 assertContains(
   "crates/jose/src/jwe/validate_header.rs",
   "impl<'de> Deserialize<'de> for CompactJweProtectedHeader",
@@ -816,11 +817,11 @@ assertContains("buf.yaml", "modules:");
 assertContains("buf.yaml", "- path: crates/proto/proto");
 assertContains("buf.gen.yaml", "out: crates/proto/src/generated/buffa");
 assertContains("buf.gen.yaml", "protoc-gen-reallyme-buffa-packaging");
-assertContains("buf.gen.yaml", "buf.build/apple/swift:v1.41.0");
+assertContains("buf.gen.yaml", "buf.build/apple/swift:v1.44.0");
 assertContains("buf.gen.yaml", "out: gen/swift");
 assertContains("buf.gen.yaml", "Visibility=Public");
-assertContains("buf.gen.yaml", "buf.build/protocolbuffers/java:v36.2");
-assertContains("buf.gen.yaml", "buf.build/protocolbuffers/kotlin:v36.2");
+assertContains("buf.gen.yaml", "buf.build/protocolbuffers/java:v37.0");
+assertContains("buf.gen.yaml", "buf.build/protocolbuffers/kotlin:v37.0");
 assertContains("buf.gen.yaml", "out: gen/java");
 assertContains("buf.gen.yaml", "out: gen/kotlin");
 assertContains("buf.gen.yaml", "buf.build/bufbuild/es:v2.17.0");
@@ -2390,6 +2391,12 @@ assertKotlinSourcePolicy({
     args: ["-p", "packages/kotlin", "--no-daemon", "check"],
   }]),
 });
+
+if (generatedFreshnessMode) {
+  run("buf", ["lint", "contracts"]);
+  run(process.execPath, ["--test", "scripts/generate-jwk-projections.test.mjs",
+    "scripts/generate-native-projections.test.mjs", "scripts/generate-protocol-readers.test.mjs"]);
+}
 
 if (!policyOnlyMode) {
   run(process.execPath, ["--test", "scripts/tests/operation-contract-readiness.test.mjs"]);

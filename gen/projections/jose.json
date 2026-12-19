@@ -3,11 +3,19 @@
   "inputs": [
     [
       "buf.gen.yaml",
-      "2b1974140f940f909b673affc00d38c16a059739c2a06d91c9190ca65949c768"
+      "83644d150f98a8e1eee99cc0d2b91776bbf99b1740bbb4347773bc6c26aebd74"
     ],
     [
       "buf.yaml",
       "4d2277c283fb72cf164195ee5551d36a2d3b30022682c0810041a18ddd1ae08a"
+    ],
+    [
+      "contracts/reallyme/jose/json/v1/header.proto",
+      "f9f0f6cd363d74ce0327e7c8007ecccb83fa6c2d99ac52465b2fb67da0b42d2f"
+    ],
+    [
+      "contracts/reallyme/jose/json/v1/jwk.proto",
+      "4b647d9f71685747015c5215b0c8714a38a26eceaee7c3f6e8a68706373e5707"
     ],
     [
       "crates/ffi/include/reallyme_jose.h",
@@ -15,7 +23,7 @@
     ],
     [
       "crates/proto/proto/reallyme/jose/v1/jose.proto",
-      "b2f47fd5098ad0ed28fe2c93c953ed92dbcc8aeadbaac490261c177d102adf3c"
+      "f6b06388dea3a85592bbc6a85a702fe6c8ff58867544b5d6737af046f48db836"
     ],
     [
       "packages/kotlin/src/main/kotlin/me/really/jose/ReallyMeJoseNative.kt",
@@ -23,7 +31,7 @@
     ],
     [
       "packages/ts/src/proto/generated/reallyme/jose/v1/jose_pb.ts",
-      "369c3c9494edc4103765e36235acf5159a5acd31c081580af8d316fabfab4ec2"
+      "e8b9d4d18610dd8b8e94871c37a2dc52836f2bc93cbdd707054bccd9c7555008"
     ],
     [
       "scripts/generate-adapter-proofs.mjs",
@@ -31,23 +39,43 @@
     ],
     [
       "scripts/generate-contract-values.mjs",
-      "48726fdfbc1031fafc205f5347c12ef20f7090f23497d4021743b0f0bf4a07b5"
+      "d10baed9fdca8c3039a97031d77b42fe71440108ea60b8d132381583068dfb9a"
     ],
     [
       "scripts/generate-jose-proto.mjs",
       "c6e0ee0b6c2a5a5d5e01989e17e4986ae88af95face3dd071b24ba27551cca6b"
     ],
     [
+      "scripts/generate-jwk-projections.mjs",
+      "8426fe2f5ad8772bf2801f8b1fba90efb688d6630c8ec851f1a57b836977cf20"
+    ],
+    [
       "scripts/generate-native-abi.mjs",
       "786bf510e74ae0a4c3ef060e235033ed6254bc92aff55023ed26594673e336c7"
     ],
     [
+      "scripts/generate-native-projections.mjs",
+      "6500f22f165bdb4ba1e892551afff3181c218fa7719da1910c0731015ec384fa"
+    ],
+    [
       "scripts/generate-native-selectors.mjs",
-      "3c7c85f1adb8256865c65ab6fbce81e0a84e16f05bcde4c30d2f6523524c5eb6"
+      "159207ed52364d8d31258f71ea86d520afb9b3c2df402c6670a884385b7ccc05"
     ],
     [
       "scripts/generate-policy-presets.mjs",
       "7401e1a6c9365f10612121771a65e0843ab907b0ace98dbaff4ecca4d82f6495"
+    ],
+    [
+      "scripts/generate-protocol-readers.mjs",
+      "9dae3809febc55e371df708c134f795733ad942927db8e54f3304ceecf5dd4cc"
+    ],
+    [
+      "scripts/generate-sdk-capabilities.mjs",
+      "073cbeca3b9861476b07aa78fc614e502b45ff7d1c159241a9fcc81115b44d6d"
+    ],
+    [
+      "scripts/generate-sdk-models.mjs",
+      "66e70a8070d9603d942c69112858533e6ff5c1d2213038fccab885dc8ac7f02f"
     ],
     [
       "scripts/generate-sdk-verification.mjs",
@@ -77,11 +105,11 @@
     ],
     [
       "crates/jose/src/generated_contract/external_jws_algorithm.rs",
-      "8a8b107e3debfecf4312647dc2502ab9bf9198559acefa8fa469ccb0e4fdf089"
+      "7a5fdb7caed8e12ffeb29d3375180f47f5fe8a4c4df82ef8f7eea8b05c41e771"
     ],
     [
       "crates/jose/src/generated_contract/external_jws_algorithm_tests.rs",
-      "57d73489deaa44b2ad3e1e31243112e20ec3fbedf0d9cda3c25be792c555ab14"
+      "c5e692fb13167638330f7f68fae5c85bc4f1a67054a2a532bfd06daa15385e71"
     ],
     [
       "crates/jose/src/generated_contract/jose_operation_kind.rs",
@@ -101,7 +129,7 @@
     ],
     [
       "crates/jose/src/generated_contract/jwe_compression_algorithm.rs",
-      "cf42cb1c2c3742dc257b49309dae6552d6d090f6aa0ed3c672c4456c0b1c117b"
+      "9415908b45f37aa18dc280233922bd7ebd88f8f832d6601c11d3fe645fec328b"
     ],
     [
       "crates/jose/src/generated_contract/jwe_compression_algorithm_tests.rs",
@@ -109,7 +137,7 @@
     ],
     [
       "crates/jose/src/generated_contract/jwe_content_encryption_algorithm.rs",
-      "0082013062d8e21b2b90d957e3644ce257442d839f16da468a92f927aa466639"
+      "83158de9cab5b60fdcc1ca8bfbbd735560b72cb95964d8f18bdcadc7035542b5"
     ],
     [
       "crates/jose/src/generated_contract/jwe_content_encryption_algorithm_tests.rs",
@@ -117,7 +145,7 @@
     ],
     [
       "crates/jose/src/generated_contract/jwe_key_management_algorithm.rs",
-      "1a95840f755ecc09917b9c72e95e4369b89ff744b1c21344e9da21484ed71508"
+      "f7dc5b37d9979b197fa8940343f68f32a1ef42457e283076aa45d59fea44d37c"
     ],
     [
       "crates/jose/src/generated_contract/jwe_key_management_algorithm_tests.rs",
@@ -133,11 +161,11 @@
     ],
     [
       "crates/jose/src/generated_contract/jws_algorithm.rs",
-      "5e69972df4db4061c073b3415e8ab5cad8f8f40396545fa849d2a59d29ada8de"
+      "e2553c9892f776293dc2110bd7f9b82a4e74ba4f04f777a607346d718b844ba3"
     ],
     [
       "crates/jose/src/generated_contract/jws_algorithm_tests.rs",
-      "f3d0e0c5416185b52c1fce2482caab347d9bf97ac3f21be67de30fc02f6b428a"
+      "5386a4ac9ceba095d6035776c22ba949ad311173e23178d6b1fa3503359f4c32"
     ],
     [
       "crates/jose/src/generated_contract/jwt_algorithm.rs",
@@ -180,20 +208,76 @@
       "bc3eca04b995c1e6c2a9fb23c38a2091b9d5d71a10e20da5338341466dc7a28e"
     ],
     [
+      "crates/jose/src/jwe/encrypt.CompactJweEncryptRequest.rs",
+      "374c5061fba2e29540523e01c9d922b5a392c086917667334bba7aae7a3a2ef5"
+    ],
+    [
+      "crates/jose/src/jwe/encrypt.SerializableCompactJweProtectedHeader.rs",
+      "a936745b84f108ab857433c6efbd560b8a9783c030b1f92d8938721c72360f6d"
+    ],
+    [
+      "crates/jose/src/jwe/validate_ephemeral_key.PublicEphemeralJwk.rs",
+      "19354741ec3752983775bc3038cdedaf39f7c75e5d0c70cdb0bb2176aaffc268"
+    ],
+    [
+      "crates/jose/src/jwe/validate_header.CompactJwePolicy.rs",
+      "580a86968df7fc05b5f63d78656efe492952ce1a62a617fca82b087d24d5c91b"
+    ],
+    [
+      "crates/jose/src/jwe/validate_header.CompactJweProtectedHeader.rs",
+      "bc575dac9fa4498d8cc0ff8989b990da9da73a06c9c8bd7f0e18efdf373ed3c7"
+    ],
+    [
+      "crates/jose/src/jwe/validate_header.PublicEpkJwk.rs",
+      "d54dfa552b4a1bfc43cec5b89518cf3112e3670d7411f8bcaeedacac0cd4b679"
+    ],
+    [
+      "crates/jose/src/jwe/validate_header.RawCompactJweProtectedHeader.rs",
+      "7980f2395643f1b8537767ce080716d16469fd80b4e4ab53534ba32faf9a31f8"
+    ],
+    [
+      "crates/jose/src/jwe/validate_header.reader.rs",
+      "54794c5dd3ee8fedeb415562fa43a70069407302c92ff3f52c0bb658c3f1a781"
+    ],
+    [
+      "crates/jose/src/jwk/borrow_contract_members.rs",
+      "9d64ed22f4d6a4faf38fb1559813f01dde41f3ea0e4b0f36088877eb51a50fe9"
+    ],
+    [
       "crates/jose/src/jwk/borrow_json_members.adapters.rs",
       "9b6afac15ee33d8db412f96eee467d3098b345b48c645a4b1b8f434e24a138af"
+    ],
+    [
+      "crates/jose/src/jwk/member_names.rs",
+      "2acdbc59f00b350d7565f69bb80b2514ddc55bba66628148b0bcb5e55616a083"
+    ],
+    [
+      "crates/jose/src/jwk/thumbprint_sha256.JwkThumbprintMembers.rs",
+      "14c6bf693aa55da7f503b24711047288c0a4ed01be684ff776652e282cbf06ca"
     ],
     [
       "crates/jose/src/jwk/thumbprint_sha256.adapters.rs",
       "098cbe086a03b452e7def91016e61d70188d0e03d3dea07b697ddc27f9feea3b"
     ],
     [
+      "crates/jose/src/jwk/usage.rs",
+      "35c5b2fb4094383d245dc3a3a6132b26022d48f77287144ea70c7563528b174c"
+    ],
+    [
       "crates/jose/src/jws/authenticated.AuthenticatedCompactJws.rs",
       "683f4fc56079dd41744d61fbc5a49a9424293de9a3ff6f47419dcebeca85c68a"
     ],
     [
+      "crates/jose/src/jws/encode_x509_protected_header.X509ProtectedHeader.rs",
+      "2100470f4cb71dd66c6ad8182c5e9d862255bf8c968b2df6e230b28a240f1e53"
+    ],
+    [
       "crates/jose/src/jws/encode_x509_protected_header.adapters.rs",
       "1efd8f8e28c5f718039994113e31942d35b65f59c09249d2ed0006847a7f1d81"
+    ],
+    [
+      "crates/jose/src/jws/parse_header.reader.rs",
+      "2494570e25238419f5feb48d1598cc4e7eea1865867f75cbaca1a50ab432e845"
     ],
     [
       "crates/jose/src/jws/provider.adapters.rs",
@@ -208,12 +292,20 @@
       "565ce482b18dee0c9f4b7aaa33d0d7ba825a445515aa96a176468fe0b8da99f8"
     ],
     [
+      "crates/jose/src/jws/transport/compose.ComposeCompactJwsRequest.rs",
+      "1b7a43d915c0fac098b478549d524fc66f77046bb98075888840d50f3493ae47"
+    ],
+    [
       "crates/jose/src/jws/transport/compose.UnauthenticatedCompactJws.rs",
       "4a8509636b5a2838e70a91180b5c98189ebbd9673340c8b68da6f1968e2c6af0"
     ],
     [
       "crates/jose/src/jws/transport/compose.adapters.rs",
       "d677aa955c938237ed1c85807e656549fcd222ae09cabcfb1e5039ffe1b13726"
+    ],
+    [
+      "crates/jose/src/jws/transport/frame.FrameCompactJwsRequest.rs",
+      "0db12b3e050bc3ebe4d70743fec0d5d64ee2aa14a9fe0acc4825895c8ecc2986"
     ],
     [
       "crates/jose/src/jws/transport/frame.adapters.rs",
@@ -224,12 +316,64 @@
       "cf2c1b3dde0cd317ed10a7bba7ab1ebc60e4830827798a252a2447af192cc429"
     ],
     [
+      "crates/jose/src/jwt/claims/any.AnyClaims.rs",
+      "a8205200df225c89f131d2d7f5e34b38ee091da90f58370cb98fc6e848b949e7"
+    ],
+    [
+      "crates/jose/src/jwt/claims/deserialize_audience.AudienceWire.rs",
+      "95e3737238fe0a1db222a263f6b7f3b20fe21002c6d66a3de5147299eb7bbf68"
+    ],
+    [
+      "crates/jose/src/jwt/claims/registered.RegisteredClaims.rs",
+      "c721a22ee358870e745020c7e94efefe1c210701b9b83d39c369949efce367b2"
+    ],
+    [
+      "crates/jose/src/jwt/datatype/numeric_date.NumericDate.rs",
+      "8e56e41b11bdb43094236b05a135d882450c7b7ac8a92b043c65743e074be3d9"
+    ],
+    [
+      "crates/jose/src/jwt/datatype/string_or_uri.StringOrURI.rs",
+      "aec78b28f0435a4a94dc443a1f254a36a9e115baffd3380c8ed96054dce65f16"
+    ],
+    [
       "crates/jose/src/jwt/select_algorithm.adapters.rs",
       "fe231cd17108c297a3f7d9e03a413087cf4c16fcd4c6d142943dba4235742bdc"
     ],
     [
+      "crates/jose/src/jwt/unsigned.UnsignedJwtHeader.rs",
+      "7c8ada5d20e2f2413b4c0cb4ff661129c3fb6c2b6048decb27779b8b804c3da1"
+    ],
+    [
       "crates/jose/src/jwt/unsigned.adapters.rs",
       "c66332242c8b5895c1aad3005fd2886e94602bc54cdc6ec50e16605d60d8b22a"
+    ],
+    [
+      "crates/jose/src/jwt/unsigned.reader.rs",
+      "06e94cfde8a6be8f228b93b85d5eb4658c35755380be8a7690e95fc908c29f3f"
+    ],
+    [
+      "crates/jose/src/jwt/validate_header.JwtHeader.rs",
+      "80a2dbb70fdc6aeb884200b87f2591f110c25d4639b1d496c84df9a55a706c9b"
+    ],
+    [
+      "crates/jose/src/jwt/validate_header.JwtHeaderEncodeOptions.rs",
+      "2433449ad9530e81640f93bfa9f447144ea03aa5df61f713800a1b83997ca792"
+    ],
+    [
+      "crates/jose/src/jwt/validate_header.JwtHeaderValidationOptions.rs",
+      "2d9c750e05b86c6cdc28f61d3424b23184d82728dd806c0566057de812b11163"
+    ],
+    [
+      "crates/jose/src/jwt/validate_header.reader.rs",
+      "af72a0dd377695a17e4339e828a99ce937cd4de296d76794d7c50fe91926d7b0"
+    ],
+    [
+      "crates/jose/src/jwt/validate_registered_claims.JwtClaimsValidationPolicy.rs",
+      "11addd45d5c9fd6cf4f386990ef3060efb93764b8ca1ea4fe6a9062cd68e214f"
+    ],
+    [
+      "crates/jose/src/jwt/validate_temporal_claims.JwtTemporalValidationPolicy.rs",
+      "1876ed7d40660c11ebf8a894bfaf09bba8d253bfa0f7575eea5c954529d2d446"
     ],
     [
       "crates/jose/src/jwt/verify.adapters.rs",
@@ -249,7 +393,7 @@
     ],
     [
       "crates/proto/src/generated/contract_values.rs",
-      "365663ce3ec2511f58617dda0d4d2e83846c0af0f1efb32e4018cd1c38f9845c"
+      "d51ad67b556e5cc30cde49230f682428c639eb6dd93ba89d53c856cb68ce63c0"
     ],
     [
       "crates/proto/src/generated/package.rs",
@@ -261,7 +405,7 @@
     ],
     [
       "packages/kotlin/src/main/kotlin/me/really/jose/ContractAlgorithms.kt",
-      "ac15cd19033a1f887cda3757a56e6101145989611c8e5a724adb62912c704336"
+      "ce010ebbf56be1b9499afba4b76a29d86b45eda7e2aa10c805cf511d8f68301e"
     ],
     [
       "packages/kotlin/src/main/kotlin/me/really/jose/ContractValues.kt",
@@ -270,6 +414,10 @@
     [
       "packages/kotlin/src/main/kotlin/me/really/jose/ContractVerification.kt",
       "0668283700efff69b3eadccd86dd872c36fe5879ac4f53c9fd69d228801fa3b2"
+    ],
+    [
+      "packages/kotlin/src/main/kotlin/me/really/jose/Domain.kt",
+      "25f8ccc4a9491633a5b1123ccb1b29c2d42389854a47eb734ab2d075aea11b29"
     ],
     [
       "packages/swift/Sources/ReallyMeJOSE/ClearJweMemory.swift",
@@ -289,11 +437,11 @@
     ],
     [
       "packages/swift/Sources/ReallyMeJOSE/ContractAlgorithms.swift",
-      "625a9b9d960d682004f13ad62b65627e0cf5b012cc39823476574a01da4aa4dc"
+      "f9979573009c17f10293e0a34e0a09f2afe6d1767cb4828e610fd28e5a8c7677"
     ],
     [
       "packages/swift/Sources/ReallyMeJOSE/ContractMemory.swift",
-      "cc7f2d8d694243cf0523b71cf62052e6c51e9e33247ffe07fef8cffa26873b35"
+      "f825f44b46c581353dd0712122a40a24f4aacf51e1842631d8ccf26568396850"
     ],
     [
       "packages/swift/Sources/ReallyMeJOSE/ContractValues.swift",
@@ -304,16 +452,32 @@
       "2819979d346e1ca6d654ccff661a7056e4ae2bce0af61bda6fa5cc5a1e83705b"
     ],
     [
+      "packages/swift/Sources/ReallyMeJOSE/Domain.swift",
+      "e4c93dba2bf2b01cf7d13586ee4565efcebd6821c6d10d289f0885e2de368f45"
+    ],
+    [
       "packages/ts/src/contract-verification.ts",
       "49a7c39282c53f5f24dab9dba4baa374676916464455e9c7605b26ddaba3fc33"
     ],
     [
+      "packages/ts/src/facade-shapes.ts",
+      "fc7261345321bc21ba35330b514f46bdb0ca7a6baf78ebe90fe7e25554938300"
+    ],
+    [
       "packages/ts/src/proto.ts",
-      "26460f0a3bc92aec9222e8c908ff559aa79b8fbc22f2dd4c5ab279b11fd0824b"
+      "3a106f5a23ac8479061215e8b1a96ffa6643ff9c83af7a264a046208461a85c4"
     ],
     [
       "packages/ts/src/proto/contract-values.ts",
-      "05cecca24b16edf4a984a7d17cace12d5ad8f5e858d2d75362fd0cf46a1d22d1"
+      "47f3204fe728b1a8386805c82842c68ad50852e71601a7b3a4f167dddd16a885"
+    ],
+    [
+      "packages/ts/src/sdk-models.ts",
+      "1866e9a6717be3accc303e75b6caeedd04861b7b66d9095dc2159afed6bdc9c3"
+    ],
+    [
+      "packages/ts/src/wasmModuleTypes.ts",
+      "1dd2829b385ac3e2f476072efdb0184c4036c0eb31cb16fc5e88917a8ee8eded"
     ]
   ]
 }

@@ -7,11 +7,19 @@
 use crate::api::contract::JoseJweCompressionAlgorithm as Contract;
 
 /// Closed native view of the schema's JoseJweCompressionAlgorithm selector.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[derive(Clone, Copy, Debug, Eq, PartialEq, serde::Serialize)]
 #[non_exhaustive]
 pub enum JweCompressionAlgorithm {
     /// Schema-defined DEF identity.
+    #[serde(rename = "DEF")]
     Deflate,
+}
+
+impl<'de> serde::Deserialize<'de> for JweCompressionAlgorithm {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let label = <String as serde::Deserialize>::deserialize(deserializer)?;
+        Self::parse(&label).map_err(serde::de::Error::custom)
+    }
 }
 
 impl TryFrom<buffa::EnumValue<crate::api::contract::JoseJweCompressionAlgorithm>>

@@ -8,7 +8,10 @@ mod borrow_contract_members;
 mod borrow_json_members;
 mod encode_required_members;
 mod error;
+pub(crate) mod member_names;
 mod thumbprint_sha256;
+#[cfg(feature = "wire")]
+pub(crate) mod usage;
 
 pub use borrow_json_members::thumbprint_sha256_from_json;
 pub use error::JwkThumbprintErrorReason;

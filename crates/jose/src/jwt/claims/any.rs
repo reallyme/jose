@@ -10,14 +10,7 @@ use zeroize::Zeroize;
 use crate::zeroize_json::zeroize_json_value;
 use crate::JsonValue;
 
-/// Arbitrary private JWT claims.
-///
-/// This is a transparent JSON object.
-/// Cloning duplicates claim values. Every owned value is cleared on drop, but
-/// callers should keep copies short lived and avoid retaining serialized JSON.
-#[derive(Default, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(transparent)]
-pub struct AnyClaims(pub BTreeMap<String, JsonValue>);
+include!("any.AnyClaims.rs");
 
 impl core::fmt::Debug for AnyClaims {
     fn fmt(&self, formatter: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {

@@ -23,31 +23,7 @@ pub use algorithms::{
     JweCompressionAlgorithm, JweContentEncryptionAlgorithm, JweKeyManagementAlgorithm,
 };
 
-/// Decoded compact-JWE protected header.
-///
-/// Serde deserialization uses the same strict visitor as compact-JWE
-/// decryption. It rejects duplicate members, dangerous unsupported JOSE
-/// parameters, invalid algorithm combinations, and non-minimal `epk` JWKs.
-pub struct CompactJweProtectedHeader {
-    /// Key-management algorithm.
-    pub alg: JweKeyManagementAlgorithm,
-    /// Content-encryption algorithm.
-    pub enc: JweContentEncryptionAlgorithm,
-    /// Plaintext compression algorithm, when supplied by the sender.
-    pub zip: Option<JweCompressionAlgorithm>,
-    /// Key identifier, when supplied by the sender.
-    pub kid: Option<String>,
-    /// Agreement PartyUInfo, still Base64URL-encoded as carried in the header.
-    pub apu: Option<String>,
-    /// Agreement PartyVInfo, still Base64URL-encoded as carried in the header.
-    pub apv: Option<String>,
-    /// Ephemeral public key JWK for ECDH-ES.
-    pub epk: Option<JsonValue>,
-    /// Optional JOSE type.
-    pub typ: Option<String>,
-    /// Optional JOSE content type.
-    pub cty: Option<String>,
-}
+include!("validate_header.CompactJweProtectedHeader.rs");
 
 impl<'de> Deserialize<'de> for CompactJweProtectedHeader {
     fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
@@ -72,17 +48,7 @@ impl Drop for CompactJweProtectedHeader {
     }
 }
 
-pub(crate) struct RawCompactJweProtectedHeader {
-    alg: String,
-    enc: String,
-    zip: Option<String>,
-    kid: Option<String>,
-    apu: Option<String>,
-    apv: Option<String>,
-    epk: Option<JsonValue>,
-    typ: Option<String>,
-    cty: Option<String>,
-}
+include!("validate_header.RawCompactJweProtectedHeader.rs");
 
 impl Drop for RawCompactJweProtectedHeader {
     fn drop(&mut self) {
@@ -100,79 +66,7 @@ impl Drop for RawCompactJweProtectedHeader {
     }
 }
 
-impl<'de> Deserialize<'de> for RawCompactJweProtectedHeader {
-    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
-    where
-        D: serde::Deserializer<'de>,
-    {
-        deserializer.deserialize_map(RawCompactJweProtectedHeaderVisitor)
-    }
-}
-
-struct RawCompactJweProtectedHeaderVisitor;
-
-impl<'de> Visitor<'de> for RawCompactJweProtectedHeaderVisitor {
-    type Value = RawCompactJweProtectedHeader;
-
-    fn expecting(&self, formatter: &mut Formatter<'_>) -> std::fmt::Result {
-        formatter.write_str("a compact JWE protected header object")
-    }
-
-    fn visit_map<A>(self, mut map: A) -> Result<Self::Value, A::Error>
-    where
-        A: MapAccess<'de>,
-    {
-        let mut seen = BTreeSet::new();
-        let mut alg = None;
-        let mut enc = None;
-        let mut zip = None;
-        let mut kid = None;
-        let mut apu = None;
-        let mut apv = None;
-        let mut epk = None;
-        let mut typ = None;
-        let mut cty = None;
-
-        while let Some(key) = map.next_key::<String>()? {
-            if !seen.insert(key.clone()) {
-                return Err(serde::de::Error::custom(JweError::InvalidHeader));
-            }
-            match key.as_str() {
-                "alg" => alg = Some(map.next_value()?),
-                "enc" => enc = Some(map.next_value()?),
-                "zip" => zip = Some(map.next_value()?),
-                "kid" => kid = Some(map.next_value()?),
-                "apu" => apu = Some(map.next_value()?),
-                "apv" => apv = Some(map.next_value()?),
-                "epk" => {
-                    let public_epk: PublicEpkJwk = map.next_value()?;
-                    epk = Some(public_epk.into_json());
-                }
-                "typ" => typ = Some(map.next_value()?),
-                "cty" => cty = Some(map.next_value()?),
-                "b64" | "crit" | "jku" | "x5u" | "x5c" | "jwk" => {
-                    let _ = map.next_value::<IgnoredAny>()?;
-                    return Err(serde::de::Error::custom(JweError::InvalidHeader));
-                }
-                _ => {
-                    let _ = map.next_value::<IgnoredAny>()?;
-                }
-            }
-        }
-
-        Ok(RawCompactJweProtectedHeader {
-            alg: alg.ok_or_else(|| serde::de::Error::custom(JweError::InvalidHeader))?,
-            enc: enc.ok_or_else(|| serde::de::Error::custom(JweError::InvalidHeader))?,
-            zip,
-            kid,
-            apu,
-            apv,
-            epk,
-            typ,
-            cty,
-        })
-    }
-}
+include!("validate_header.reader.rs");
 
 impl TryFrom<RawCompactJweProtectedHeader> for CompactJweProtectedHeader {
     type Error = JweError;
@@ -206,102 +100,9 @@ impl TryFrom<RawCompactJweProtectedHeader> for CompactJweProtectedHeader {
     }
 }
 
-struct PublicEpkJwk {
-    fields: Map<String, JsonValue>,
-}
+include!("validate_header.PublicEpkJwk.rs");
 
-impl Drop for PublicEpkJwk {
-    fn drop(&mut self) {
-        let fields = core::mem::take(&mut self.fields);
-        zeroize_json_value(JsonValue::Object(fields));
-    }
-}
-
-impl PublicEpkJwk {
-    fn into_json(mut self) -> JsonValue {
-        JsonValue::Object(core::mem::take(&mut self.fields))
-    }
-}
-
-impl<'de> Deserialize<'de> for PublicEpkJwk {
-    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
-    where
-        D: serde::Deserializer<'de>,
-    {
-        deserializer.deserialize_map(PublicEpkJwkVisitor)
-    }
-}
-
-struct PublicEpkJwkVisitor;
-
-impl<'de> Visitor<'de> for PublicEpkJwkVisitor {
-    type Value = PublicEpkJwk;
-
-    fn expecting(&self, formatter: &mut Formatter<'_>) -> std::fmt::Result {
-        formatter.write_str("a public ECDH-ES ephemeral public-key JWK")
-    }
-
-    fn visit_map<A>(self, mut map: A) -> Result<Self::Value, A::Error>
-    where
-        A: MapAccess<'de>,
-    {
-        let mut seen = BTreeSet::new();
-        let mut fields = Map::new();
-
-        while let Some(key) = map.next_key::<String>()? {
-            if !seen.insert(key.clone()) {
-                return Err(serde::de::Error::custom(JweError::InvalidHeader));
-            }
-
-            match key.as_str() {
-                "kty" | "crv" | "x" | "y" => {
-                    fields.insert(key, JsonValue::String(map.next_value()?));
-                }
-                _ => {
-                    // RFC 7518 recommends that `epk` contain only the minimum
-                    // public-key parameters. This profile rejects every
-                    // extension, including otherwise public JWK metadata, so
-                    // nested metadata cannot become a second algorithm or key
-                    // selection channel. The same branch keeps private `d`
-                    // material out of protected headers.
-                    let _ = map.next_value::<IgnoredAny>()?;
-                    return Err(serde::de::Error::custom(JweError::InvalidHeader));
-                }
-            }
-        }
-
-        Ok(PublicEpkJwk { fields })
-    }
-}
-
-/// Header policy for compact JWE decryption.
-///
-/// ECDH-ES uses a deliberately minimal `epk` profile: only `kty`, `crv`, `x`,
-/// and `y` are accepted. Additional JWK members such as `kid`, `use`, and
-/// `alg` fail closed even when they would be legal in a standalone JWK. EC
-/// coordinates must use the curve's full fixed-width representation; this
-/// boundary does not left-pad shortened coordinates from lenient producers.
-#[derive(Clone, Copy)]
-pub struct CompactJwePolicy<'a> {
-    /// Permitted key-management algorithms.
-    allowed_key_management_algorithms: &'a [JweKeyManagementAlgorithm],
-    /// Permitted content-encryption algorithms.
-    allowed_content_encryption_algorithms: &'a [JweContentEncryptionAlgorithm],
-    /// Permitted plaintext compression algorithms.
-    allowed_compression_algorithms: &'a [JweCompressionAlgorithm],
-    /// Require a `kid` protected-header parameter.
-    require_kid: bool,
-    /// Require an exact `kid` value.
-    expected_kid: Option<&'a str>,
-    /// Require an exact `typ` value when present.
-    expected_typ: Option<&'a str>,
-    /// Require an exact `cty` value when present.
-    expected_cty: Option<&'a str>,
-    /// Require exact raw Agreement PartyUInfo bytes when present.
-    expected_apu: Option<&'a [u8]>,
-    /// Require exact raw Agreement PartyVInfo bytes when present.
-    expected_apv: Option<&'a [u8]>,
-}
+include!("validate_header.CompactJwePolicy.rs");
 
 impl<'a> CompactJwePolicy<'a> {
     /// Builds a compact-JWE policy from the permitted algorithm sets.

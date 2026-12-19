@@ -28,6 +28,16 @@ internal fun protoErrorBranch(value: ReallyMeJoseErrorBranch): me.really.jose.v1
     ReallyMeJoseErrorBranch.BACKEND -> me.really.jose.v1.JoseErrorBranch.JOSE_ERROR_BRANCH_BACKEND
 }
 
+internal fun externalAlgorithm(value: ReallyMeJoseSignatureAlgorithm): me.really.jose.v1.JoseExternalJwsAlgorithm = when (value) {
+    ReallyMeJoseSignatureAlgorithm.ED_DSA -> me.really.jose.v1.JoseExternalJwsAlgorithm.JOSE_EXTERNAL_JWS_ALGORITHM_EDDSA
+    ReallyMeJoseSignatureAlgorithm.ES256 -> me.really.jose.v1.JoseExternalJwsAlgorithm.JOSE_EXTERNAL_JWS_ALGORITHM_ES256
+    ReallyMeJoseSignatureAlgorithm.ES256K -> me.really.jose.v1.JoseExternalJwsAlgorithm.JOSE_EXTERNAL_JWS_ALGORITHM_ES256K
+    ReallyMeJoseSignatureAlgorithm.ML_DSA_65 -> me.really.jose.v1.JoseExternalJwsAlgorithm.JOSE_EXTERNAL_JWS_ALGORITHM_ML_DSA_65
+    ReallyMeJoseSignatureAlgorithm.ML_DSA_87 -> me.really.jose.v1.JoseExternalJwsAlgorithm.JOSE_EXTERNAL_JWS_ALGORITHM_ML_DSA_87
+    ReallyMeJoseSignatureAlgorithm.ML_DSA_44 -> me.really.jose.v1.JoseExternalJwsAlgorithm.JOSE_EXTERNAL_JWS_ALGORITHM_ML_DSA_44
+    else -> throw providerFailure()
+}
+
 public enum class ReallyMeJoseSignatureAlgorithm {
     ED_DSA,
     ES256,

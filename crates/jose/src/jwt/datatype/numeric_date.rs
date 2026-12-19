@@ -5,12 +5,7 @@
 use serde::{Deserialize, Serialize};
 use zeroize::{Zeroize, ZeroizeOnDrop};
 
-/// NumericDate as defined by RFC 7519.
-///
-/// Represents seconds since Unix epoch.
-#[derive(Clone, Zeroize, ZeroizeOnDrop, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
-#[serde(transparent)]
-pub struct NumericDate(pub i64);
+include!("numeric_date.NumericDate.rs");
 
 impl NumericDate {
     /// Creates a NumericDate from seconds since the Unix epoch.

@@ -7,9 +7,6 @@ use zeroize::{Zeroize, ZeroizeOnDrop, Zeroizing};
 
 use crate::measure_encoding::base64url_len;
 
-// Both supported JWS suites emit fixed-width 64-byte JOSE signatures.
-const JWS_SIGNATURE_BYTES: usize = 64;
-
 use super::{
     parse_compact::{build_sig_structure, MAX_COMPACT_JWS_BYTES},
     parse_header::JwsAlgorithm,
@@ -34,7 +31,7 @@ pub(crate) fn encode_jws_signing_input(
 ) -> Result<EncodedJwsSigningInput, JwsSigningInputError> {
     let encoded_len = base64url_len(algorithm.protected_header_json().len())
         .and_then(|length| length.checked_add(base64url_len(payload.len())?))
-        .and_then(|length| length.checked_add(base64url_len(JWS_SIGNATURE_BYTES)?))
+        .and_then(|length| length.checked_add(base64url_len(algorithm.suite().signature_len())?))
         .and_then(|length| length.checked_add(2))
         .ok_or(JwsSigningInputError::LengthOverflow)?;
     if encoded_len > MAX_COMPACT_JWS_BYTES {

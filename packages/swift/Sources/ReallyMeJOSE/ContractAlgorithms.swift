@@ -31,6 +31,20 @@ func protoErrorBranch(
   }
 }
 
+func externalAlgorithm(_ value: ReallyMeJOSESignatureAlgorithm) throws(ReallyMeJOSEError)
+  -> ReallyMeProtoJoseExternalJwsAlgorithm
+{
+  switch value {
+  case .edDSA: .eddsa
+  case .es256: .es256
+  case .es256k: .es256K
+  case .mlDsa65: .mlDsa65
+  case .mlDsa87: .mlDsa87
+  case .mlDsa44: .mlDsa44
+  default: throw .jose(reason: .providerUnsupported)
+  }
+}
+
 public enum ReallyMeJOSESignatureAlgorithm: Sendable, Equatable, CaseIterable {
   case edDSA
   case es256

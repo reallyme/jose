@@ -41,6 +41,9 @@ where
 fn signature_selectors_match_the_contract_and_reject_unset_and_unknown() {
     assert_selector(
         &[
+            (JoseSignatureAlgorithm::MlDsa44, JwsAlgorithm::MlDsa44),
+            (JoseSignatureAlgorithm::MlDsa65, JwsAlgorithm::MlDsa65),
+            (JoseSignatureAlgorithm::MlDsa87, JwsAlgorithm::MlDsa87),
             (JoseSignatureAlgorithm::Eddsa, JwsAlgorithm::Eddsa),
             (JoseSignatureAlgorithm::Es256, JwsAlgorithm::Es256),
         ],

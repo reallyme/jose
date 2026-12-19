@@ -9,6 +9,11 @@ use reallyme_jose_proto::generated::proto::reallyme::jose::v1::JoseErrorReason;
 use serde_json::Value as JsonValue;
 use zeroize::Zeroize;
 
+use crate::jwk::member_names::{
+    AKP, EC, KEY_ALG, KEY_CRV, KEY_KID, KEY_KTY, KEY_PUBLIC_KEY, KEY_USE, KEY_X, KEY_Y, OKP,
+    PRIVATE_JWK_MEMBER_NAMES,
+};
+use crate::jwk::usage;
 use crate::jwt::strict_json::parse_sensitive_json;
 use crate::wire::{JoseWireError, JoseWireResult};
 use crate::Jwk;
@@ -60,20 +65,6 @@ impl Drop for WipeString {
     }
 }
 
-const PRIVATE_JWK_MEMBER_NAMES: &[&str] = &[
-    "d",
-    "p",
-    "q",
-    "dp",
-    "dq",
-    "qi",
-    "oth",
-    "k",
-    "priv",
-    "privateKey",
-    "secretKey",
-];
-
 fn jwk_from_object(
     object: &mut serde_json::Map<String, JsonValue>,
 ) -> JoseWireResult<SensitiveJwk> {
@@ -84,11 +75,11 @@ fn jwk_from_object(
         return Err(invalid_jwk_error());
     }
 
-    let kty = take_required_jwk_string(object, "kty")?;
+    let kty = take_required_jwk_string(object, KEY_KTY)?;
     match kty.as_str() {
-        "EC" => ec_jwk_from_object(kty, object),
-        "OKP" => okp_jwk_from_object(kty, object),
-        "AKP" => akp_jwk_from_object(kty, object),
+        EC => ec_jwk_from_object(kty, object),
+        OKP => okp_jwk_from_object(kty, object),
+        AKP => akp_jwk_from_object(kty, object),
         _ => Err(invalid_jwk_error()),
     }
 }
@@ -97,12 +88,12 @@ fn ec_jwk_from_object(
     kty: WipeString,
     object: &mut serde_json::Map<String, JsonValue>,
 ) -> JoseWireResult<SensitiveJwk> {
-    let crv = take_required_jwk_string(object, "crv")?;
-    let x = take_required_jwk_string(object, "x")?;
-    let y = take_required_jwk_string(object, "y")?;
-    let alg = take_optional_jwk_string(object, "alg")?;
-    let use_ = take_optional_jwk_string(object, "use")?;
-    let kid = take_optional_jwk_string(object, "kid")?;
+    let crv = take_required_jwk_string(object, KEY_CRV)?;
+    let x = take_required_jwk_string(object, KEY_X)?;
+    let y = take_required_jwk_string(object, KEY_Y)?;
+    let alg = take_optional_jwk_string(object, KEY_ALG)?;
+    let use_ = take_optional_jwk_string(object, KEY_USE)?;
+    let kid = take_optional_jwk_string(object, KEY_KID)?;
     Ok(SensitiveJwk(Jwk::Ec(EcJwk {
         kty: kty.into_string(),
         crv: crv.into_string(),
@@ -118,11 +109,11 @@ fn okp_jwk_from_object(
     kty: WipeString,
     object: &mut serde_json::Map<String, JsonValue>,
 ) -> JoseWireResult<SensitiveJwk> {
-    let crv = take_required_jwk_string(object, "crv")?;
-    let x = take_required_jwk_string(object, "x")?;
-    let alg = take_optional_jwk_string(object, "alg")?;
-    let use_ = take_optional_jwk_string(object, "use")?;
-    let kid = take_optional_jwk_string(object, "kid")?;
+    let crv = take_required_jwk_string(object, KEY_CRV)?;
+    let x = take_required_jwk_string(object, KEY_X)?;
+    let alg = take_optional_jwk_string(object, KEY_ALG)?;
+    let use_ = take_optional_jwk_string(object, KEY_USE)?;
+    let kid = take_optional_jwk_string(object, KEY_KID)?;
     Ok(SensitiveJwk(Jwk::Okp(OkpJwk {
         kty: kty.into_string(),
         crv: crv.into_string(),
@@ -137,10 +128,10 @@ fn akp_jwk_from_object(
     kty: WipeString,
     object: &mut serde_json::Map<String, JsonValue>,
 ) -> JoseWireResult<SensitiveJwk> {
-    let alg = take_required_jwk_string(object, "alg")?;
-    let public_key = take_required_jwk_string(object, "pub")?;
-    let use_ = take_optional_jwk_string(object, "use")?;
-    let kid = take_optional_jwk_string(object, "kid")?;
+    let alg = take_required_jwk_string(object, KEY_ALG)?;
+    let public_key = take_required_jwk_string(object, KEY_PUBLIC_KEY)?;
+    let use_ = take_optional_jwk_string(object, KEY_USE)?;
+    let kid = take_optional_jwk_string(object, KEY_KID)?;
     Ok(SensitiveJwk(Jwk::Akp(AkpJwk {
         kty: kty.into_string(),
         alg: alg.into_string(),
@@ -175,20 +166,20 @@ const fn invalid_jwk_error() -> JoseWireError {
 fn validate_jwk_operation(value: &JsonValue, operation: JwkOperation) -> JoseWireResult<()> {
     let object = value.as_object().ok_or(invalid_jwk_error())?;
     if object
-        .get("use")
-        .is_some_and(|value| value.as_str() != Some("sig"))
+        .get(KEY_USE)
+        .is_some_and(|value| value.as_str() != Some(usage::SIG))
     {
         return Err(JoseWireError::primitive_internal(
             JoseErrorReason::JOSE_ERROR_REASON_JWT_ALGORITHM_MISMATCH,
         ));
     }
-    let Some(key_ops) = object.get("key_ops") else {
+    let Some(key_ops) = object.get(usage::KEY_OPS) else {
         return Ok(());
     };
     let key_ops = key_ops.as_array().ok_or(invalid_jwk_error())?;
     let required = match operation {
-        JwkOperation::Sign => "sign",
-        JwkOperation::Verify => "verify",
+        JwkOperation::Sign => usage::SIGN,
+        JwkOperation::Verify => usage::VERIFY,
     };
     // RFC 7517 §4.3 prohibits duplicate operations, even when the
     // repeated operation is unrelated to the requested use. Each preceding
@@ -197,19 +188,10 @@ fn validate_jwk_operation(value: &JsonValue, operation: JwkOperation) -> JoseWir
         if key_ops.iter().take(index).any(|previous| previous == entry) {
             return Err(invalid_jwk_error());
         }
-        if entry.as_str().is_none_or(|name| {
-            ![
-                "sign",
-                "verify",
-                "encrypt",
-                "decrypt",
-                "wrapKey",
-                "unwrapKey",
-                "deriveKey",
-                "deriveBits",
-            ]
-            .contains(&name)
-        }) {
+        if entry
+            .as_str()
+            .is_none_or(|name| !usage::OPERATIONS.contains(&name))
+        {
             return Err(JoseWireError::primitive_internal(
                 JoseErrorReason::JOSE_ERROR_REASON_JWT_ALGORITHM_MISMATCH,
             ));

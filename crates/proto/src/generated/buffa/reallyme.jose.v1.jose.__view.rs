@@ -5394,6 +5394,9 @@ impl<'a> ::buffa::MessageName for JoseOperationResponseView<'a> {
 /// Rust adapter: wire.rs#decode_json
 /// Rust capability: operation_contract/providers.rs#OperationProviders
 /// Rust capability: operation_contract/providers.rs#BuiltinProviders
+/// TypeScript capability: sdk-models.ts#ReallyMeJoseWasmProvider
+/// WASM transport: executeOperation = protobuf
+/// WASM transport: executeOperationJson = protojson
 #[derive(Clone, Default)]
 pub struct JoseOperationRequestView<'a> {
     pub operation: ::core::option::Option<
@@ -18654,14 +18657,15 @@ impl<'a> ::buffa::MessageName for JoseJwtSignWithProviderRequestView<'a> {
 ::buffa::unsafe_impl_view_lifetime_parametric!(JoseJwtSignWithProviderRequestView);
 /// Shared signing preparation for SDK-owned or hardware-held keys. Neither
 /// operation carries a private key or creates a global capability registry.
-/// Only EdDSA, ES256 and ES256K are admitted. Input signer_handle fields must
-/// be absent: the calling SDK retains its provider until completion.
-/// Swift capability: CryptoSignatureProvider.swift#ReallyMeJOSESignatureProvider
-/// Kotlin capability: SignatureProvider.kt#ReallyMeJoseSignatureProvider
-/// TypeScript capability: signature-provider.ts#ReallyMeJoseSignatureProvider
+/// The calling SDK retains its provider until completion. Input signer_handle
+/// fields must be absent. ML-DSA uses the exact signing input without prehashing.
+/// Swift capability: Domain.swift#ReallyMeJOSESignatureProvider
+/// Kotlin capability: Domain.kt#ReallyMeJoseSignatureProvider
+/// TypeScript capability: sdk-models.ts#ReallyMeJoseSignatureProvider
 #[derive(Clone, Default)]
 pub struct JoseExternalSignatureInputView<'a> {
-    /// SENSITIVE: trusted provider public key; compressed SEC1 for EC, raw Ed25519.
+    /// SENSITIVE: trusted provider public key. EC uses compressed SEC1.
+    /// Ed25519 and ML-DSA use raw public key bytes.
     /// JWT input must bind the same key through its public JWK.
     ///
     /// Field 3: `public_key`
@@ -19674,7 +19678,7 @@ impl<'a> ::buffa::MessageName for JoseExternalSignaturePrepareResponseView<'a> {
 /// the returned signature against public_key before assembling a compact token.
 /// No caller-supplied preparation result is trusted. Native ECDSA signers may
 /// return canonical DER for ES256; fixed-width r||s is accepted for ES256 and
-/// ES256K, and EdDSA requires its fixed-width RFC 8032 signature.
+/// ES256K. EdDSA and ML-DSA require their fixed-width signatures.
 #[derive(Clone, Default)]
 pub struct JoseExternalSignatureCompleteRequestView<'a> {
     /// Field 1: `input`
@@ -25822,6 +25826,9 @@ impl<'a> ::buffa::sensitive::Zeroize for JoseJwkThumbprintSha256RequestView<'a> 
         __requires_view_wipe_owner::<
             super::super::__buffa::view::JoseJwkThumbprintOctMembersView<'a>,
         >();
+        __requires_view_wipe_owner::<
+            super::super::__buffa::view::JoseJwkThumbprintAkpMembersView<'a>,
+        >();
         ::buffa::sensitive::Zeroize::zeroize(&mut self.key);
     }
 }
@@ -25985,6 +25992,37 @@ impl<'a> ::buffa::MessageView<'a> for JoseJwkThumbprintSha256RequestView<'a> {
                     );
                 }
             }
+            5u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                let __sub_ctx = ctx.descend()?;
+                let sub = ::buffa::types::borrow_bytes(&mut cur)?;
+                if let ::core::option::Option::Some(
+                    super::super::__buffa::view::oneof::jose_jwk_thumbprint_sha256request::Key::Akp(
+                        ref mut existing,
+                    ),
+                ) = view.key
+                {
+                    ::buffa::MessageView::merge_into_view(
+                        &mut **existing,
+                        sub,
+                        __sub_ctx,
+                    )?;
+                } else {
+                    view.key = ::core::option::Option::Some(
+                        super::super::__buffa::view::oneof::jose_jwk_thumbprint_sha256request::Key::Akp(
+                            ::buffa::alloc::boxed::Box::new(
+                                <super::super::__buffa::view::JoseJwkThumbprintAkpMembersView as ::buffa::MessageView>::decode_view_ctx(
+                                    sub,
+                                    __sub_ctx,
+                                )?,
+                            ),
+                        ),
+                    );
+                }
+            }
             _ => {
                 ::buffa::encoding::skip_unknown_field(tag, &mut cur, ctx)?;
             }
@@ -26055,6 +26093,15 @@ impl<'a> ::buffa::MessageView<'a> for JoseJwkThumbprintSha256RequestView<'a> {
                                 ),
                             )
                         }
+                        super::super::__buffa::view::oneof::jose_jwk_thumbprint_sha256request::Key::Akp(
+                            v,
+                        ) => {
+                            super::super::__buffa::oneof::jose_jwk_thumbprint_sha256request::Key::Akp(
+                                ::buffa::alloc::boxed::Box::new(
+                                    v.to_owned_from_source(__buffa_src)?,
+                                ),
+                            )
+                        }
                     },
                 )
             }
@@ -26102,6 +26149,16 @@ impl<'a> ::buffa::ViewEncode<'a> for JoseJwkThumbprintSha256RequestView<'a> {
                             + inner as u64;
                 }
                 super::super::__buffa::view::oneof::jose_jwk_thumbprint_sha256request::Key::Oct(
+                    x,
+                ) => {
+                    let __slot = __cache.reserve();
+                    let inner = x.compute_size(__cache);
+                    __cache.set(__slot, inner);
+                    size
+                        += 1u64 + ::buffa::encoding::varint_len(inner as u64) as u64
+                            + inner as u64;
+                }
+                super::super::__buffa::view::oneof::jose_jwk_thumbprint_sha256request::Key::Akp(
                     x,
                 ) => {
                     let __slot = __cache.reserve();
@@ -26165,6 +26222,16 @@ impl<'a> ::buffa::ViewEncode<'a> for JoseJwkThumbprintSha256RequestView<'a> {
                     );
                     x.write_to(__cache, buf);
                 }
+                super::super::__buffa::view::oneof::jose_jwk_thumbprint_sha256request::Key::Akp(
+                    x,
+                ) => {
+                    ::buffa::types::put_len_delimited_header(
+                        5u32,
+                        u64::from(__cache.consume_next()),
+                        buf,
+                    );
+                    x.write_to(__cache, buf);
+                }
             }
         }
     }
@@ -26209,6 +26276,11 @@ impl<'__a> ::serde::Serialize for JoseJwkThumbprintSha256RequestView<'__a> {
                 ) => {
                     __map.serialize_entry("oct", v)?;
                 }
+                super::super::__buffa::view::oneof::jose_jwk_thumbprint_sha256request::Key::Akp(
+                    v,
+                ) => {
+                    __map.serialize_entry("akp", v)?;
+                }
             }
         }
         __map.end()
@@ -26223,6 +26295,192 @@ impl<'a> ::buffa::MessageName for JoseJwkThumbprintSha256RequestView<'a> {
 ::buffa::impl_default_view_instance!(JoseJwkThumbprintSha256RequestView);
 ::buffa::impl_view_reborrow!(JoseJwkThumbprintSha256RequestView);
 ::buffa::unsafe_impl_view_lifetime_parametric!(JoseJwkThumbprintSha256RequestView);
+/// RFC 9964 section 6 includes alg in the public thumbprint.
+#[derive(Clone, Default)]
+pub struct JoseJwkThumbprintAkpMembersView<'a> {
+    /// SENSITIVE: caller-owned key metadata.
+    ///
+    /// Field 1: `alg`
+    pub alg: &'a str,
+    /// SENSITIVE: base64url text of the JWK pub member.
+    ///
+    /// Field 2: `public_key`
+    pub public_key: &'a str,
+}
+impl<'a> ::core::fmt::Debug for JoseJwkThumbprintAkpMembersView<'a> {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+        f.debug_struct("JoseJwkThumbprintAkpMembersView")
+            .field("alg", &::core::format_args!("[REDACTED]"))
+            .field("public_key", &::core::format_args!("[REDACTED]"))
+            .finish()
+    }
+}
+impl<'a> ::buffa::sensitive::Zeroize for JoseJwkThumbprintAkpMembersView<'a> {
+    fn zeroize(&mut self) {}
+}
+impl<'a> ::buffa::sensitive::ZeroizeOnDrop for JoseJwkThumbprintAkpMembersView<'a> {}
+impl<'a> ::core::ops::Drop for JoseJwkThumbprintAkpMembersView<'a> {
+    fn drop(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
+    }
+}
+impl<'a> ::buffa::MessageView<'a> for JoseJwkThumbprintAkpMembersView<'a> {
+    type Owned = super::super::JoseJwkThumbprintAkpMembers;
+    fn decode_view(buf: &'a [u8]) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+        let __limit = ::core::cell::Cell::new(::buffa::DEFAULT_UNKNOWN_FIELD_LIMIT);
+        let __elem = ::core::cell::Cell::new(::buffa::DEFAULT_ELEMENT_MEMORY_LIMIT);
+        <Self as ::buffa::MessageView>::decode_view_ctx(
+            buf,
+            ::buffa::DecodeContext::new(::buffa::RECURSION_LIMIT, &__limit)
+                .with_element_memory(&__elem),
+        )
+    }
+    fn decode_view_with_ctx(
+        buf: &'a [u8],
+        ctx: ::buffa::DecodeContext<'_>,
+    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+        <Self as ::buffa::MessageView>::decode_view_ctx(buf, ctx)
+    }
+    #[inline]
+    fn merge_view_field(
+        &mut self,
+        tag: ::buffa::encoding::Tag,
+        cur: &'a [u8],
+        _before_tag: &'a [u8],
+        ctx: ::buffa::DecodeContext<'_>,
+    ) -> ::core::result::Result<&'a [u8], ::buffa::DecodeError> {
+        let _ = ctx;
+        #[allow(unused_variables)]
+        let view = self;
+        let mut cur = cur;
+        match tag.field_number() {
+            1u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                view.alg = ::buffa::types::borrow_str(&mut cur)?;
+            }
+            2u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                view.public_key = ::buffa::types::borrow_str(&mut cur)?;
+            }
+            _ => {
+                ::buffa::encoding::skip_unknown_field(tag, &mut cur, ctx)?;
+            }
+        }
+        ::core::result::Result::Ok(cur)
+    }
+    fn to_owned_message(
+        &self,
+    ) -> ::core::result::Result<
+        super::super::JoseJwkThumbprintAkpMembers,
+        ::buffa::DecodeError,
+    > {
+        self.to_owned_from_source(None)
+    }
+    #[allow(
+        clippy::useless_conversion,
+        clippy::needless_update,
+        clippy::field_reassign_with_default
+    )]
+    fn to_owned_from_source(
+        &self,
+        __buffa_src: ::core::option::Option<&::buffa::bytes::Bytes>,
+    ) -> ::core::result::Result<
+        super::super::JoseJwkThumbprintAkpMembers,
+        ::buffa::DecodeError,
+    > {
+        #[allow(unused_imports)]
+        use ::buffa::alloc::string::ToString as _;
+        let _ = __buffa_src;
+        let mut __owned = <super::super::JoseJwkThumbprintAkpMembers as ::core::default::Default>::default();
+        __owned.alg = ::buffa::ProtoString::copy_from_str(self.alg);
+        __owned.public_key = ::buffa::ProtoString::copy_from_str(self.public_key);
+        ::core::result::Result::Ok(__owned)
+    }
+}
+impl<'a> ::buffa::ViewEncode<'a> for JoseJwkThumbprintAkpMembersView<'a> {
+    #[allow(clippy::needless_borrow, clippy::let_and_return)]
+    fn compute_size(&self, _cache: &mut ::buffa::SizeCache) -> u32 {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        let mut size = 0u64;
+        if !self.alg.is_empty() {
+            size += 1u64 + ::buffa::types::string_encoded_len(&self.alg) as u64;
+        }
+        if !self.public_key.is_empty() {
+            size += 1u64 + ::buffa::types::string_encoded_len(&self.public_key) as u64;
+        }
+        ::buffa::saturate_size(size)
+    }
+    #[allow(clippy::needless_borrow)]
+    fn write_to(
+        &self,
+        _cache: &mut ::buffa::SizeCache,
+        buf: &mut impl ::buffa::EncodeSink,
+    ) {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        if !self.alg.is_empty() {
+            ::buffa::types::put_string_field(1u32, &self.alg, buf);
+        }
+        if !self.public_key.is_empty() {
+            ::buffa::types::put_string_field(2u32, &self.public_key, buf);
+        }
+    }
+}
+/// Serializes this view as protobuf JSON.
+///
+/// Implicit-presence fields with default values are omitted, `required`
+/// fields are always emitted, explicit-presence (`optional`) fields are
+/// emitted only when set, bytes fields are base64-encoded, and enum
+/// values are their proto name strings.
+///
+/// This impl uses `serialize_map(None)` because the number of emitted
+/// fields depends on default-omission rules; serializers that require
+/// known map lengths (e.g. `bincode`) will return a runtime error.
+/// Use the owned message type for those formats.
+impl<'__a> ::serde::Serialize for JoseJwkThumbprintAkpMembersView<'__a> {
+    fn serialize<__S: ::serde::Serializer>(
+        &self,
+        __s: __S,
+    ) -> ::core::result::Result<__S::Ok, __S::Error> {
+        use ::serde::ser::SerializeMap as _;
+        let mut __map = __s.serialize_map(::core::option::Option::None)?;
+        if !::buffa::json_helpers::skip_if::is_empty_str(self.alg) {
+            __map
+                .serialize_entry(
+                    "alg",
+                    &::buffa::json_helpers::StringPolicyJson::<
+                        crate::SecretString,
+                    >::new(self.alg),
+                )?;
+        }
+        if !::buffa::json_helpers::skip_if::is_empty_str(self.public_key) {
+            __map
+                .serialize_entry(
+                    "publicKey",
+                    &::buffa::json_helpers::StringPolicyJson::<
+                        crate::SecretString,
+                    >::new(self.public_key),
+                )?;
+        }
+        __map.end()
+    }
+}
+impl<'a> ::buffa::MessageName for JoseJwkThumbprintAkpMembersView<'a> {
+    const PACKAGE: &'static str = "reallyme.jose.v1";
+    const NAME: &'static str = "JoseJwkThumbprintAkpMembers";
+    const FULL_NAME: &'static str = "reallyme.jose.v1.JoseJwkThumbprintAkpMembers";
+    const TYPE_URL: &'static str = "type.googleapis.com/reallyme.jose.v1.JoseJwkThumbprintAkpMembers";
+}
+::buffa::impl_default_view_instance!(JoseJwkThumbprintAkpMembersView);
+::buffa::impl_view_reborrow!(JoseJwkThumbprintAkpMembersView);
+::buffa::unsafe_impl_view_lifetime_parametric!(JoseJwkThumbprintAkpMembersView);
 #[derive(Clone, Default)]
 pub struct JoseJwkThumbprintEcMembersView<'a> {
     /// SENSITIVE: caller-owned key metadata.

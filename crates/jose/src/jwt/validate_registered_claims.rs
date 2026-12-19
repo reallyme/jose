@@ -6,21 +6,7 @@ use serde_json::{Map as JsonMap, Value as JsonValue};
 
 use super::{JwtError, JwtRegisteredClaim, JwtTemporalClaim, JwtTemporalValidationPolicy};
 
-/// Registered-claims policy for verifier-grade signed JWT processing.
-///
-/// An expected audience is mandatory because signature and time validation do
-/// not establish that a token was issued for the current recipient. Issuer and
-/// subject constraints are optional, but become required claims when supplied.
-///
-/// This type intentionally does not implement `Debug`: expected claim values
-/// can be correlating identifiers and must not be copied into diagnostics.
-#[derive(Clone, Copy)]
-pub struct JwtClaimsValidationPolicy<'a> {
-    temporal_policy: JwtTemporalValidationPolicy,
-    expected_audience: &'a str,
-    expected_issuer: Option<&'a str>,
-    expected_subject: Option<&'a str>,
-}
+include!("validate_registered_claims.JwtClaimsValidationPolicy.rs");
 
 impl<'a> JwtClaimsValidationPolicy<'a> {
     /// Builds a signed-JWT registered-claims validation policy.

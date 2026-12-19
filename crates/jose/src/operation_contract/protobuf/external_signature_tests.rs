@@ -74,14 +74,7 @@ fn fixture(algorithm: JwtAlgorithm, jwt: bool) -> JoseExternalSignatureInput {
             r#"{{ "typ":"custom+jwt", "alg":"{}" }}"#,
             algorithm.as_str()
         );
-        let algorithm = match algorithm {
-            JwtAlgorithm::Eddsa => JoseExternalJwsAlgorithm::Eddsa,
-            JwtAlgorithm::Es256 => JoseExternalJwsAlgorithm::Es256,
-            JwtAlgorithm::Es256k => JoseExternalJwsAlgorithm::Es256k,
-            _ => {
-                panic!("JWT fixture required for ML-DSA")
-            }
-        };
+        let algorithm = crate::jws::external_jws_algorithm(algorithm.as_str()).expect("JWS suite");
         Operation::Jws(Box::new(
             JoseJwsSignWithProviderRequest::default()
                 .with_algorithm(algorithm)
@@ -126,7 +119,10 @@ fn all_algorithms_and_both_operations_preserve_exact_bytes_and_verify() {
         JwtAlgorithm::Eddsa,
         JwtAlgorithm::Es256,
         JwtAlgorithm::Es256k,
-    ] {
+    ]
+    .into_iter()
+    .chain(ML_DSA_SUITES)
+    {
         for jwt in [false, true] {
             let input = fixture(algorithm, jwt);
             let preparation = prepared(&input);

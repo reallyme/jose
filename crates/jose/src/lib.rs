@@ -12,16 +12,15 @@
 //! # Example
 //!
 //! ```
-//! use reallyme_jose::jwt::{decode_unsigned_jwt, encode_unsigned_jwt};
+//! use reallyme_jose::jwt::{decode_unsigned_jwt, encode_unsigned_jwt, RegisteredClaims};
 //!
-//! let claims = serde_json::json!({
-//!     "iss": "did:me:issuer",
-//!     "sub": "alice",
-//! });
+//! let mut claims = RegisteredClaims::default();
+//! claims.iss = Some("did:me:issuer".into());
+//! claims.sub = Some("alice".into());
 //! let compact = encode_unsigned_jwt(&claims)?;
-//! let decoded: serde_json::Value = decode_unsigned_jwt(&compact)?;
+//! let decoded: RegisteredClaims = decode_unsigned_jwt(&compact)?;
 //!
-//! assert_eq!(decoded.get("sub"), Some(&serde_json::json!("alice")));
+//! assert_eq!(decoded.sub, claims.sub);
 //! # Ok::<(), reallyme_jose::jwt::JwtError>(())
 //! ```
 //!

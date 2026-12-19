@@ -12,7 +12,11 @@ use crate::api::contract::{
     JoseInspectedCompactJws, JoseJwsInspectRequest, JoseJwsSignWithProviderRequest,
     JoseJwsVerifyWithProviderRequest, JoseVerifyResult,
 };
-use crate::generated_contract::ExternalJwsAlgorithm;
+use crate::generated_contract::{ExternalJwsAlgorithm, JwtAlgorithm};
+use crate::jwk::{
+    member_names::{AKP, HEADER_ALG, HEADER_JWK, KEY_KTY, KEY_USE, PRIVATE_JWK_MEMBER_NAMES},
+    JwkThumbprintMembers,
+};
 use crate::measure_encoding::base64url_len;
 use crate::wire::{JoseWireError, JoseWireResult};
 
@@ -22,6 +26,18 @@ use super::{
     parse_compact::{build_sig_structure, parse_compact_jws, MAX_COMPACT_JWS_BYTES},
     parse_header::forbidden_protected_member,
 };
+
+fn akp_suite(algorithm: ExternalJwsAlgorithm) -> Option<JwtAlgorithm> {
+    JwtAlgorithm::from_jose_name(algorithm.as_str())
+        .filter(|suite| suite.akp_public_key_len().is_some())
+}
+
+fn required_width(algorithm: ExternalJwsAlgorithm) -> Option<usize> {
+    if algorithm == ExternalJwsAlgorithm::Hs256 {
+        return Some(HS256_TAG_BYTES);
+    }
+    akp_suite(algorithm).map(JwtAlgorithm::signature_len)
+}
 
 /// Selects an exact JOSE signature registration for an external provider.
 ///
@@ -75,7 +91,7 @@ impl PreparedCompactJws {
 
     pub(crate) fn complete(self, signature: &[u8]) -> JoseWireResult<JoseCompactResult> {
         if signature.is_empty()
-            || (self.algorithm == ExternalJwsAlgorithm::Hs256 && signature.len() != HS256_TAG_BYTES)
+            || required_width(self.algorithm).is_some_and(|width| signature.len() != width)
         {
             return Err(primitive(Reason::JwsBadRawSignature));
         }
@@ -110,6 +126,9 @@ pub(crate) fn prepare_compact_jws(
         return Err(primitive(Reason::JwsHeaderMismatch));
     }
 
+    if let Some(width) = required_width(expected) {
+        check_signed_length(encoded_prefix, width, limit)?;
+    }
     let protected = Zeroizing::new(bytes_to_base64url(header));
     let attached = Zeroizing::new(bytes_to_base64url(payload));
     let signing_input = build_sig_structure(&protected, &attached, length_overflow())?;
@@ -179,7 +198,7 @@ pub fn verify_compact_jws_with_provider<E: From<JoseWireError>, T>(
     let input = request.input.as_option().ok_or_else(invalid_compact)?;
     let mut parsed = inspect_compact_jws(input)?;
     let algorithm = validate_header(&parsed.protected_header_json, request.allow_embedded_jwk)?;
-    if algorithm == ExternalJwsAlgorithm::Hs256 && parsed.signature.len() != HS256_TAG_BYTES {
+    if required_width(algorithm).is_some_and(|width| parsed.signature.len() != width) {
         return Err(primitive(Reason::JwsBadRawSignature).into());
     }
     let signing_input_len =
@@ -206,27 +225,49 @@ fn validate_header(
     let fields = parsed.as_object().ok_or_else(mismatch)?;
     if fields
         .keys()
-        .any(|name| forbidden_protected_member(name) && !(name == "jwk" && allow_embedded_jwk))
+        .any(|name| forbidden_protected_member(name) && !(name == HEADER_JWK && allow_embedded_jwk))
     {
         return Err(mismatch());
     }
-    if let Some(jwk) = fields.get("jwk") {
+    let algorithm = fields
+        .get(HEADER_ALG)
+        .and_then(serde_json::Value::as_str)
+        .and_then(ExternalJwsAlgorithm::from_jose_name)
+        .ok_or_else(mismatch)?;
+    if let Some(jwk) = fields.get(HEADER_JWK) {
         let jwk = jwk.as_object().ok_or_else(mismatch)?;
-        if ["d", "k", "p", "q", "dp", "dq", "qi", "oth"]
+        if PRIVATE_JWK_MEMBER_NAMES
             .iter()
             .any(|field| jwk.contains_key(*field))
         {
             return Err(mismatch());
         }
+        // An embedded AKP is public metadata and never selects a trusted key.
+        if let Some(suite) = akp_suite(algorithm) {
+            let JwkThumbprintMembers::Akp {
+                alg,
+                public_key: encoded,
+            } = JwkThumbprintMembers::from_object(jwk).map_err(|_| mismatch())?
+            else {
+                return Err(mismatch());
+            };
+            let len = suite.akp_public_key_len().ok_or_else(mismatch)?;
+            if alg != suite.as_str()
+                || jwk
+                    .get(KEY_USE)
+                    .is_some_and(|value| value.as_str() != Some(crate::jwk::usage::SIG))
+                || Some(encoded.len()) != base64url_len(len)
+                || decode_segment(encoded, Reason::JwsHeaderMismatch)?.len() != len
+            {
+                return Err(mismatch());
+            }
+        } else if jwk.get(KEY_KTY).and_then(serde_json::Value::as_str) == Some(AKP) {
+            return Err(mismatch());
+        }
     }
-    let algorithm = fields
-        .get("alg")
-        .and_then(serde_json::Value::as_str)
-        .and_then(ExternalJwsAlgorithm::from_jose_name)
-        .ok_or_else(mismatch)?;
     // A symmetric MAC has no public embedded verification key. Refuse this
     // combination even when an asymmetric caller enables embedded JWKs.
-    if algorithm == ExternalJwsAlgorithm::Hs256 && fields.contains_key("jwk") {
+    if algorithm == ExternalJwsAlgorithm::Hs256 && fields.contains_key(HEADER_JWK) {
         return Err(mismatch());
     }
     Ok(algorithm)

@@ -136,6 +136,30 @@ public object JoseJwkThumbprintSha256RequestKt {
     public fun hasOct(): kotlin.Boolean {
       return _builder.hasOct()
     }
+
+    /**
+     * `.reallyme.jose.v1.JoseJwkThumbprintAkpMembers akp = 5 [json_name = "akp"];`
+     */
+    public var akp: me.really.jose.v1.JoseJwkThumbprintAkpMembers
+      @kotlin.jvm.JvmName("getAkp")
+        get() = _builder.akp
+      @kotlin.jvm.JvmName("setAkp")
+        set(value) {
+        _builder.akp = value
+      }
+    /**
+     * `.reallyme.jose.v1.JoseJwkThumbprintAkpMembers akp = 5 [json_name = "akp"];`
+     */
+    public fun clearAkp() {
+      _builder.clearAkp()
+    }
+    /**
+     * `.reallyme.jose.v1.JoseJwkThumbprintAkpMembers akp = 5 [json_name = "akp"];`
+     * @return Whether the akp field is set.
+     */
+    public fun hasAkp(): kotlin.Boolean {
+      return _builder.hasAkp()
+    }
     public val keyCase: me.really.jose.v1.JoseJwkThumbprintSha256Request.KeyCase
     @kotlin.jvm.JvmName("getKeyCase")
       get() = _builder.keyCase
@@ -159,3 +183,6 @@ public val me.really.jose.v1.JoseJwkThumbprintSha256RequestOrBuilder.rsaOrNull: 
 
 public val me.really.jose.v1.JoseJwkThumbprintSha256RequestOrBuilder.octOrNull: me.really.jose.v1.JoseJwkThumbprintOctMembers?
   get() = if (hasOct()) getOct() else null
+
+public val me.really.jose.v1.JoseJwkThumbprintSha256RequestOrBuilder.akpOrNull: me.really.jose.v1.JoseJwkThumbprintAkpMembers?
+  get() = if (hasAkp()) getAkp() else null

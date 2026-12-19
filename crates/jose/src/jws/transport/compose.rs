@@ -10,19 +10,7 @@ use crate::api::contract::{JoseJwsTransportComposeBudgets, JoseJwsTransportPolic
 
 use super::{admit, JwsTransportErrorReason as Error};
 
-/// Borrowed projection of the schema-defined unauthenticated composer request.
-pub struct ComposeCompactJwsRequest<'a> {
-    /// Original protected-member text, including any admitted dots.
-    pub protected_header: &'a str,
-    /// Original payload-member text, including any admitted dots.
-    pub payload: &'a str,
-    /// Original signature-member text, including any admitted dots.
-    pub signature: &'a str,
-    /// Independent empty-string and character admission for each member.
-    pub policy: &'a JoseJwsTransportPolicy,
-    /// Aggregate member input and composed output budgets, in UTF-8 bytes.
-    pub budgets: &'a JoseJwsTransportComposeBudgets,
-}
+include!("compose.ComposeCompactJwsRequest.rs");
 
 include!("compose.UnauthenticatedCompactJws.rs");
 

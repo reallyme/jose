@@ -107,7 +107,7 @@ impl PreparedJweEncryptionKey {
     pub(crate) fn ephemeral_curve(&self) -> Option<&str> {
         self.epk
             .as_ref()
-            .and_then(|value| value.get("crv"))
+            .and_then(|value| value.get(crate::jwk::member_names::KEY_CRV))
             .and_then(JsonValue::as_str)
     }
 

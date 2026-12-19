@@ -110,3 +110,75 @@ fn jwk_thumbprint_errors_remain_operation_scoped_and_digest_length_is_validated(
     }
     Ok(())
 }
+
+#[test]
+fn rfc9964_appendix_a_jose_examples() -> Result<(), Box<dyn std::error::Error>> {
+    use reallyme_codec::base64url::bytes_to_base64url;
+    use reallyme_crypto::dispatch::derive_keypair;
+    use reallyme_jose::api::contract::{
+        __buffa::oneof::{
+            jose_jwk_thumbprint_sha256request::Key, jose_jwk_thumbprint_sha256response::Outcome,
+        },
+        JoseJwkThumbprintAkpMembers, JoseJwkThumbprintSha256Request,
+    };
+
+    // RFC 9964 Appendix A.1, Figures 3–5. Derive the public keys from
+    // the published zero seed so the fixtures need only the original JWS.
+    for (suite, algorithm, compact) in [
+        (
+            Algorithm::MlDsa44,
+            JoseSignatureAlgorithm::MlDsa44,
+            include_str!("../../../../vectors/rfc9964-44.jws"),
+        ),
+        (
+            Algorithm::MlDsa65,
+            JoseSignatureAlgorithm::MlDsa65,
+            include_str!("../../../../vectors/rfc9964-65.jws"),
+        ),
+        (
+            Algorithm::MlDsa87,
+            JoseSignatureAlgorithm::MlDsa87,
+            include_str!("../../../../vectors/rfc9964-87.jws"),
+        ),
+    ] {
+        let (public, _seed) = derive_keypair(suite, &[0; 32])?;
+        let verify = operation(RequestOperation::JwsVerify(Box::new(
+            JoseJwsVerifyRequest::default()
+                .with_algorithm(algorithm)
+                .with_compact(compact.trim_end())
+                .with_public_key(public.as_slice()),
+        )));
+        let (header, payload) = decode_verify_result(&assert_route_parity(
+            &verify,
+            JoseOperationKind::JwsVerify,
+            [2; 12],
+        )?)?;
+        assert_eq!(
+            payload,
+            "It’s a dangerous business, Frodo, going out your door.".as_bytes()
+        );
+        let header: serde_json::Value = serde_json::from_slice(&header)?;
+        let members = JoseJwkThumbprintAkpMembers::default()
+            .with_alg(
+                header
+                    .get("alg")
+                    .and_then(serde_json::Value::as_str)
+                    .unwrap_or_default(),
+            )
+            .with_public_key(bytes_to_base64url(&public));
+        let request = operation(RequestOperation::JwkThumbprintSha256(Box::new(
+            JoseJwkThumbprintSha256Request::default().with_key(Key::Akp(Box::new(members))),
+        )));
+        let response = assert_canonical_route_parity(
+            &request,
+            JoseOperationKind::JwkThumbprintSha256,
+            [1; 12],
+        )?;
+        assert!(
+            matches!(response.response.as_ref(), Some(Response::JwkThumbprintSha256(value))
+            if matches!(value.outcome.as_ref(), Some(Outcome::Result(result))
+                if header.get("kid").and_then(serde_json::Value::as_str) == Some(bytes_to_base64url(&result.digest).as_str())))
+        );
+    }
+    Ok(())
+}

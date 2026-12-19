@@ -13,23 +13,7 @@ use crate::{resolve_algorithm::JwtAlgorithm, Jwk};
 
 use super::error::JwtError;
 
-#[derive(Debug, Clone, Serialize)]
-pub(crate) struct JwtHeader {
-    /// JOSE `alg` value.
-    pub alg: String,
-
-    /// Optional JOSE `typ` value.
-    #[serde(rename = "typ", skip_serializing_if = "Option::is_none")]
-    pub typ: Option<String>,
-
-    /// Optional JOSE key identifier.
-    #[serde(rename = "kid", skip_serializing_if = "Option::is_none")]
-    pub kid: Option<String>,
-
-    /// Whether an embedded key header was present in the untrusted input.
-    #[serde(skip)]
-    pub embedded_key_header: bool,
-}
+include!("validate_header.JwtHeader.rs");
 
 impl Drop for JwtHeader {
     fn drop(&mut self) {
@@ -39,69 +23,7 @@ impl Drop for JwtHeader {
     }
 }
 
-impl<'de> Deserialize<'de> for JwtHeader {
-    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
-    where
-        D: serde::Deserializer<'de>,
-    {
-        deserializer.deserialize_map(JwtHeaderVisitor)
-    }
-}
-
-struct JwtHeaderVisitor;
-
-impl<'de> Visitor<'de> for JwtHeaderVisitor {
-    type Value = JwtHeader;
-
-    fn expecting(&self, formatter: &mut Formatter<'_>) -> std::fmt::Result {
-        formatter.write_str("a JWT JOSE header object")
-    }
-
-    fn visit_map<A>(self, mut map: A) -> Result<Self::Value, A::Error>
-    where
-        A: MapAccess<'de>,
-    {
-        let mut seen = BTreeSet::new();
-        let mut alg = None;
-        let mut typ = None;
-        let mut kid = None;
-        let mut embedded_key_header = false;
-
-        while let Some(key) = map.next_key::<String>()? {
-            if !seen.insert(key.clone()) {
-                return Err(serde::de::Error::custom(JwtError::InvalidHeader));
-            }
-
-            match key.as_str() {
-                "alg" => alg = Some(map.next_value()?),
-                "typ" => typ = Some(map.next_value()?),
-                "kid" => kid = Some(map.next_value()?),
-                "jwk" | "x5c" => {
-                    embedded_key_header = true;
-                    let _ = map.next_value::<IgnoredAny>()?;
-                }
-                name if forbidden_signed_header_member(name) => {
-                    let _ = map.next_value::<IgnoredAny>()?;
-                    return Err(serde::de::Error::custom(JwtError::InvalidHeader));
-                }
-                _ => {
-                    let _ = map.next_value::<IgnoredAny>()?;
-                }
-            }
-        }
-
-        Ok(JwtHeader {
-            alg: alg.ok_or_else(|| serde::de::Error::custom(JwtError::InvalidHeader))?,
-            typ,
-            kid,
-            embedded_key_header,
-        })
-    }
-}
-
-pub(super) fn forbidden_signed_header_member(name: &str) -> bool {
-    matches!(name, "b64" | "crit" | "cty" | "zip" | "jku" | "x5u")
-}
+include!("validate_header.reader.rs");
 
 pub(super) fn validate_signed_header(
     algorithm: &str,
@@ -149,13 +71,7 @@ fn jwt_typ_matches(actual: &str, accepted: &str) -> bool {
     crate::match_media_type::match_media_type(actual, accepted)
 }
 
-/// JOSE header options used when encoding signed JWTs.
-/// Cloning creates another metadata owner that is wiped independently on drop.
-#[derive(Clone, Zeroize, ZeroizeOnDrop)]
-pub struct JwtHeaderEncodeOptions {
-    /// Optional JOSE `typ` value to emit.
-    pub(super) typ: Option<String>,
-}
+include!("validate_header.JwtHeaderEncodeOptions.rs");
 
 impl core::fmt::Debug for JwtHeaderEncodeOptions {
     fn fmt(&self, formatter: &mut Formatter<'_>) -> core::fmt::Result {
@@ -177,17 +93,7 @@ impl JwtHeaderEncodeOptions {
     }
 }
 
-/// JOSE header validation policy for signed JWT verification.
-#[derive(Debug, Clone, Copy)]
-pub struct JwtHeaderValidationOptions<'a> {
-    /// Allows signed JWTs that omit `typ`.
-    allow_missing_typ: bool,
-    /// Allows embedded `jwk` or `x5c` headers.
-    allow_embedded_key_header: bool,
-    /// Accepted `typ` media types. Comparison is ASCII case-insensitive and
-    /// treats the optional `application/` prefix as equivalent.
-    accepted_typ_values: &'a [&'a str],
-}
+include!("validate_header.JwtHeaderValidationOptions.rs");
 
 impl<'a> JwtHeaderValidationOptions<'a> {
     /// Builds a signed-JWT header validation policy.

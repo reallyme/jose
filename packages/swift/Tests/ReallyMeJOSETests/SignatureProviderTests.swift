@@ -22,6 +22,14 @@ private func publicJWK(
     try ReallyMeJwk.toJcs(ReallyMeJwk.toJwk(algorithm: curve, publicKey: provider.publicKey)).utf8)
 }
 
+// Base64URL decoding here only inspects public test fixtures.
+private func decoded(_ value: Substring) -> Data? {
+  let text = value.replacingOccurrences(of: "-", with: "+").replacingOccurrences(
+    of: "_", with: "/")
+  let padding = (4 - text.count % 4) % 4
+  return Data(base64Encoded: text + String(repeating: "=", count: padding))
+}
+
 @Test func cryptoSDKProvidersMatchRawJWTAndPreserveExactJWSBytes() throws {
   let jose = try configuredJOSE()
   var secret = [UInt8](repeating: 23, count: 32)
@@ -42,13 +50,6 @@ private func publicJWK(
     let jws = try jose.signJWS(protectedHeaderJSON: header, payload: claims, provider: provider)
     let members = jws.split(separator: ".", omittingEmptySubsequences: false)
     #expect(members.count == 3)
-    // Base64URL decoding here only inspects public test fixtures.
-    func decoded(_ value: Substring) -> Data? {
-      let text = value.replacingOccurrences(of: "-", with: "+").replacingOccurrences(
-        of: "_", with: "/")
-      let padding = (4 - text.count % 4) % 4
-      return Data(base64Encoded: text + String(repeating: "=", count: padding))
-    }
     #expect(decoded(members[0]) == Data(header))
     #expect(decoded(members[1]) == Data(claims))
     _ = try jose.verifyJWT(
@@ -58,7 +59,7 @@ private func publicJWK(
 
 @Test func mlDsaCryptoProvidersSignAkpJwts() throws {
   let jose = try configuredJOSE()
-  var secret = [UInt8](repeating: 23, count: 32)
+  var secret = [UInt8](repeating: 0, count: 32)
   defer { ReallyMeJOSEMemory.clearOwned(&secret) }
   let claims = Array("{\"sub\":\"synthetic\"}".utf8)
   let suites: [(ReallyMeJOSESignatureAlgorithm, ReallyMeJwkAlgorithm, Int)] = [
@@ -67,6 +68,13 @@ private func publicJWK(
   for (algorithm, jwkAlgorithm, encodedSignatureBytes) in suites {
     let provider = try ReallyMeJOSECryptoSignatureProvider(algorithm: algorithm, privateKey: secret)
     defer { provider.close() }
+    var root = URL(fileURLWithPath: #filePath)
+    for _ in 0..<5 { root.deleteLastPathComponent() }
+    let vector = root.appendingPathComponent(
+      "vectors/rfc9964-\(jwkAlgorithm.rawValue.suffix(2)).jws")
+    let published = try String(contentsOf: vector, encoding: .ascii).trimmingCharacters(
+      in: .newlines)
+    try jose.verifyJWS(algorithm: algorithm, compact: published, publicKey: provider.publicKey)
     let jwk = try publicJWK(provider, jwkAlgorithm)
     let compact = try jose.signJWT(claimsJSON: claims, jwkJSON: jwk, provider: provider)
     let rawKeyCompact = try jose.signJWT(claimsJSON: claims, jwkJSON: jwk, privateKey: secret)
@@ -76,10 +84,13 @@ private func publicJWK(
       compact: compact, jwkJSON: jwk, publicKey: provider.publicKey,
       verification: .signatureOnly)
     #expect(result == claims)
-    let header = Array("{\"alg\":\"\(jwkAlgorithm.rawValue)\"}".utf8)
-    #expect(throws: ReallyMeJOSEError.jose(reason: .providerUnsupported)) {
-      _ = try jose.signJWS(protectedHeaderJSON: header, payload: claims, provider: provider)
-    }
+    let rawJWS = try jose.signJWS(algorithm: algorithm, privateKey: secret, payload: claims)
+    let encoded = try #require(rawJWS.split(separator: ".").first)
+    let header = try #require(decoded(encoded))
+    let jws = try jose.signJWS(
+      protectedHeaderJSON: Array(header), payload: claims, provider: provider)
+    try jose.verifyJWS(algorithm: algorithm, compact: jws, publicKey: provider.publicKey)
+    #expect(jws == rawJWS)
   }
 }
 

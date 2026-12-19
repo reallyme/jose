@@ -58,6 +58,18 @@ fn schema_parity_and_invalid_values() {
             Contract::JOSE_EXTERNAL_JWS_ALGORITHM_HS256,
             ExternalJwsAlgorithm::Hs256,
         ),
+        (
+            Contract::JOSE_EXTERNAL_JWS_ALGORITHM_ML_DSA_44,
+            ExternalJwsAlgorithm::MlDsa44,
+        ),
+        (
+            Contract::JOSE_EXTERNAL_JWS_ALGORITHM_ML_DSA_65,
+            ExternalJwsAlgorithm::MlDsa65,
+        ),
+        (
+            Contract::JOSE_EXTERNAL_JWS_ALGORITHM_ML_DSA_87,
+            ExternalJwsAlgorithm::MlDsa87,
+        ),
     ];
     for (contract, native) in cases {
         assert_eq!(

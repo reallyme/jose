@@ -262,3 +262,55 @@ fn high_s_variant(signature: [u8; 64]) -> [u8; 64] {
     assert_eq!(borrow, 0);
     malleated
 }
+
+#[test]
+fn ml_dsa_binds_the_suite_key_and_exact_signing_input() {
+    use super::{sign_jws, JwsSignErrorReason};
+    use reallyme_codec::base64url::base64url_to_bytes;
+
+    for (suite, other, expanded_bytes) in [
+        (JwsAlgorithm::MlDsa44, JwsAlgorithm::MlDsa65, 2560),
+        (JwsAlgorithm::MlDsa65, JwsAlgorithm::MlDsa87, 4032),
+        (JwsAlgorithm::MlDsa87, JwsAlgorithm::MlDsa44, 4896),
+    ] {
+        let (public, seed) = generate_keypair(suite.suite().backend()).unwrap();
+        for size in [0, 31, 33, expanded_bytes] {
+            let result = sign_jws(suite, &vec![0; size], "payload");
+            assert_eq!(
+                result.err().unwrap().reason(),
+                JwsSignErrorReason::SignFailed
+            );
+        }
+        let compact = sign_jws(suite, &seed, "payload").unwrap().into_string();
+        let verify = |alg, token: &str, key: &[u8]| verify_jws(alg, token, key);
+        assert_eq!(
+            verify(suite, &compact, &public).unwrap().payload(),
+            b"payload"
+        );
+        assert_eq!(
+            expect_verify_error(verify(other, &compact, &public)).reason(),
+            JwsVerifyErrorReason::HeaderMismatch
+        );
+        let (input, encoded) = compact.rsplit_once('.').unwrap();
+        let mut signature = base64url_to_bytes(encoded).unwrap();
+        let mut wrong_key = public.clone();
+        wrong_key[0] ^= 1;
+        for key in [wrong_key.as_slice(), &public[1..], &[]] {
+            assert_eq!(
+                expect_verify_error(verify(suite, &compact, key)).reason(),
+                JwsVerifyErrorReason::InvalidSignature
+            );
+        }
+        signature[0] ^= 1;
+        for changed in [
+            format!("{input}.{}", bytes_to_base64url(&signature)),
+            format!("{input}.{}", bytes_to_base64url(&signature[1..])),
+            format!("{input}A.{encoded}"),
+        ] {
+            assert_eq!(
+                expect_verify_error(verify(suite, &changed, &public)).reason(),
+                JwsVerifyErrorReason::InvalidSignature
+            );
+        }
+    }
+}

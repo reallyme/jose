@@ -1,0 +1,76 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+//
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.jose.json.v1;
+
+// Wire spellings for the required members of each thumbprint oneof arm.
+// The field names bind to JoseJwkThumbprintSha256Request.key.
+message JwkKeyTypes {
+  string ec = 1 [json_name = "EC"];
+  string okp = 2 [json_name = "OKP"];
+  string rsa = 3 [json_name = "RSA"];
+  string oct = 4;
+  string akp = 5 [json_name = "AKP"];
+}
+
+// The transport uses public_key to avoid reserved words in generated APIs.
+message JwkMembers {
+  string kty = 1;
+  string alg = 2;
+  string public_key = 3 [json_name = "pub", debug_redact = true];
+  string crv = 4 [debug_redact = true];
+  string x = 5 [debug_redact = true];
+  string y = 6 [debug_redact = true];
+  string e = 7 [debug_redact = true];
+  string n = 8 [debug_redact = true];
+  string k = 9 [debug_redact = true];
+  optional string use = 10;
+  optional string kid = 11 [debug_redact = true];
+}
+
+// Presence alone prohibits these fields in public verification material.
+message PrivateJwkMembers {
+  string d = 1 [debug_redact = true];
+  string p = 2 [debug_redact = true];
+  string q = 3 [debug_redact = true];
+  string dp = 4 [debug_redact = true];
+  string dq = 5 [debug_redact = true];
+  string qi = 6 [debug_redact = true];
+  string oth = 7 [debug_redact = true];
+  string k = 8 [debug_redact = true];
+  string priv = 9 [debug_redact = true];
+  string private_key = 10 [debug_redact = true];
+  string secret_key = 11 [debug_redact = true];
+}
+
+message CompactJwsHeader {
+  string alg = 1;
+  optional JwkMembers jwk = 2 [debug_redact = true];
+}
+
+// ECDH-ES permits only the public coordinates and their curve identity.
+message PublicEphemeralJwk {
+  string key_type = 1 [json_name = "kty"];
+  string curve = 2 [json_name = "crv"];
+  string x = 3 [debug_redact = true];
+  string y = 4 [debug_redact = true];
+}
+
+message JwkUsage {
+  string sig = 1;
+  repeated string key_ops = 2 [json_name = "key_ops"];
+}
+
+message JwkOperations {
+  string sign = 1;
+  string verify = 2;
+  string encrypt = 3;
+  string decrypt = 4;
+  string wrap_key = 5;
+  string unwrap_key = 6;
+  string derive_key = 7;
+  string derive_bits = 8;
+}

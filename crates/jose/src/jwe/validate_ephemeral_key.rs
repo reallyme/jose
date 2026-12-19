@@ -6,12 +6,7 @@ use crate::JsonValue;
 
 use super::JweError;
 
-pub(super) struct PublicEphemeralJwk<'a> {
-    pub(super) key_type: &'a str,
-    pub(super) curve: &'a str,
-    pub(super) x: &'a str,
-    pub(super) y: &'a str,
-}
+include!("validate_ephemeral_key.PublicEphemeralJwk.rs");
 
 impl<'a> TryFrom<&'a JsonValue> for PublicEphemeralJwk<'a> {
     type Error = JweError;
@@ -22,26 +17,6 @@ impl<'a> TryFrom<&'a JsonValue> for PublicEphemeralJwk<'a> {
             object.get(name).and_then(JsonValue::as_str)
         })
     }
-}
-
-fn read_public_members<'a>(
-    member_count: usize,
-    read: impl Fn(&str) -> Option<&'a str>,
-) -> Result<PublicEphemeralJwk<'a>, JweError> {
-    const PUBLIC_MEMBER_COUNT: usize = 4;
-    // The four named, string-valued members exhaust the map. Any extra
-    // member, including a private scalar, must increase its size or replace
-    // a required member. Apply this to caller-constructed headers as well.
-    if member_count != PUBLIC_MEMBER_COUNT {
-        return Err(JweError::InvalidKeyAgreementKey);
-    }
-
-    Ok(PublicEphemeralJwk {
-        key_type: read("kty").ok_or(JweError::InvalidKeyAgreementKey)?,
-        curve: read("crv").ok_or(JweError::InvalidKeyAgreementKey)?,
-        x: read("x").ok_or(JweError::InvalidKeyAgreementKey)?,
-        y: read("y").ok_or(JweError::InvalidKeyAgreementKey)?,
-    })
 }
 
 #[derive(Clone, Copy)]
@@ -75,7 +50,7 @@ impl EphemeralCurve {
     }
 
     pub(super) fn validate_identity(self, key_type: &[u8], curve: &[u8]) -> Result<(), JweError> {
-        if key_type == b"EC" && curve == self.name().as_bytes() {
+        if key_type == crate::jwk::member_names::EC.as_bytes() && curve == self.name().as_bytes() {
             Ok(())
         } else {
             Err(JweError::InvalidKeyAgreementKey)

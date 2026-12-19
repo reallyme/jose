@@ -7,15 +7,25 @@
 use crate::api::contract::JoseJweContentEncryptionAlgorithm as Contract;
 
 /// Closed native view of the schema's JoseJweContentEncryptionAlgorithm selector.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[derive(Clone, Copy, Debug, Eq, PartialEq, serde::Serialize)]
 #[non_exhaustive]
 pub enum JweContentEncryptionAlgorithm {
     /// Schema-defined A128GCM identity.
+    #[serde(rename = "A128GCM")]
     A128Gcm,
     /// Schema-defined A192GCM identity.
+    #[serde(rename = "A192GCM")]
     A192Gcm,
     /// Schema-defined A256GCM identity.
+    #[serde(rename = "A256GCM")]
     A256Gcm,
+}
+
+impl<'de> serde::Deserialize<'de> for JweContentEncryptionAlgorithm {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let label = <String as serde::Deserialize>::deserialize(deserializer)?;
+        Self::parse(&label).map_err(serde::de::Error::custom)
+    }
 }
 
 impl TryFrom<buffa::EnumValue<crate::api::contract::JoseJweContentEncryptionAlgorithm>>

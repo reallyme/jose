@@ -6,19 +6,10 @@ import { ReallyMeCryptoError, ReallyMeEd25519, ReallyMeMlDsa, ReallyMeP256Ecdsa,
 import { ReallyMeJoseError, ReallyMeJoseSdkErrorCode } from "./errors.js";
 import { postQuantumSignature } from "./proto/contract-values.js";
 import { JoseErrorReason, JoseSignatureAlgorithm, JoseSignatureEncoding } from "./proto/generated/reallyme/jose/v1/jose_pb.js";
-import type { JoseExternalSignatureCompleteRequest } from "./proto/generated/reallyme/jose/v1/jose_pb.js";
+import type { ReallyMeJoseSignatureProvider } from "./sdk-models.js";
 import { borrowBytes, invalidInput } from "./validate.js";
 
-/** Process-local capability for the schema's external-signature operations.
- * The provider owns its key; returned signatures transfer ownership to JOSE.
- * A provider signs the full message, including the single SHA-256 step for EC.
- */
-export interface ReallyMeJoseSignatureProvider {
-  readonly algorithm: JoseSignatureAlgorithm;
-  readonly publicKey: Uint8Array;
-  sign(message: Uint8Array): Readonly<Pick<JoseExternalSignatureCompleteRequest, "signature" | "encoding">>
-    | Promise<Readonly<Pick<JoseExternalSignatureCompleteRequest, "signature" | "encoding">>>;
-}
+export type { ReallyMeJoseSignatureProvider } from "./sdk-models.js";
 
 /** Imports a software key into the published Crypto SDK. Dispose clears the owned copy.
  * ML-DSA takes a FIPS 204 seed. SLH-DSA takes the expanded FIPS 205 private key.

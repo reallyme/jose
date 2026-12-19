@@ -14,11 +14,11 @@ public inline fun joseExternalSignatureInput(block: me.really.jose.v1.JoseExtern
  * ```
  * Shared signing preparation for SDK-owned or hardware-held keys. Neither
  * operation carries a private key or creates a global capability registry.
- * Only EdDSA, ES256 and ES256K are admitted. Input signer_handle fields must
- * be absent: the calling SDK retains its provider until completion.
- * Swift capability: CryptoSignatureProvider.swift#ReallyMeJOSESignatureProvider
- * Kotlin capability: SignatureProvider.kt#ReallyMeJoseSignatureProvider
- * TypeScript capability: signature-provider.ts#ReallyMeJoseSignatureProvider
+ * The calling SDK retains its provider until completion. Input signer_handle
+ * fields must be absent. ML-DSA uses the exact signing input without prehashing.
+ * Swift capability: Domain.swift#ReallyMeJOSESignatureProvider
+ * Kotlin capability: Domain.kt#ReallyMeJoseSignatureProvider
+ * TypeScript capability: sdk-models.ts#ReallyMeJoseSignatureProvider
  * ```
  *
  * Protobuf type `reallyme.jose.v1.JoseExternalSignatureInput`
@@ -89,7 +89,8 @@ public object JoseExternalSignatureInputKt {
 
     /**
      * ```
-     * SENSITIVE: trusted provider public key; compressed SEC1 for EC, raw Ed25519.
+     * SENSITIVE: trusted provider public key. EC uses compressed SEC1.
+     * Ed25519 and ML-DSA use raw public key bytes.
      * JWT input must bind the same key through its public JWK.
      * ```
      *
@@ -104,7 +105,8 @@ public object JoseExternalSignatureInputKt {
       }
     /**
      * ```
-     * SENSITIVE: trusted provider public key; compressed SEC1 for EC, raw Ed25519.
+     * SENSITIVE: trusted provider public key. EC uses compressed SEC1.
+     * Ed25519 and ML-DSA use raw public key bytes.
      * JWT input must bind the same key through its public JWK.
      * ```
      *

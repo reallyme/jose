@@ -4,7 +4,6 @@
 
 //! Canonical compact-JWS signing semantics.
 
-use reallyme_crypto::core::Algorithm as CryptoAlgorithm;
 use reallyme_crypto::dispatch::sign as dispatch_sign;
 use thiserror::Error;
 use zeroize::Zeroizing;
@@ -75,15 +74,21 @@ pub(crate) fn sign_jws(
                 })?
                 .to_vec(),
         ),
-        JwsAlgorithm::Eddsa => Zeroizing::new(
+        JwsAlgorithm::Eddsa
+        | JwsAlgorithm::MlDsa44
+        | JwsAlgorithm::MlDsa65
+        | JwsAlgorithm::MlDsa87 => Zeroizing::new(
             dispatch_sign(
-                CryptoAlgorithm::Ed25519,
+                algorithm.suite().backend(),
                 private_key,
                 &signing_input.signing_input,
             )
             .map_err(|_| JwsSignError::new(JwsSignErrorReason::SignFailed))?,
         ),
     };
+    if signature.len() != algorithm.suite().signature_len() {
+        return Err(JwsSignError::new(JwsSignErrorReason::SignFailed));
+    }
     let compact = encode_compact_jws(signing_input, &signature).map_err(map_signing_input_error)?;
     Ok(SignedCompactJws(compact))
 }

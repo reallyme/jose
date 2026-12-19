@@ -12,9 +12,9 @@ import org.junit.jupiter.api.Test;
 
 final class ReallyMeJoseJavaTest {
   @Test
-  void preCompressionHeaderPolicyConstructorRemainsAvailable() {
+  void emptyCompressionPolicyDisablesCompression() {
     try (ReallyMeJoseJweHeaderPolicy policy =
-        new ReallyMeJoseJweHeaderPolicy(false, null, null, null, null, null)) {
+        new ReallyMeJoseJweHeaderPolicy(false, null, null, null, null, null, java.util.Collections.emptyList())) {
       assertTrue(policy.getAllowedCompressionAlgorithms().isEmpty());
     }
   }

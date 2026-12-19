@@ -100,6 +100,7 @@ mod sealed {
     impl Sealed for v1::JoseJwtClaimsParseResult {}
     impl Sealed for v1::JoseJwtClaimsParseResponse {}
     impl Sealed for v1::JoseJwkThumbprintSha256Request {}
+    impl Sealed for v1::JoseJwkThumbprintAkpMembers {}
     impl Sealed for v1::JoseJwkThumbprintEcMembers {}
     impl Sealed for v1::JoseJwkThumbprintOkpMembers {}
     impl Sealed for v1::JoseJwkThumbprintRsaMembers {}

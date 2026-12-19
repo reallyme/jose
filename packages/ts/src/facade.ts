@@ -2,13 +2,13 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+import { JWS_ALGORITHMS } from "./proto/contract-values.js";
 import { create } from "@bufbuild/protobuf";
 import {
   JoseJweCompressionAlgorithm,
   JoseJweContentEncryptionAlgorithm,
   JoseJweKeyManagementAlgorithm,
   JoseOperationRequestSchema,
-  JoseSignatureAlgorithm,
 } from "./proto/generated/reallyme/jose/v1/jose_pb.js";
 import {
   ensureAggregateLength,
@@ -37,91 +37,27 @@ import {
   withResponse,
 } from "./facade-support.js";
 
-export type ReallyMeJoseJwtHeaderPolicy = Readonly<{
-  allowMissingType?: boolean;
-  allowEmbeddedKeyHeaders?: boolean;
-  acceptedTypes?: ReadonlyArray<string>;
-}>;
+import type {
+  ReallyMeJoseDecryptJweOptions,
+  ReallyMeJoseEncryptJweOptions,
+  ReallyMeJoseSignJwsOptions,
+  ReallyMeJoseSignJwtOptions,
+  ReallyMeJoseVerifyJwsOptions,
+  ReallyMeJoseVerifyJwtOptions,
+} from "./sdk-models.js";
 
-export type ReallyMeJoseJwtClaimsPolicy = Readonly<{
-  requireExpiration?: boolean;
-  requireNotBefore?: boolean;
-  requireIssuedAt?: boolean;
-  clockSkewSeconds?: bigint;
-  maximumFutureIssuedAtSkewSeconds?: bigint;
-  verificationTimeUnixSeconds: bigint;
-  expectedAudience: string;
-  expectedIssuer?: string;
-  expectedSubject?: string;
-}>;
-
-export type ReallyMeJoseJweHeaderPolicy = Readonly<{
-  requireKeyIdentifier?: boolean;
-  expectedKeyIdentifier?: string;
-  expectedType?: string;
-  expectedContentType?: string;
-  expectedAgreementPartyUInfo?: Uint8Array;
-  expectedAgreementPartyVInfo?: Uint8Array;
-  allowedCompressionAlgorithms?: ReadonlyArray<JoseJweCompressionAlgorithm>;
-}>;
-
-export type ReallyMeJoseSignJwsOptions = Readonly<{
-  algorithm: JoseSignatureAlgorithm;
-  privateKey: Uint8Array;
-  payload: Uint8Array;
-}>;
-
-export type ReallyMeJoseVerifyJwsOptions = Readonly<{
-  algorithm: JoseSignatureAlgorithm;
-  compact: string;
-  publicKey: Uint8Array;
-}>;
-
-export type ReallyMeJoseSignJwtOptions = Readonly<{
-  claimsJson: Uint8Array;
-  jwkJson: Uint8Array;
-  privateKey: Uint8Array;
-  headerOptions?: ReallyMeJoseJwtHeaderOptions;
-}>;
-
-export type ReallyMeJoseJwtHeaderOptions = Readonly<{
-  type?: string;
-}>;
-
-export type ReallyMeJoseVerifyJwtOptions = Readonly<{
-  compact: string;
-  jwkJson: Uint8Array;
-  publicKey: Uint8Array;
-  headerPolicy?: ReallyMeJoseJwtHeaderPolicy;
-  verification: import("./contract-verification.js").ReallyMeJoseJwtVerification;
-}>;
-
-export type ReallyMeJoseEncryptJweOptions = Readonly<{
-  keyManagementAlgorithm: JoseJweKeyManagementAlgorithm;
-  contentEncryptionAlgorithm: JoseJweContentEncryptionAlgorithm;
-  key: Uint8Array;
-  plaintext: Uint8Array;
-  keyIdentifier?: string;
-  agreementPartyUInfo?: Uint8Array;
-  agreementPartyVInfo?: Uint8Array;
-  type?: string;
-  contentType?: string;
-  compressionAlgorithm?: JoseJweCompressionAlgorithm;
-}>;
-
-export type ReallyMeJoseDecryptJweOptions = Readonly<{
-  compact: string;
-  keyManagementAlgorithm: JoseJweKeyManagementAlgorithm;
-  contentEncryptionAlgorithm: JoseJweContentEncryptionAlgorithm;
-  key: Uint8Array;
-  headerPolicy?: ReallyMeJoseJweHeaderPolicy;
-}>;
-
+export type {
+  ReallyMeJoseJweHeaderPolicy,
+  ReallyMeJoseJwtClaimsPolicy,
+  ReallyMeJoseJwtHeaderOptions,
+  ReallyMeJoseJwtHeaderPolicy,
+  ReallyMeJoseSignJwtOptions,
+} from "./sdk-models.js";
 
 export const ReallyMeJose = Object.freeze({
   signJws(options: ReallyMeJoseSignJwsOptions): string {
     ensureObjectFields(options, SIGN_JWS_FIELDS);
-    validateAlgorithm(options.algorithm, [JoseSignatureAlgorithm.EDDSA, JoseSignatureAlgorithm.ES256, JoseSignatureAlgorithm.ES256K]);
+    validateAlgorithm(options.algorithm, JWS_ALGORITHMS);
     const owners: Uint8Array[] = [];
     try {
       const privateKey = ownedBytes(options.privateKey, owners);
@@ -142,7 +78,7 @@ export const ReallyMeJose = Object.freeze({
 
   verifyJws(options: ReallyMeJoseVerifyJwsOptions): void {
     ensureObjectFields(options, VERIFY_JWS_FIELDS);
-    validateAlgorithm(options.algorithm, [JoseSignatureAlgorithm.EDDSA, JoseSignatureAlgorithm.ES256, JoseSignatureAlgorithm.ES256K]);
+    validateAlgorithm(options.algorithm, JWS_ALGORITHMS);
     ensureString(options.compact);
     const owners: Uint8Array[] = [];
     try {

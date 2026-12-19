@@ -28,6 +28,9 @@ public inline fun joseOperationRequest(block: me.really.jose.v1.JoseOperationReq
  * Rust adapter: wire.rs#decode_json
  * Rust capability: operation_contract/providers.rs#OperationProviders
  * Rust capability: operation_contract/providers.rs#BuiltinProviders
+ * TypeScript capability: sdk-models.ts#ReallyMeJoseWasmProvider
+ * WASM transport: executeOperation = protobuf
+ * WASM transport: executeOperationJson = protojson
  * ```
  *
  * Protobuf type `reallyme.jose.v1.JoseOperationRequest`
@@ -263,9 +266,6 @@ public object JoseOperationRequestKt {
      * Rust adapter: jwt/verify.rs#decode_verify_jwt_signature_only
      * Rust adapter: jwt/verify.rs#decode_verify_jwt_signature_only_with_header_validation
      * Rust adapter: jwt/verify.rs#decode_verify_jwt_claims_json_signature_only_with_header_validation
-     * Rust adapter: jwt/verify.rs#decode_verify_jwt_with_temporal_validation
-     * Rust adapter: jwt/verify.rs#decode_verify_jwt_with_temporal_validation_and_header_validation
-     * Rust adapter: jwt/verify.rs#decode_verify_jwt_claims_json_with_temporal_validation_and_header_validation
      * Rust adapter: jwt/verify.rs#decode_verify_jwt_with_claims_validation
      * Rust adapter: jwt/verify.rs#decode_verify_jwt_with_claims_validation_and_header_validation
      * Rust adapter: jwt/verify.rs#decode_verify_jwt_claims_json_with_claims_validation_and_header_validation
@@ -285,9 +285,6 @@ public object JoseOperationRequestKt {
      * Rust adapter: jwt/verify.rs#decode_verify_jwt_signature_only
      * Rust adapter: jwt/verify.rs#decode_verify_jwt_signature_only_with_header_validation
      * Rust adapter: jwt/verify.rs#decode_verify_jwt_claims_json_signature_only_with_header_validation
-     * Rust adapter: jwt/verify.rs#decode_verify_jwt_with_temporal_validation
-     * Rust adapter: jwt/verify.rs#decode_verify_jwt_with_temporal_validation_and_header_validation
-     * Rust adapter: jwt/verify.rs#decode_verify_jwt_claims_json_with_temporal_validation_and_header_validation
      * Rust adapter: jwt/verify.rs#decode_verify_jwt_with_claims_validation
      * Rust adapter: jwt/verify.rs#decode_verify_jwt_with_claims_validation_and_header_validation
      * Rust adapter: jwt/verify.rs#decode_verify_jwt_claims_json_with_claims_validation_and_header_validation
@@ -303,9 +300,6 @@ public object JoseOperationRequestKt {
      * Rust adapter: jwt/verify.rs#decode_verify_jwt_signature_only
      * Rust adapter: jwt/verify.rs#decode_verify_jwt_signature_only_with_header_validation
      * Rust adapter: jwt/verify.rs#decode_verify_jwt_claims_json_signature_only_with_header_validation
-     * Rust adapter: jwt/verify.rs#decode_verify_jwt_with_temporal_validation
-     * Rust adapter: jwt/verify.rs#decode_verify_jwt_with_temporal_validation_and_header_validation
-     * Rust adapter: jwt/verify.rs#decode_verify_jwt_claims_json_with_temporal_validation_and_header_validation
      * Rust adapter: jwt/verify.rs#decode_verify_jwt_with_claims_validation
      * Rust adapter: jwt/verify.rs#decode_verify_jwt_with_claims_validation_and_header_validation
      * Rust adapter: jwt/verify.rs#decode_verify_jwt_claims_json_with_claims_validation_and_header_validation

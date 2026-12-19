@@ -34,17 +34,17 @@ plugins:
       - target=ts
 
   # The pinned generator sets the SwiftProtobuf runtime floor.
-  - remote: buf.build/apple/swift:v1.41.0
+  - remote: buf.build/apple/swift:v1.44.0
     out: gen/swift
     opt:
       - Visibility=Public
 
   # Generated JVM bindings require at least the corresponding Lite runtime.
-  - remote: buf.build/protocolbuffers/java:v36.2
+  - remote: buf.build/protocolbuffers/java:v37.0
     out: gen/java
     opt:
       - lite
-  - remote: buf.build/protocolbuffers/kotlin:v36.2
+  - remote: buf.build/protocolbuffers/kotlin:v37.0
     out: gen/kotlin
     opt:
       - lite

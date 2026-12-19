@@ -2,7 +2,20 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+// Derived from the protobuf contract. Change the schema and regenerate.
+
 package me.really.jose
+
+import me.really.jose.v1.JoseSignatureEncoding
+
+/** Sign the full message and transfer ownership of the signature to JOSE. */
+public interface ReallyMeJoseSignatureProvider {
+    public val algorithm: ReallyMeJoseSignatureAlgorithm
+    public val encoding: JoseSignatureEncoding
+    public val publicKey: ByteArray
+
+    public fun sign(message: ByteArray): ByteArray
+}
 
 public class ReallyMeJoseJwtHeaderPolicy(
     public val allowMissingType: Boolean,
@@ -24,7 +37,6 @@ public class ReallyMeJoseJwtClaimsPolicy(
     public val expectedSubject: String? = null,
 )
 
-/** Header policy keeps sensitive party information in wipeable arrays. */
 public class ReallyMeJoseJweHeaderPolicy(
     public val requireKeyIdentifier: Boolean = false,
     public val expectedKeyIdentifier: String? = null,
@@ -34,24 +46,6 @@ public class ReallyMeJoseJweHeaderPolicy(
     expectedAgreementPartyVInfo: ByteArray? = null,
     allowedCompressionAlgorithms: List<ReallyMeJoseJweCompressionAlgorithm> = emptyList(),
 ) : AutoCloseable {
-    /** Preserves the pre-compression JVM constructor while keeping compression opt-in. */
-    public constructor(
-        requireKeyIdentifier: Boolean,
-        expectedKeyIdentifier: String?,
-        expectedType: String?,
-        expectedContentType: String?,
-        expectedAgreementPartyUInfo: ByteArray?,
-        expectedAgreementPartyVInfo: ByteArray?,
-    ) : this(
-        requireKeyIdentifier,
-        expectedKeyIdentifier,
-        expectedType,
-        expectedContentType,
-        expectedAgreementPartyUInfo,
-        expectedAgreementPartyVInfo,
-        emptyList(),
-    )
-
     private val ownedAgreementPartyUInfo: ByteArray? = expectedAgreementPartyUInfo?.copyOf()
     private val ownedAgreementPartyVInfo: ByteArray? = expectedAgreementPartyVInfo?.copyOf()
     public val allowedCompressionAlgorithms: List<ReallyMeJoseJweCompressionAlgorithm> =
@@ -68,7 +62,6 @@ public class ReallyMeJoseJweHeaderPolicy(
     }
 }
 
-/** Absent options use JWT; a present options object with null type omits typ. */
 public class ReallyMeJoseJwtHeaderOptions(public val type: String? = null) {
     override fun toString(): String = "ReallyMeJoseJwtHeaderOptions{<redacted>}"
 }

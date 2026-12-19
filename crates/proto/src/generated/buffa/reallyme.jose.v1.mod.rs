@@ -129,6 +129,7 @@ pub mod __buffa {
         reg.register_json_any(super::__JOSE_JWT_CLAIMS_PARSE_RESULT_JSON_ANY);
         reg.register_json_any(super::__JOSE_JWT_CLAIMS_PARSE_RESPONSE_JSON_ANY);
         reg.register_json_any(super::__JOSE_JWK_THUMBPRINT_SHA256REQUEST_JSON_ANY);
+        reg.register_json_any(super::__JOSE_JWK_THUMBPRINT_AKP_MEMBERS_JSON_ANY);
         reg.register_json_any(super::__JOSE_JWK_THUMBPRINT_EC_MEMBERS_JSON_ANY);
         reg.register_json_any(super::__JOSE_JWK_THUMBPRINT_OKP_MEMBERS_JSON_ANY);
         reg.register_json_any(super::__JOSE_JWK_THUMBPRINT_RSA_MEMBERS_JSON_ANY);
@@ -313,6 +314,8 @@ pub use self::__buffa::view::JoseJwtClaimsParseResultView;
 pub use self::__buffa::view::JoseJwtClaimsParseResponseView;
 #[doc(inline)]
 pub use self::__buffa::view::JoseJwkThumbprintSha256RequestView;
+#[doc(inline)]
+pub use self::__buffa::view::JoseJwkThumbprintAkpMembersView;
 #[doc(inline)]
 pub use self::__buffa::view::JoseJwkThumbprintEcMembersView;
 #[doc(inline)]

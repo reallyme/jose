@@ -900,12 +900,15 @@ public nonisolated enum ReallyMeProtoJoseSignatureAlgorithm: SwiftProtobuf.Enum,
 
   /// RFC 9964 Algorithm Key Pairs have an algorithm identifier and no curve.
   /// ML-DSA: 300-399.
+  /// Rust variant: JwsAlgorithm.MlDsa65; label=ML-DSA-65
   /// Rust variant: JwtAlgorithm.MlDsa65; label=ML-DSA-65; backend=MlDsa65; key_type=Akp; public_key_bytes=1952; curve_id=JOSE_NAMED_CURVE_UNSPECIFIED; signature_bytes=3309; encoding_id=JOSE_SIGNATURE_ENCODING_FIXED_WIDTH; raw_provider=false
   case mlDsa65 // = 300
 
+  /// Rust variant: JwsAlgorithm.MlDsa87; label=ML-DSA-87
   /// Rust variant: JwtAlgorithm.MlDsa87; label=ML-DSA-87; backend=MlDsa87; key_type=Akp; public_key_bytes=2592; curve_id=JOSE_NAMED_CURVE_UNSPECIFIED; signature_bytes=4627; encoding_id=JOSE_SIGNATURE_ENCODING_FIXED_WIDTH; raw_provider=false
   case mlDsa87 // = 310
 
+  /// Rust variant: JwsAlgorithm.MlDsa44; label=ML-DSA-44
   /// Rust variant: JwtAlgorithm.MlDsa44; label=ML-DSA-44; backend=MlDsa44; key_type=Akp; public_key_bytes=1312; curve_id=JOSE_NAMED_CURVE_UNSPECIFIED; signature_bytes=2420; encoding_id=JOSE_SIGNATURE_ENCODING_FIXED_WIDTH; raw_provider=false
   case mlDsa44 // = 320
 
@@ -1294,6 +1297,16 @@ public nonisolated enum ReallyMeProtoJoseExternalJwsAlgorithm: SwiftProtobuf.Enu
 
   /// Rust variant: ExternalJwsAlgorithm.Hs256; label=HS256
   case hs256 // = 111
+
+  /// RFC 9964 requires pure ML-DSA with an empty context.
+  /// Rust variant: ExternalJwsAlgorithm.MlDsa44; label=ML-DSA-44
+  case mlDsa44 // = 320
+
+  /// Rust variant: ExternalJwsAlgorithm.MlDsa65; label=ML-DSA-65
+  case mlDsa65 // = 300
+
+  /// Rust variant: ExternalJwsAlgorithm.MlDsa87; label=ML-DSA-87
+  case mlDsa87 // = 310
   case UNRECOGNIZED(Int)
 
   public init() {
@@ -1315,6 +1328,9 @@ public nonisolated enum ReallyMeProtoJoseExternalJwsAlgorithm: SwiftProtobuf.Enu
     case 109: self = .rs384
     case 110: self = .rs512
     case 111: self = .hs256
+    case 300: self = .mlDsa65
+    case 310: self = .mlDsa87
+    case 320: self = .mlDsa44
     default: self = .UNRECOGNIZED(rawValue)
     }
   }
@@ -1334,6 +1350,9 @@ public nonisolated enum ReallyMeProtoJoseExternalJwsAlgorithm: SwiftProtobuf.Enu
     case .rs384: return 109
     case .rs512: return 110
     case .hs256: return 111
+    case .mlDsa65: return 300
+    case .mlDsa87: return 310
+    case .mlDsa44: return 320
     case .UNRECOGNIZED(let i): return i
     }
   }
@@ -1353,6 +1372,9 @@ public nonisolated enum ReallyMeProtoJoseExternalJwsAlgorithm: SwiftProtobuf.Enu
     .rs384,
     .rs512,
     .hs256,
+    .mlDsa44,
+    .mlDsa65,
+    .mlDsa87,
   ]
 
 }
@@ -2701,6 +2723,9 @@ public nonisolated struct ReallyMeProtoJoseOperationResponse: Sendable {
 /// Rust adapter: wire.rs#decode_json
 /// Rust capability: operation_contract/providers.rs#OperationProviders
 /// Rust capability: operation_contract/providers.rs#BuiltinProviders
+/// TypeScript capability: sdk-models.ts#ReallyMeJoseWasmProvider
+/// WASM transport: executeOperation = protobuf
+/// WASM transport: executeOperationJson = protojson
 public nonisolated struct ReallyMeProtoJoseOperationRequest: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -2766,9 +2791,6 @@ public nonisolated struct ReallyMeProtoJoseOperationRequest: Sendable {
   /// Rust adapter: jwt/verify.rs#decode_verify_jwt_signature_only
   /// Rust adapter: jwt/verify.rs#decode_verify_jwt_signature_only_with_header_validation
   /// Rust adapter: jwt/verify.rs#decode_verify_jwt_claims_json_signature_only_with_header_validation
-  /// Rust adapter: jwt/verify.rs#decode_verify_jwt_with_temporal_validation
-  /// Rust adapter: jwt/verify.rs#decode_verify_jwt_with_temporal_validation_and_header_validation
-  /// Rust adapter: jwt/verify.rs#decode_verify_jwt_claims_json_with_temporal_validation_and_header_validation
   /// Rust adapter: jwt/verify.rs#decode_verify_jwt_with_claims_validation
   /// Rust adapter: jwt/verify.rs#decode_verify_jwt_with_claims_validation_and_header_validation
   /// Rust adapter: jwt/verify.rs#decode_verify_jwt_claims_json_with_claims_validation_and_header_validation
@@ -2980,9 +3002,6 @@ public nonisolated struct ReallyMeProtoJoseOperationRequest: Sendable {
     /// Rust adapter: jwt/verify.rs#decode_verify_jwt_signature_only
     /// Rust adapter: jwt/verify.rs#decode_verify_jwt_signature_only_with_header_validation
     /// Rust adapter: jwt/verify.rs#decode_verify_jwt_claims_json_signature_only_with_header_validation
-    /// Rust adapter: jwt/verify.rs#decode_verify_jwt_with_temporal_validation
-    /// Rust adapter: jwt/verify.rs#decode_verify_jwt_with_temporal_validation_and_header_validation
-    /// Rust adapter: jwt/verify.rs#decode_verify_jwt_claims_json_with_temporal_validation_and_header_validation
     /// Rust adapter: jwt/verify.rs#decode_verify_jwt_with_claims_validation
     /// Rust adapter: jwt/verify.rs#decode_verify_jwt_with_claims_validation_and_header_validation
     /// Rust adapter: jwt/verify.rs#decode_verify_jwt_claims_json_with_claims_validation_and_header_validation
@@ -4331,11 +4350,11 @@ public nonisolated struct ReallyMeProtoJoseJwtSignWithProviderRequest: Sendable 
 
 /// Shared signing preparation for SDK-owned or hardware-held keys. Neither
 /// operation carries a private key or creates a global capability registry.
-/// Only EdDSA, ES256 and ES256K are admitted. Input signer_handle fields must
-/// be absent: the calling SDK retains its provider until completion.
-/// Swift capability: CryptoSignatureProvider.swift#ReallyMeJOSESignatureProvider
-/// Kotlin capability: SignatureProvider.kt#ReallyMeJoseSignatureProvider
-/// TypeScript capability: signature-provider.ts#ReallyMeJoseSignatureProvider
+/// The calling SDK retains its provider until completion. Input signer_handle
+/// fields must be absent. ML-DSA uses the exact signing input without prehashing.
+/// Swift capability: Domain.swift#ReallyMeJOSESignatureProvider
+/// Kotlin capability: Domain.kt#ReallyMeJoseSignatureProvider
+/// TypeScript capability: sdk-models.ts#ReallyMeJoseSignatureProvider
 public nonisolated struct ReallyMeProtoJoseExternalSignatureInput: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -4359,7 +4378,8 @@ public nonisolated struct ReallyMeProtoJoseExternalSignatureInput: Sendable {
     set {operation = .jwt(newValue)}
   }
 
-  /// SENSITIVE: trusted provider public key; compressed SEC1 for EC, raw Ed25519.
+  /// SENSITIVE: trusted provider public key. EC uses compressed SEC1.
+  /// Ed25519 and ML-DSA use raw public key bytes.
   /// JWT input must bind the same key through its public JWK.
   public var publicKey: Data = Data()
 
@@ -4451,7 +4471,7 @@ public nonisolated struct ReallyMeProtoJoseExternalSignaturePrepareResponse: Sen
 /// the returned signature against public_key before assembling a compact token.
 /// No caller-supplied preparation result is trusted. Native ECDSA signers may
 /// return canonical DER for ES256; fixed-width r||s is accepted for ES256 and
-/// ES256K, and EdDSA requires its fixed-width RFC 8032 signature.
+/// ES256K. EdDSA and ML-DSA require their fixed-width signatures.
 public nonisolated struct ReallyMeProtoJoseExternalSignatureCompleteRequest: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -5250,6 +5270,14 @@ public nonisolated struct ReallyMeProtoJoseJwkThumbprintSha256Request: Sendable 
     set {key = .oct(newValue)}
   }
 
+  public var akp: ReallyMeProtoJoseJwkThumbprintAkpMembers {
+    get {
+      if case .akp(let v)? = key {return v}
+      return ReallyMeProtoJoseJwkThumbprintAkpMembers()
+    }
+    set {key = .akp(newValue)}
+  }
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public nonisolated enum OneOf_Key: Equatable, Sendable {
@@ -5257,8 +5285,26 @@ public nonisolated struct ReallyMeProtoJoseJwkThumbprintSha256Request: Sendable 
     case okp(ReallyMeProtoJoseJwkThumbprintOkpMembers)
     case rsa(ReallyMeProtoJoseJwkThumbprintRsaMembers)
     case oct(ReallyMeProtoJoseJwkThumbprintOctMembers)
+    case akp(ReallyMeProtoJoseJwkThumbprintAkpMembers)
 
   }
+
+  public init() {}
+}
+
+/// RFC 9964 section 6 includes alg in the public thumbprint.
+public nonisolated struct ReallyMeProtoJoseJwkThumbprintAkpMembers: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  /// SENSITIVE: caller-owned key metadata.
+  public var alg: String = String()
+
+  /// SENSITIVE: base64url text of the JWK pub member.
+  public var publicKey: String = String()
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
 }
@@ -5420,7 +5466,7 @@ nonisolated extension ReallyMeProtoJoseOperationContractVersion: SwiftProtobuf._
 }
 
 nonisolated extension ReallyMeProtoJoseExternalJwsAlgorithm: SwiftProtobuf._ProtoNameProviding {
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0JOSE_EXTERNAL_JWS_ALGORITHM_UNSPECIFIED\0\u{2}d\u{1}JOSE_EXTERNAL_JWS_ALGORITHM_ES256\0\u{1}JOSE_EXTERNAL_JWS_ALGORITHM_ES384\0\u{1}JOSE_EXTERNAL_JWS_ALGORITHM_ES512\0\u{1}JOSE_EXTERNAL_JWS_ALGORITHM_ES256K\0\u{1}JOSE_EXTERNAL_JWS_ALGORITHM_EDDSA\0\u{1}JOSE_EXTERNAL_JWS_ALGORITHM_PS256\0\u{1}JOSE_EXTERNAL_JWS_ALGORITHM_PS384\0\u{1}JOSE_EXTERNAL_JWS_ALGORITHM_PS512\0\u{1}JOSE_EXTERNAL_JWS_ALGORITHM_RS256\0\u{1}JOSE_EXTERNAL_JWS_ALGORITHM_RS384\0\u{1}JOSE_EXTERNAL_JWS_ALGORITHM_RS512\0\u{1}JOSE_EXTERNAL_JWS_ALGORITHM_HS256\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0JOSE_EXTERNAL_JWS_ALGORITHM_UNSPECIFIED\0\u{2}d\u{1}JOSE_EXTERNAL_JWS_ALGORITHM_ES256\0\u{1}JOSE_EXTERNAL_JWS_ALGORITHM_ES384\0\u{1}JOSE_EXTERNAL_JWS_ALGORITHM_ES512\0\u{1}JOSE_EXTERNAL_JWS_ALGORITHM_ES256K\0\u{1}JOSE_EXTERNAL_JWS_ALGORITHM_EDDSA\0\u{1}JOSE_EXTERNAL_JWS_ALGORITHM_PS256\0\u{1}JOSE_EXTERNAL_JWS_ALGORITHM_PS384\0\u{1}JOSE_EXTERNAL_JWS_ALGORITHM_PS512\0\u{1}JOSE_EXTERNAL_JWS_ALGORITHM_RS256\0\u{1}JOSE_EXTERNAL_JWS_ALGORITHM_RS384\0\u{1}JOSE_EXTERNAL_JWS_ALGORITHM_RS512\0\u{1}JOSE_EXTERNAL_JWS_ALGORITHM_HS256\0\u{2}}\u{2}JOSE_EXTERNAL_JWS_ALGORITHM_ML_DSA_65\0\u{2}\u{a}JOSE_EXTERNAL_JWS_ALGORITHM_ML_DSA_87\0\u{2}\u{a}JOSE_EXTERNAL_JWS_ALGORITHM_ML_DSA_44\0")
 }
 
 nonisolated extension ReallyMeProtoJoseNamedCurve: SwiftProtobuf._ProtoNameProviding {
@@ -5794,7 +5840,7 @@ nonisolated extension ReallyMeProtoJoseJwsTransportFrameResponse: SwiftProtobuf.
         var hadOneofValue = false
         if let current = self.outcome {
           hadOneofValue = true
-          if case .result(let m) = current {v = m}
+          if case .result(let m) = current {v = m; self.outcome = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -5807,7 +5853,7 @@ nonisolated extension ReallyMeProtoJoseJwsTransportFrameResponse: SwiftProtobuf.
         var hadOneofValue = false
         if let current = self.outcome {
           hadOneofValue = true
-          if case .error(let m) = current {v = m}
+          if case .error(let m) = current {v = m; self.outcome = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -5866,7 +5912,7 @@ nonisolated extension ReallyMeProtoJoseJwsTransportComposeResponse: SwiftProtobu
         var hadOneofValue = false
         if let current = self.outcome {
           hadOneofValue = true
-          if case .result(let m) = current {v = m}
+          if case .result(let m) = current {v = m; self.outcome = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -5879,7 +5925,7 @@ nonisolated extension ReallyMeProtoJoseJwsTransportComposeResponse: SwiftProtobu
         var hadOneofValue = false
         if let current = self.outcome {
           hadOneofValue = true
-          if case .error(let m) = current {v = m}
+          if case .error(let m) = current {v = m; self.outcome = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -5938,7 +5984,7 @@ nonisolated extension ReallyMeProtoJoseError: SwiftProtobuf.Message, SwiftProtob
         var hadOneofValue = false
         if let current = self.error {
           hadOneofValue = true
-          if case .primitive(let m) = current {v = m}
+          if case .primitive(let m) = current {v = m; self.error = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -5951,7 +5997,7 @@ nonisolated extension ReallyMeProtoJoseError: SwiftProtobuf.Message, SwiftProtob
         var hadOneofValue = false
         if let current = self.error {
           hadOneofValue = true
-          if case .provider(let m) = current {v = m}
+          if case .provider(let m) = current {v = m; self.error = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -5964,7 +6010,7 @@ nonisolated extension ReallyMeProtoJoseError: SwiftProtobuf.Message, SwiftProtob
         var hadOneofValue = false
         if let current = self.error {
           hadOneofValue = true
-          if case .backend(let m) = current {v = m}
+          if case .backend(let m) = current {v = m; self.error = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -6113,7 +6159,7 @@ nonisolated extension ReallyMeProtoJoseOperationResponse: SwiftProtobuf.Message,
         var hadOneofValue = false
         if let current = self.response {
           hadOneofValue = true
-          if case .boundaryError(let m) = current {v = m}
+          if case .boundaryError(let m) = current {v = m; self.response = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -6126,7 +6172,7 @@ nonisolated extension ReallyMeProtoJoseOperationResponse: SwiftProtobuf.Message,
         var hadOneofValue = false
         if let current = self.response {
           hadOneofValue = true
-          if case .jwsSign(let m) = current {v = m}
+          if case .jwsSign(let m) = current {v = m; self.response = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -6139,7 +6185,7 @@ nonisolated extension ReallyMeProtoJoseOperationResponse: SwiftProtobuf.Message,
         var hadOneofValue = false
         if let current = self.response {
           hadOneofValue = true
-          if case .jwsVerify(let m) = current {v = m}
+          if case .jwsVerify(let m) = current {v = m; self.response = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -6152,7 +6198,7 @@ nonisolated extension ReallyMeProtoJoseOperationResponse: SwiftProtobuf.Message,
         var hadOneofValue = false
         if let current = self.response {
           hadOneofValue = true
-          if case .signatureSign(let m) = current {v = m}
+          if case .signatureSign(let m) = current {v = m; self.response = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -6165,7 +6211,7 @@ nonisolated extension ReallyMeProtoJoseOperationResponse: SwiftProtobuf.Message,
         var hadOneofValue = false
         if let current = self.response {
           hadOneofValue = true
-          if case .signatureVerify(let m) = current {v = m}
+          if case .signatureVerify(let m) = current {v = m; self.response = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -6178,7 +6224,7 @@ nonisolated extension ReallyMeProtoJoseOperationResponse: SwiftProtobuf.Message,
         var hadOneofValue = false
         if let current = self.response {
           hadOneofValue = true
-          if case .signatureSuiteInfo(let m) = current {v = m}
+          if case .signatureSuiteInfo(let m) = current {v = m; self.response = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -6191,7 +6237,7 @@ nonisolated extension ReallyMeProtoJoseOperationResponse: SwiftProtobuf.Message,
         var hadOneofValue = false
         if let current = self.response {
           hadOneofValue = true
-          if case .jwsSignWithProvider(let m) = current {v = m}
+          if case .jwsSignWithProvider(let m) = current {v = m; self.response = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -6204,7 +6250,7 @@ nonisolated extension ReallyMeProtoJoseOperationResponse: SwiftProtobuf.Message,
         var hadOneofValue = false
         if let current = self.response {
           hadOneofValue = true
-          if case .jwsVerifyWithProvider(let m) = current {v = m}
+          if case .jwsVerifyWithProvider(let m) = current {v = m; self.response = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -6217,7 +6263,7 @@ nonisolated extension ReallyMeProtoJoseOperationResponse: SwiftProtobuf.Message,
         var hadOneofValue = false
         if let current = self.response {
           hadOneofValue = true
-          if case .jwsInspect(let m) = current {v = m}
+          if case .jwsInspect(let m) = current {v = m; self.response = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -6230,7 +6276,7 @@ nonisolated extension ReallyMeProtoJoseOperationResponse: SwiftProtobuf.Message,
         var hadOneofValue = false
         if let current = self.response {
           hadOneofValue = true
-          if case .jwsFrameUnauthenticated(let m) = current {v = m}
+          if case .jwsFrameUnauthenticated(let m) = current {v = m; self.response = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -6243,7 +6289,7 @@ nonisolated extension ReallyMeProtoJoseOperationResponse: SwiftProtobuf.Message,
         var hadOneofValue = false
         if let current = self.response {
           hadOneofValue = true
-          if case .jwsComposeUnauthenticated(let m) = current {v = m}
+          if case .jwsComposeUnauthenticated(let m) = current {v = m; self.response = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -6256,7 +6302,7 @@ nonisolated extension ReallyMeProtoJoseOperationResponse: SwiftProtobuf.Message,
         var hadOneofValue = false
         if let current = self.response {
           hadOneofValue = true
-          if case .jwsEncodeX509ProtectedHeader(let m) = current {v = m}
+          if case .jwsEncodeX509ProtectedHeader(let m) = current {v = m; self.response = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -6269,7 +6315,7 @@ nonisolated extension ReallyMeProtoJoseOperationResponse: SwiftProtobuf.Message,
         var hadOneofValue = false
         if let current = self.response {
           hadOneofValue = true
-          if case .jwtEncodeUnsigned(let m) = current {v = m}
+          if case .jwtEncodeUnsigned(let m) = current {v = m; self.response = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -6282,7 +6328,7 @@ nonisolated extension ReallyMeProtoJoseOperationResponse: SwiftProtobuf.Message,
         var hadOneofValue = false
         if let current = self.response {
           hadOneofValue = true
-          if case .jwtDecodeUnsigned(let m) = current {v = m}
+          if case .jwtDecodeUnsigned(let m) = current {v = m; self.response = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -6295,7 +6341,7 @@ nonisolated extension ReallyMeProtoJoseOperationResponse: SwiftProtobuf.Message,
         var hadOneofValue = false
         if let current = self.response {
           hadOneofValue = true
-          if case .jwtSign(let m) = current {v = m}
+          if case .jwtSign(let m) = current {v = m; self.response = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -6308,7 +6354,7 @@ nonisolated extension ReallyMeProtoJoseOperationResponse: SwiftProtobuf.Message,
         var hadOneofValue = false
         if let current = self.response {
           hadOneofValue = true
-          if case .jwtVerify(let m) = current {v = m}
+          if case .jwtVerify(let m) = current {v = m; self.response = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -6321,7 +6367,7 @@ nonisolated extension ReallyMeProtoJoseOperationResponse: SwiftProtobuf.Message,
         var hadOneofValue = false
         if let current = self.response {
           hadOneofValue = true
-          if case .jwtSignWithProvider(let m) = current {v = m}
+          if case .jwtSignWithProvider(let m) = current {v = m; self.response = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -6334,7 +6380,7 @@ nonisolated extension ReallyMeProtoJoseOperationResponse: SwiftProtobuf.Message,
         var hadOneofValue = false
         if let current = self.response {
           hadOneofValue = true
-          if case .jwtClaimsParse(let m) = current {v = m}
+          if case .jwtClaimsParse(let m) = current {v = m; self.response = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -6347,7 +6393,7 @@ nonisolated extension ReallyMeProtoJoseOperationResponse: SwiftProtobuf.Message,
         var hadOneofValue = false
         if let current = self.response {
           hadOneofValue = true
-          if case .jweEncrypt(let m) = current {v = m}
+          if case .jweEncrypt(let m) = current {v = m; self.response = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -6360,7 +6406,7 @@ nonisolated extension ReallyMeProtoJoseOperationResponse: SwiftProtobuf.Message,
         var hadOneofValue = false
         if let current = self.response {
           hadOneofValue = true
-          if case .jweDecrypt(let m) = current {v = m}
+          if case .jweDecrypt(let m) = current {v = m; self.response = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -6373,7 +6419,7 @@ nonisolated extension ReallyMeProtoJoseOperationResponse: SwiftProtobuf.Message,
         var hadOneofValue = false
         if let current = self.response {
           hadOneofValue = true
-          if case .jweDeriveKey(let m) = current {v = m}
+          if case .jweDeriveKey(let m) = current {v = m; self.response = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -6386,7 +6432,7 @@ nonisolated extension ReallyMeProtoJoseOperationResponse: SwiftProtobuf.Message,
         var hadOneofValue = false
         if let current = self.response {
           hadOneofValue = true
-          if case .jweEncryptWithProvider(let m) = current {v = m}
+          if case .jweEncryptWithProvider(let m) = current {v = m; self.response = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -6399,7 +6445,7 @@ nonisolated extension ReallyMeProtoJoseOperationResponse: SwiftProtobuf.Message,
         var hadOneofValue = false
         if let current = self.response {
           hadOneofValue = true
-          if case .jweDecryptWithProvider(let m) = current {v = m}
+          if case .jweDecryptWithProvider(let m) = current {v = m; self.response = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -6412,7 +6458,7 @@ nonisolated extension ReallyMeProtoJoseOperationResponse: SwiftProtobuf.Message,
         var hadOneofValue = false
         if let current = self.response {
           hadOneofValue = true
-          if case .jwkThumbprintSha256(let m) = current {v = m}
+          if case .jwkThumbprintSha256(let m) = current {v = m; self.response = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -6425,7 +6471,7 @@ nonisolated extension ReallyMeProtoJoseOperationResponse: SwiftProtobuf.Message,
         var hadOneofValue = false
         if let current = self.response {
           hadOneofValue = true
-          if case .externalSignaturePrepare(let m) = current {v = m}
+          if case .externalSignaturePrepare(let m) = current {v = m; self.response = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -6438,7 +6484,7 @@ nonisolated extension ReallyMeProtoJoseOperationResponse: SwiftProtobuf.Message,
         var hadOneofValue = false
         if let current = self.response {
           hadOneofValue = true
-          if case .externalSignatureComplete(let m) = current {v = m}
+          if case .externalSignatureComplete(let m) = current {v = m; self.response = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -6451,7 +6497,7 @@ nonisolated extension ReallyMeProtoJoseOperationResponse: SwiftProtobuf.Message,
         var hadOneofValue = false
         if let current = self.response {
           hadOneofValue = true
-          if case .contractInfo(let m) = current {v = m}
+          if case .contractInfo(let m) = current {v = m; self.response = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -6609,7 +6655,7 @@ nonisolated extension ReallyMeProtoJoseOperationRequest: SwiftProtobuf.Message, 
         var hadOneofValue = false
         if let current = self.operation {
           hadOneofValue = true
-          if case .jwsSign(let m) = current {v = m}
+          if case .jwsSign(let m) = current {v = m; self.operation = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -6622,7 +6668,7 @@ nonisolated extension ReallyMeProtoJoseOperationRequest: SwiftProtobuf.Message, 
         var hadOneofValue = false
         if let current = self.operation {
           hadOneofValue = true
-          if case .jwsVerify(let m) = current {v = m}
+          if case .jwsVerify(let m) = current {v = m; self.operation = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -6635,7 +6681,7 @@ nonisolated extension ReallyMeProtoJoseOperationRequest: SwiftProtobuf.Message, 
         var hadOneofValue = false
         if let current = self.operation {
           hadOneofValue = true
-          if case .signatureSign(let m) = current {v = m}
+          if case .signatureSign(let m) = current {v = m; self.operation = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -6648,7 +6694,7 @@ nonisolated extension ReallyMeProtoJoseOperationRequest: SwiftProtobuf.Message, 
         var hadOneofValue = false
         if let current = self.operation {
           hadOneofValue = true
-          if case .signatureVerify(let m) = current {v = m}
+          if case .signatureVerify(let m) = current {v = m; self.operation = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -6661,7 +6707,7 @@ nonisolated extension ReallyMeProtoJoseOperationRequest: SwiftProtobuf.Message, 
         var hadOneofValue = false
         if let current = self.operation {
           hadOneofValue = true
-          if case .signatureSuiteInfo(let m) = current {v = m}
+          if case .signatureSuiteInfo(let m) = current {v = m; self.operation = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -6674,7 +6720,7 @@ nonisolated extension ReallyMeProtoJoseOperationRequest: SwiftProtobuf.Message, 
         var hadOneofValue = false
         if let current = self.operation {
           hadOneofValue = true
-          if case .jwsSignWithProvider(let m) = current {v = m}
+          if case .jwsSignWithProvider(let m) = current {v = m; self.operation = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -6687,7 +6733,7 @@ nonisolated extension ReallyMeProtoJoseOperationRequest: SwiftProtobuf.Message, 
         var hadOneofValue = false
         if let current = self.operation {
           hadOneofValue = true
-          if case .jwsVerifyWithProvider(let m) = current {v = m}
+          if case .jwsVerifyWithProvider(let m) = current {v = m; self.operation = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -6700,7 +6746,7 @@ nonisolated extension ReallyMeProtoJoseOperationRequest: SwiftProtobuf.Message, 
         var hadOneofValue = false
         if let current = self.operation {
           hadOneofValue = true
-          if case .jwsInspect(let m) = current {v = m}
+          if case .jwsInspect(let m) = current {v = m; self.operation = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -6713,7 +6759,7 @@ nonisolated extension ReallyMeProtoJoseOperationRequest: SwiftProtobuf.Message, 
         var hadOneofValue = false
         if let current = self.operation {
           hadOneofValue = true
-          if case .jwsFrameUnauthenticated(let m) = current {v = m}
+          if case .jwsFrameUnauthenticated(let m) = current {v = m; self.operation = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -6726,7 +6772,7 @@ nonisolated extension ReallyMeProtoJoseOperationRequest: SwiftProtobuf.Message, 
         var hadOneofValue = false
         if let current = self.operation {
           hadOneofValue = true
-          if case .jwsComposeUnauthenticated(let m) = current {v = m}
+          if case .jwsComposeUnauthenticated(let m) = current {v = m; self.operation = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -6739,7 +6785,7 @@ nonisolated extension ReallyMeProtoJoseOperationRequest: SwiftProtobuf.Message, 
         var hadOneofValue = false
         if let current = self.operation {
           hadOneofValue = true
-          if case .jwsEncodeX509ProtectedHeader(let m) = current {v = m}
+          if case .jwsEncodeX509ProtectedHeader(let m) = current {v = m; self.operation = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -6752,7 +6798,7 @@ nonisolated extension ReallyMeProtoJoseOperationRequest: SwiftProtobuf.Message, 
         var hadOneofValue = false
         if let current = self.operation {
           hadOneofValue = true
-          if case .jwtEncodeUnsigned(let m) = current {v = m}
+          if case .jwtEncodeUnsigned(let m) = current {v = m; self.operation = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -6765,7 +6811,7 @@ nonisolated extension ReallyMeProtoJoseOperationRequest: SwiftProtobuf.Message, 
         var hadOneofValue = false
         if let current = self.operation {
           hadOneofValue = true
-          if case .jwtDecodeUnsigned(let m) = current {v = m}
+          if case .jwtDecodeUnsigned(let m) = current {v = m; self.operation = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -6778,7 +6824,7 @@ nonisolated extension ReallyMeProtoJoseOperationRequest: SwiftProtobuf.Message, 
         var hadOneofValue = false
         if let current = self.operation {
           hadOneofValue = true
-          if case .jwtSign(let m) = current {v = m}
+          if case .jwtSign(let m) = current {v = m; self.operation = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -6791,7 +6837,7 @@ nonisolated extension ReallyMeProtoJoseOperationRequest: SwiftProtobuf.Message, 
         var hadOneofValue = false
         if let current = self.operation {
           hadOneofValue = true
-          if case .jwtVerify(let m) = current {v = m}
+          if case .jwtVerify(let m) = current {v = m; self.operation = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -6804,7 +6850,7 @@ nonisolated extension ReallyMeProtoJoseOperationRequest: SwiftProtobuf.Message, 
         var hadOneofValue = false
         if let current = self.operation {
           hadOneofValue = true
-          if case .jwtSignWithProvider(let m) = current {v = m}
+          if case .jwtSignWithProvider(let m) = current {v = m; self.operation = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -6817,7 +6863,7 @@ nonisolated extension ReallyMeProtoJoseOperationRequest: SwiftProtobuf.Message, 
         var hadOneofValue = false
         if let current = self.operation {
           hadOneofValue = true
-          if case .jwtClaimsParse(let m) = current {v = m}
+          if case .jwtClaimsParse(let m) = current {v = m; self.operation = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -6830,7 +6876,7 @@ nonisolated extension ReallyMeProtoJoseOperationRequest: SwiftProtobuf.Message, 
         var hadOneofValue = false
         if let current = self.operation {
           hadOneofValue = true
-          if case .jweEncrypt(let m) = current {v = m}
+          if case .jweEncrypt(let m) = current {v = m; self.operation = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -6843,7 +6889,7 @@ nonisolated extension ReallyMeProtoJoseOperationRequest: SwiftProtobuf.Message, 
         var hadOneofValue = false
         if let current = self.operation {
           hadOneofValue = true
-          if case .jweDecrypt(let m) = current {v = m}
+          if case .jweDecrypt(let m) = current {v = m; self.operation = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -6856,7 +6902,7 @@ nonisolated extension ReallyMeProtoJoseOperationRequest: SwiftProtobuf.Message, 
         var hadOneofValue = false
         if let current = self.operation {
           hadOneofValue = true
-          if case .jweDeriveKey(let m) = current {v = m}
+          if case .jweDeriveKey(let m) = current {v = m; self.operation = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -6869,7 +6915,7 @@ nonisolated extension ReallyMeProtoJoseOperationRequest: SwiftProtobuf.Message, 
         var hadOneofValue = false
         if let current = self.operation {
           hadOneofValue = true
-          if case .jweEncryptWithProvider(let m) = current {v = m}
+          if case .jweEncryptWithProvider(let m) = current {v = m; self.operation = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -6882,7 +6928,7 @@ nonisolated extension ReallyMeProtoJoseOperationRequest: SwiftProtobuf.Message, 
         var hadOneofValue = false
         if let current = self.operation {
           hadOneofValue = true
-          if case .jweDecryptWithProvider(let m) = current {v = m}
+          if case .jweDecryptWithProvider(let m) = current {v = m; self.operation = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -6895,7 +6941,7 @@ nonisolated extension ReallyMeProtoJoseOperationRequest: SwiftProtobuf.Message, 
         var hadOneofValue = false
         if let current = self.operation {
           hadOneofValue = true
-          if case .jwkThumbprintSha256(let m) = current {v = m}
+          if case .jwkThumbprintSha256(let m) = current {v = m; self.operation = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -6908,7 +6954,7 @@ nonisolated extension ReallyMeProtoJoseOperationRequest: SwiftProtobuf.Message, 
         var hadOneofValue = false
         if let current = self.operation {
           hadOneofValue = true
-          if case .externalSignaturePrepare(let m) = current {v = m}
+          if case .externalSignaturePrepare(let m) = current {v = m; self.operation = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -6921,7 +6967,7 @@ nonisolated extension ReallyMeProtoJoseOperationRequest: SwiftProtobuf.Message, 
         var hadOneofValue = false
         if let current = self.operation {
           hadOneofValue = true
-          if case .externalSignatureComplete(let m) = current {v = m}
+          if case .externalSignatureComplete(let m) = current {v = m; self.operation = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -6934,7 +6980,7 @@ nonisolated extension ReallyMeProtoJoseOperationRequest: SwiftProtobuf.Message, 
         var hadOneofValue = false
         if let current = self.operation {
           hadOneofValue = true
-          if case .contractInfo(let m) = current {v = m}
+          if case .contractInfo(let m) = current {v = m; self.operation = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -7222,7 +7268,7 @@ nonisolated extension ReallyMeProtoJoseJwsEncodeX509ProtectedHeaderResponse: Swi
         var hadOneofValue = false
         if let current = self.outcome {
           hadOneofValue = true
-          if case .result(let m) = current {v = m}
+          if case .result(let m) = current {v = m; self.outcome = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -7235,7 +7281,7 @@ nonisolated extension ReallyMeProtoJoseJwsEncodeX509ProtectedHeaderResponse: Swi
         var hadOneofValue = false
         if let current = self.outcome {
           hadOneofValue = true
-          if case .error(let m) = current {v = m}
+          if case .error(let m) = current {v = m; self.outcome = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -7373,7 +7419,7 @@ nonisolated extension ReallyMeProtoJoseJwsInspectResponse: SwiftProtobuf.Message
         var hadOneofValue = false
         if let current = self.outcome {
           hadOneofValue = true
-          if case .result(let m) = current {v = m}
+          if case .result(let m) = current {v = m; self.outcome = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -7386,7 +7432,7 @@ nonisolated extension ReallyMeProtoJoseJwsInspectResponse: SwiftProtobuf.Message
         var hadOneofValue = false
         if let current = self.outcome {
           hadOneofValue = true
-          if case .error(let m) = current {v = m}
+          if case .error(let m) = current {v = m; self.outcome = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -7856,7 +7902,7 @@ nonisolated extension ReallyMeProtoJoseJwtVerificationPolicy: SwiftProtobuf.Mess
         var hadOneofValue = false
         if let current = self.mode {
           hadOneofValue = true
-          if case .signatureOnly(let m) = current {v = m}
+          if case .signatureOnly(let m) = current {v = m; self.mode = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -7869,7 +7915,7 @@ nonisolated extension ReallyMeProtoJoseJwtVerificationPolicy: SwiftProtobuf.Mess
         var hadOneofValue = false
         if let current = self.mode {
           hadOneofValue = true
-          if case .claims(let m) = current {v = m}
+          if case .claims(let m) = current {v = m; self.mode = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -7882,7 +7928,7 @@ nonisolated extension ReallyMeProtoJoseJwtVerificationPolicy: SwiftProtobuf.Mess
         var hadOneofValue = false
         if let current = self.mode {
           hadOneofValue = true
-          if case .temporalOnly(let m) = current {v = m}
+          if case .temporalOnly(let m) = current {v = m; self.mode = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -8449,7 +8495,7 @@ nonisolated extension ReallyMeProtoJoseJwsSignResponse: SwiftProtobuf.Message, S
         var hadOneofValue = false
         if let current = self.outcome {
           hadOneofValue = true
-          if case .result(let m) = current {v = m}
+          if case .result(let m) = current {v = m; self.outcome = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -8462,7 +8508,7 @@ nonisolated extension ReallyMeProtoJoseJwsSignResponse: SwiftProtobuf.Message, S
         var hadOneofValue = false
         if let current = self.outcome {
           hadOneofValue = true
-          if case .error(let m) = current {v = m}
+          if case .error(let m) = current {v = m; self.outcome = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -8516,7 +8562,7 @@ nonisolated extension ReallyMeProtoJoseJwsVerifyResponse: SwiftProtobuf.Message,
         var hadOneofValue = false
         if let current = self.outcome {
           hadOneofValue = true
-          if case .result(let m) = current {v = m}
+          if case .result(let m) = current {v = m; self.outcome = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -8529,7 +8575,7 @@ nonisolated extension ReallyMeProtoJoseJwsVerifyResponse: SwiftProtobuf.Message,
         var hadOneofValue = false
         if let current = self.outcome {
           hadOneofValue = true
-          if case .error(let m) = current {v = m}
+          if case .error(let m) = current {v = m; self.outcome = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -8583,7 +8629,7 @@ nonisolated extension ReallyMeProtoJoseJwtEncodeUnsignedResponse: SwiftProtobuf.
         var hadOneofValue = false
         if let current = self.outcome {
           hadOneofValue = true
-          if case .result(let m) = current {v = m}
+          if case .result(let m) = current {v = m; self.outcome = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -8596,7 +8642,7 @@ nonisolated extension ReallyMeProtoJoseJwtEncodeUnsignedResponse: SwiftProtobuf.
         var hadOneofValue = false
         if let current = self.outcome {
           hadOneofValue = true
-          if case .error(let m) = current {v = m}
+          if case .error(let m) = current {v = m; self.outcome = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -8650,7 +8696,7 @@ nonisolated extension ReallyMeProtoJoseJwtDecodeUnsignedResponse: SwiftProtobuf.
         var hadOneofValue = false
         if let current = self.outcome {
           hadOneofValue = true
-          if case .result(let m) = current {v = m}
+          if case .result(let m) = current {v = m; self.outcome = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -8663,7 +8709,7 @@ nonisolated extension ReallyMeProtoJoseJwtDecodeUnsignedResponse: SwiftProtobuf.
         var hadOneofValue = false
         if let current = self.outcome {
           hadOneofValue = true
-          if case .error(let m) = current {v = m}
+          if case .error(let m) = current {v = m; self.outcome = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -8717,7 +8763,7 @@ nonisolated extension ReallyMeProtoJoseJwtSignResponse: SwiftProtobuf.Message, S
         var hadOneofValue = false
         if let current = self.outcome {
           hadOneofValue = true
-          if case .result(let m) = current {v = m}
+          if case .result(let m) = current {v = m; self.outcome = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -8730,7 +8776,7 @@ nonisolated extension ReallyMeProtoJoseJwtSignResponse: SwiftProtobuf.Message, S
         var hadOneofValue = false
         if let current = self.outcome {
           hadOneofValue = true
-          if case .error(let m) = current {v = m}
+          if case .error(let m) = current {v = m; self.outcome = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -8784,7 +8830,7 @@ nonisolated extension ReallyMeProtoJoseJwtVerifyResponse: SwiftProtobuf.Message,
         var hadOneofValue = false
         if let current = self.outcome {
           hadOneofValue = true
-          if case .result(let m) = current {v = m}
+          if case .result(let m) = current {v = m; self.outcome = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -8797,7 +8843,7 @@ nonisolated extension ReallyMeProtoJoseJwtVerifyResponse: SwiftProtobuf.Message,
         var hadOneofValue = false
         if let current = self.outcome {
           hadOneofValue = true
-          if case .error(let m) = current {v = m}
+          if case .error(let m) = current {v = m; self.outcome = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -8851,7 +8897,7 @@ nonisolated extension ReallyMeProtoJoseJweEncryptResponse: SwiftProtobuf.Message
         var hadOneofValue = false
         if let current = self.outcome {
           hadOneofValue = true
-          if case .result(let m) = current {v = m}
+          if case .result(let m) = current {v = m; self.outcome = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -8864,7 +8910,7 @@ nonisolated extension ReallyMeProtoJoseJweEncryptResponse: SwiftProtobuf.Message
         var hadOneofValue = false
         if let current = self.outcome {
           hadOneofValue = true
-          if case .error(let m) = current {v = m}
+          if case .error(let m) = current {v = m; self.outcome = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -8918,7 +8964,7 @@ nonisolated extension ReallyMeProtoJoseJweDecryptResponse: SwiftProtobuf.Message
         var hadOneofValue = false
         if let current = self.outcome {
           hadOneofValue = true
-          if case .result(let m) = current {v = m}
+          if case .result(let m) = current {v = m; self.outcome = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -8931,7 +8977,7 @@ nonisolated extension ReallyMeProtoJoseJweDecryptResponse: SwiftProtobuf.Message
         var hadOneofValue = false
         if let current = self.outcome {
           hadOneofValue = true
-          if case .error(let m) = current {v = m}
+          if case .error(let m) = current {v = m; self.outcome = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -9248,7 +9294,7 @@ nonisolated extension ReallyMeProtoJoseExternalSignatureInput: SwiftProtobuf.Mes
         var hadOneofValue = false
         if let current = self.operation {
           hadOneofValue = true
-          if case .jws(let m) = current {v = m}
+          if case .jws(let m) = current {v = m; self.operation = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -9261,7 +9307,7 @@ nonisolated extension ReallyMeProtoJoseExternalSignatureInput: SwiftProtobuf.Mes
         var hadOneofValue = false
         if let current = self.operation {
           hadOneofValue = true
-          if case .jwt(let m) = current {v = m}
+          if case .jwt(let m) = current {v = m; self.operation = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -9389,7 +9435,7 @@ nonisolated extension ReallyMeProtoJoseExternalSignaturePrepareResponse: SwiftPr
         var hadOneofValue = false
         if let current = self.outcome {
           hadOneofValue = true
-          if case .result(let m) = current {v = m}
+          if case .result(let m) = current {v = m; self.outcome = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -9402,7 +9448,7 @@ nonisolated extension ReallyMeProtoJoseExternalSignaturePrepareResponse: SwiftPr
         var hadOneofValue = false
         if let current = self.outcome {
           hadOneofValue = true
-          if case .error(let m) = current {v = m}
+          if case .error(let m) = current {v = m; self.outcome = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -9849,7 +9895,7 @@ nonisolated extension ReallyMeProtoJoseSignatureSignResponse: SwiftProtobuf.Mess
         var hadOneofValue = false
         if let current = self.outcome {
           hadOneofValue = true
-          if case .result(let m) = current {v = m}
+          if case .result(let m) = current {v = m; self.outcome = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -9862,7 +9908,7 @@ nonisolated extension ReallyMeProtoJoseSignatureSignResponse: SwiftProtobuf.Mess
         var hadOneofValue = false
         if let current = self.outcome {
           hadOneofValue = true
-          if case .error(let m) = current {v = m}
+          if case .error(let m) = current {v = m; self.outcome = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -9916,7 +9962,7 @@ nonisolated extension ReallyMeProtoJoseSignatureVerifyResponse: SwiftProtobuf.Me
         var hadOneofValue = false
         if let current = self.outcome {
           hadOneofValue = true
-          if case .result(let m) = current {v = m}
+          if case .result(let m) = current {v = m; self.outcome = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -9929,7 +9975,7 @@ nonisolated extension ReallyMeProtoJoseSignatureVerifyResponse: SwiftProtobuf.Me
         var hadOneofValue = false
         if let current = self.outcome {
           hadOneofValue = true
-          if case .error(let m) = current {v = m}
+          if case .error(let m) = current {v = m; self.outcome = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -9983,7 +10029,7 @@ nonisolated extension ReallyMeProtoJoseSignatureSuiteInfoResponse: SwiftProtobuf
         var hadOneofValue = false
         if let current = self.outcome {
           hadOneofValue = true
-          if case .result(let m) = current {v = m}
+          if case .result(let m) = current {v = m; self.outcome = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -9996,7 +10042,7 @@ nonisolated extension ReallyMeProtoJoseSignatureSuiteInfoResponse: SwiftProtobuf
         var hadOneofValue = false
         if let current = self.outcome {
           hadOneofValue = true
-          if case .error(let m) = current {v = m}
+          if case .error(let m) = current {v = m; self.outcome = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -10050,7 +10096,7 @@ nonisolated extension ReallyMeProtoJoseJwtSignWithProviderResponse: SwiftProtobu
         var hadOneofValue = false
         if let current = self.outcome {
           hadOneofValue = true
-          if case .result(let m) = current {v = m}
+          if case .result(let m) = current {v = m; self.outcome = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -10063,7 +10109,7 @@ nonisolated extension ReallyMeProtoJoseJwtSignWithProviderResponse: SwiftProtobu
         var hadOneofValue = false
         if let current = self.outcome {
           hadOneofValue = true
-          if case .error(let m) = current {v = m}
+          if case .error(let m) = current {v = m; self.outcome = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -10117,7 +10163,7 @@ nonisolated extension ReallyMeProtoJoseJweDeriveKeyResponse: SwiftProtobuf.Messa
         var hadOneofValue = false
         if let current = self.outcome {
           hadOneofValue = true
-          if case .result(let m) = current {v = m}
+          if case .result(let m) = current {v = m; self.outcome = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -10130,7 +10176,7 @@ nonisolated extension ReallyMeProtoJoseJweDeriveKeyResponse: SwiftProtobuf.Messa
         var hadOneofValue = false
         if let current = self.outcome {
           hadOneofValue = true
-          if case .error(let m) = current {v = m}
+          if case .error(let m) = current {v = m; self.outcome = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -10184,7 +10230,7 @@ nonisolated extension ReallyMeProtoJoseJweEncryptWithProviderResponse: SwiftProt
         var hadOneofValue = false
         if let current = self.outcome {
           hadOneofValue = true
-          if case .result(let m) = current {v = m}
+          if case .result(let m) = current {v = m; self.outcome = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -10197,7 +10243,7 @@ nonisolated extension ReallyMeProtoJoseJweEncryptWithProviderResponse: SwiftProt
         var hadOneofValue = false
         if let current = self.outcome {
           hadOneofValue = true
-          if case .error(let m) = current {v = m}
+          if case .error(let m) = current {v = m; self.outcome = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -10251,7 +10297,7 @@ nonisolated extension ReallyMeProtoJoseJweDecryptWithProviderResponse: SwiftProt
         var hadOneofValue = false
         if let current = self.outcome {
           hadOneofValue = true
-          if case .result(let m) = current {v = m}
+          if case .result(let m) = current {v = m; self.outcome = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -10264,7 +10310,7 @@ nonisolated extension ReallyMeProtoJoseJweDecryptWithProviderResponse: SwiftProt
         var hadOneofValue = false
         if let current = self.outcome {
           hadOneofValue = true
-          if case .error(let m) = current {v = m}
+          if case .error(let m) = current {v = m; self.outcome = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -10318,7 +10364,7 @@ nonisolated extension ReallyMeProtoJoseContractInfoResponse: SwiftProtobuf.Messa
         var hadOneofValue = false
         if let current = self.outcome {
           hadOneofValue = true
-          if case .result(let m) = current {v = m}
+          if case .result(let m) = current {v = m; self.outcome = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -10331,7 +10377,7 @@ nonisolated extension ReallyMeProtoJoseContractInfoResponse: SwiftProtobuf.Messa
         var hadOneofValue = false
         if let current = self.outcome {
           hadOneofValue = true
-          if case .error(let m) = current {v = m}
+          if case .error(let m) = current {v = m; self.outcome = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -10548,7 +10594,7 @@ nonisolated extension ReallyMeProtoJoseJwtClaimsParseResponse: SwiftProtobuf.Mes
         var hadOneofValue = false
         if let current = self.outcome {
           hadOneofValue = true
-          if case .result(let m) = current {v = m}
+          if case .result(let m) = current {v = m; self.outcome = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -10561,7 +10607,7 @@ nonisolated extension ReallyMeProtoJoseJwtClaimsParseResponse: SwiftProtobuf.Mes
         var hadOneofValue = false
         if let current = self.outcome {
           hadOneofValue = true
-          if case .error(let m) = current {v = m}
+          if case .error(let m) = current {v = m; self.outcome = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -10602,7 +10648,7 @@ nonisolated extension ReallyMeProtoJoseJwtClaimsParseResponse: SwiftProtobuf.Mes
 
 nonisolated extension ReallyMeProtoJoseJwkThumbprintSha256Request: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".JoseJwkThumbprintSha256Request"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}ec\0\u{1}okp\0\u{1}rsa\0\u{1}oct\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}ec\0\u{1}okp\0\u{1}rsa\0\u{1}oct\0\u{1}akp\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -10615,7 +10661,7 @@ nonisolated extension ReallyMeProtoJoseJwkThumbprintSha256Request: SwiftProtobuf
         var hadOneofValue = false
         if let current = self.key {
           hadOneofValue = true
-          if case .ec(let m) = current {v = m}
+          if case .ec(let m) = current {v = m; self.key = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -10628,7 +10674,7 @@ nonisolated extension ReallyMeProtoJoseJwkThumbprintSha256Request: SwiftProtobuf
         var hadOneofValue = false
         if let current = self.key {
           hadOneofValue = true
-          if case .okp(let m) = current {v = m}
+          if case .okp(let m) = current {v = m; self.key = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -10641,7 +10687,7 @@ nonisolated extension ReallyMeProtoJoseJwkThumbprintSha256Request: SwiftProtobuf
         var hadOneofValue = false
         if let current = self.key {
           hadOneofValue = true
-          if case .rsa(let m) = current {v = m}
+          if case .rsa(let m) = current {v = m; self.key = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -10654,12 +10700,25 @@ nonisolated extension ReallyMeProtoJoseJwkThumbprintSha256Request: SwiftProtobuf
         var hadOneofValue = false
         if let current = self.key {
           hadOneofValue = true
-          if case .oct(let m) = current {v = m}
+          if case .oct(let m) = current {v = m; self.key = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
           if hadOneofValue {try decoder.handleConflictingOneOf()}
           self.key = .oct(v)
+        }
+      }()
+      case 5: try {
+        var v: ReallyMeProtoJoseJwkThumbprintAkpMembers?
+        var hadOneofValue = false
+        if let current = self.key {
+          hadOneofValue = true
+          if case .akp(let m) = current {v = m; self.key = nil}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.key = .akp(v)
         }
       }()
       default: break
@@ -10689,6 +10748,10 @@ nonisolated extension ReallyMeProtoJoseJwkThumbprintSha256Request: SwiftProtobuf
       guard case .oct(let v)? = self.key else { preconditionFailure() }
       try visitor.visitSingularMessageField(value: v, fieldNumber: 4)
     }()
+    case .akp?: try {
+      guard case .akp(let v)? = self.key else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 5)
+    }()
     case nil: break
     }
     try unknownFields.traverse(visitor: &visitor)
@@ -10696,6 +10759,41 @@ nonisolated extension ReallyMeProtoJoseJwkThumbprintSha256Request: SwiftProtobuf
 
   public static func ==(lhs: ReallyMeProtoJoseJwkThumbprintSha256Request, rhs: ReallyMeProtoJoseJwkThumbprintSha256Request) -> Bool {
     if lhs.key != rhs.key {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension ReallyMeProtoJoseJwkThumbprintAkpMembers: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".JoseJwkThumbprintAkpMembers"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}alg\0\u{3}public_key\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularStringField(value: &self.alg) }()
+      case 2: try { try decoder.decodeSingularStringField(value: &self.publicKey) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.alg.isEmpty {
+      try visitor.visitSingularStringField(value: self.alg, fieldNumber: 1)
+    }
+    if !self.publicKey.isEmpty {
+      try visitor.visitSingularStringField(value: self.publicKey, fieldNumber: 2)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: ReallyMeProtoJoseJwkThumbprintAkpMembers, rhs: ReallyMeProtoJoseJwkThumbprintAkpMembers) -> Bool {
+    if lhs.alg != rhs.alg {return false}
+    if lhs.publicKey != rhs.publicKey {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -10886,7 +10984,7 @@ nonisolated extension ReallyMeProtoJoseJwkThumbprintSha256Response: SwiftProtobu
         var hadOneofValue = false
         if let current = self.outcome {
           hadOneofValue = true
-          if case .result(let m) = current {v = m}
+          if case .result(let m) = current {v = m; self.outcome = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -10899,7 +10997,7 @@ nonisolated extension ReallyMeProtoJoseJwkThumbprintSha256Response: SwiftProtobu
         var hadOneofValue = false
         if let current = self.outcome {
           hadOneofValue = true
-          if case .error(let m) = current {v = m}
+          if case .error(let m) = current {v = m; self.outcome = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -11550,6 +11648,13 @@ nonisolated extension ReallyMeProtoJoseJwtClaimsParseResponse: Swift.CustomRefle
 
 nonisolated extension ReallyMeProtoJoseJwkThumbprintSha256Request: Swift.CustomReflectable {
   public var debugDescription: String { "ReallyMeProtoJoseJwkThumbprintSha256Request(<redacted>)" }
+  public var customMirror: Mirror {
+    Mirror(self, children: [("value", "<redacted>")])
+  }
+}
+
+nonisolated extension ReallyMeProtoJoseJwkThumbprintAkpMembers: Swift.CustomReflectable {
+  public var debugDescription: String { "ReallyMeProtoJoseJwkThumbprintAkpMembers(<redacted>)" }
   public var customMirror: Mirror {
     Mirror(self, children: [("value", "<redacted>")])
   }

@@ -379,8 +379,8 @@ android {
 dependencies {
     // Strict bounds survive Gradle conflict resolution and publish as Maven ranges.
     implementation("me.really:crypto-android") { version { strictly("[0.5.7,0.6.0)") } }
-    api("com.google.protobuf:protobuf-javalite") { version { strictly("[4.36.2,5.0.0)") } }
-    api("com.google.protobuf:protobuf-kotlin-lite") { version { strictly("[4.36.2,5.0.0)") } }
+    api("com.google.protobuf:protobuf-javalite") { version { strictly("[4.37.0,5.0.0)") } }
+    api("com.google.protobuf:protobuf-kotlin-lite") { version { strictly("[4.37.0,5.0.0)") } }
     // The compiler's runtime floor also applies to consumers of our Kotlin API.
     api("org.jetbrains.kotlin:kotlin-stdlib") { version { strictly("[2.5.0,3.0.0)") } }
 }

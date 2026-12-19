@@ -6,12 +6,7 @@ use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
 use super::super::datatype::StringOrURI;
 
-#[derive(Deserialize)]
-#[serde(untagged)]
-enum AudienceWire {
-    Single(StringOrURI),
-    Multiple(Vec<StringOrURI>),
-}
+include!("deserialize_audience.AudienceWire.rs");
 
 pub(super) fn deserialize_audience<'de, D>(
     deserializer: D,
