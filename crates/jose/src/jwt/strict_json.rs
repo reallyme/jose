@@ -14,8 +14,14 @@ pub(crate) fn reject_duplicate_object_members(bytes: &[u8]) -> Result<(), JwtErr
 
 pub(crate) struct SensitiveJsonValue(JsonValue);
 
-#[cfg(kani)]
 impl SensitiveJsonValue {
+    // A JWK transfers selected strings into a separate wipe owner. Leave the
+    // member names and all unconsumed values under this object's drop guard.
+    pub(crate) fn as_object_mut(&mut self) -> Option<&mut serde_json::Map<String, JsonValue>> {
+        self.0.as_object_mut()
+    }
+
+    #[cfg(kani)]
     pub(super) fn from_parsed_model(value: JsonValue) -> Self {
         Self(value)
     }

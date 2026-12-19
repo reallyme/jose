@@ -10,6 +10,7 @@ use serde_json::Value as JsonValue;
 use zeroize::Zeroize;
 
 use crate::jwt::reject_duplicate_object_members;
+use crate::jwt::strict_json::parse_sensitive_json;
 use crate::wire::{JoseWireError, JoseWireResult};
 use crate::Jwk;
 
@@ -37,32 +38,10 @@ impl Drop for SensitiveJwk {
 
 pub(super) fn jwk_from_json(bytes: &[u8], operation: JwkOperation) -> JoseWireResult<SensitiveJwk> {
     reject_duplicate_object_members(bytes).map_err(|_| invalid_jwk_error())?;
-    let value: JsonValue = serde_json::from_slice(bytes).map_err(|_| invalid_jwk_error())?;
-    let mut value = WipeJsonValue::new(value);
-    validate_jwk_operation(value.as_ref(), operation)?;
-    jwk_from_json_value(&mut value)
-}
-
-struct WipeJsonValue(JsonValue);
-
-impl WipeJsonValue {
-    const fn new(value: JsonValue) -> Self {
-        Self(value)
-    }
-
-    const fn as_ref(&self) -> &JsonValue {
-        &self.0
-    }
-
-    fn as_object_mut(&mut self) -> JoseWireResult<&mut serde_json::Map<String, JsonValue>> {
-        self.0.as_object_mut().ok_or(invalid_jwk_error())
-    }
-}
-
-impl Drop for WipeJsonValue {
-    fn drop(&mut self) {
-        zeroize_json_value(self.0.take());
-    }
+    let mut value = parse_sensitive_json(bytes).map_err(|_| invalid_jwk_error())?;
+    validate_jwk_operation(&value, operation)?;
+    let object = value.as_object_mut().ok_or_else(invalid_jwk_error)?;
+    jwk_from_object(object)
 }
 
 struct WipeString(String);
@@ -97,8 +76,9 @@ const PRIVATE_JWK_MEMBER_NAMES: &[&str] = &[
     "secretKey",
 ];
 
-fn jwk_from_json_value(value: &mut WipeJsonValue) -> JoseWireResult<SensitiveJwk> {
-    let object = value.as_object_mut()?;
+fn jwk_from_object(
+    object: &mut serde_json::Map<String, JsonValue>,
+) -> JoseWireResult<SensitiveJwk> {
     if PRIVATE_JWK_MEMBER_NAMES
         .iter()
         .any(|member| object.contains_key(*member))
@@ -176,29 +156,17 @@ fn take_required_jwk_string(
     object: &mut serde_json::Map<String, JsonValue>,
     member: &str,
 ) -> JoseWireResult<WipeString> {
-    let Some(value) = object.remove(member) else {
-        return Err(invalid_jwk_error());
-    };
-    json_value_into_string(value)
+    take_optional_jwk_string(object, member)?.ok_or_else(invalid_jwk_error)
 }
 
 fn take_optional_jwk_string(
     object: &mut serde_json::Map<String, JsonValue>,
     member: &str,
 ) -> JoseWireResult<Option<WipeString>> {
-    let Some(value) = object.remove(member) else {
-        return Ok(None);
-    };
-    json_value_into_string(value).map(Some)
-}
-
-fn json_value_into_string(value: JsonValue) -> JoseWireResult<WipeString> {
-    match value {
-        JsonValue::String(value) => Ok(WipeString(value)),
-        other => {
-            zeroize_json_value(other);
-            Err(invalid_jwk_error())
-        }
+    match object.get_mut(member) {
+        None => Ok(None),
+        Some(JsonValue::String(value)) => Ok(Some(WipeString(core::mem::take(value)))),
+        Some(_) => Err(invalid_jwk_error()),
     }
 }
 
@@ -224,23 +192,32 @@ fn validate_jwk_operation(value: &JsonValue, operation: JwkOperation) -> JoseWir
         JwkOperation::Sign => "sign",
         JwkOperation::Verify => "verify",
     };
-    if !key_ops.iter().any(|value| value.as_str() == Some(required))
-        || key_ops.iter().any(|value| {
-            !matches!(
-                value.as_str(),
-                Some(
-                    "sign"
-                        | "verify"
-                        | "encrypt"
-                        | "decrypt"
-                        | "wrapKey"
-                        | "unwrapKey"
-                        | "deriveKey"
-                        | "deriveBits"
-                )
-            )
-        })
-    {
+    // RFC 7517 §4.3 prohibits duplicate operations, even when the
+    // repeated operation is unrelated to the requested use. Each preceding
+    // entry is distinct and recognized, bounding this scan by the vocabulary.
+    for (index, entry) in key_ops.iter().enumerate() {
+        if key_ops.iter().take(index).any(|previous| previous == entry) {
+            return Err(invalid_jwk_error());
+        }
+        if entry.as_str().is_none_or(|name| {
+            ![
+                "sign",
+                "verify",
+                "encrypt",
+                "decrypt",
+                "wrapKey",
+                "unwrapKey",
+                "deriveKey",
+                "deriveBits",
+            ]
+            .contains(&name)
+        }) {
+            return Err(JoseWireError::primitive_internal(
+                JoseErrorReason::JOSE_ERROR_REASON_JWT_ALGORITHM_MISMATCH,
+            ));
+        }
+    }
+    if !key_ops.iter().any(|value| value.as_str() == Some(required)) {
         return Err(JoseWireError::primitive_internal(
             JoseErrorReason::JOSE_ERROR_REASON_JWT_ALGORITHM_MISMATCH,
         ));
@@ -277,14 +254,6 @@ fn zeroize_jwk(jwk: &mut Jwk) {
     }
 }
 
-fn zeroize_json_value(value: JsonValue) {
-    match value {
-        JsonValue::String(mut value) => value.zeroize(),
-        JsonValue::Array(values) => values.into_iter().for_each(zeroize_json_value),
-        JsonValue::Object(values) => values.into_iter().for_each(|(mut key, value)| {
-            key.zeroize();
-            zeroize_json_value(value);
-        }),
-        JsonValue::Null | JsonValue::Bool(_) | JsonValue::Number(_) => {}
-    }
-}
+#[cfg(test)]
+#[path = "jwt_jwk_tests.rs"]
+mod tests;
