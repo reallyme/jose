@@ -143,6 +143,45 @@ test("production WASM provider and TypeScript facade", async (suite) => {
     );
   });
 
+  await suite.test("uses intrinsic byte ranges and rejects invalid backing storage", () => {
+    class MisleadingView extends Uint8Array {
+      get length() { return 1; }
+      get buffer() { return new ArrayBuffer(1); }
+      fill() { throw new Error("overridden fill"); }
+    }
+    const storage = new Uint8Array([1, 2, 3, 4]);
+    bestEffortClear(new MisleadingView(storage.buffer, 1, 2));
+    assert.deepEqual(storage, new Uint8Array([1, 0, 0, 4]));
+
+    const detached = new Uint8Array(1);
+    structuredClone(detached.buffer, { transfer: [detached.buffer] });
+    const shared = new SharedArrayBuffer(1);
+    Object.setPrototypeOf(shared, ArrayBuffer.prototype);
+    const invalidViews = [
+      Object.create(Uint8Array.prototype), new Proxy(storage, {}), detached,
+      new Uint8Array(shared), Object.setPrototypeOf(new Uint16Array(1), Uint8Array.prototype),
+    ];
+    for (const invalid of invalidViews) {
+      assert.throws(() => bestEffortClear(invalid), assertSdkError("invalid-input"));
+      const supply = () => invalid;
+      installReallyMeJoseWasmProvider({ executeOperation: supply, executeOperationJson: supply });
+      assert.throws(() => executeOperation(storage), assertSdkError("provider-failure"));
+    }
+    let calls = 0;
+    const alias = (request) => {
+      calls += 1;
+      const result = new MisleadingView(request.buffer);
+      Object.defineProperty(request, "buffer", { value: new ArrayBuffer(1) });
+      return result;
+    };
+    installReallyMeJoseWasmProvider({ executeOperation: alias, executeOperationJson: alias });
+    assert.throws(() => executeOperation(new MisleadingView(1_048_577)),
+      assertSdkError("jose-failure", JoseErrorReason.COMMON_RESOURCE_LIMIT_EXCEEDED));
+    assert.equal(calls, 0);
+    assert.throws(() => executeOperationJson(storage), assertSdkError("provider-failure"));
+    assert.deepEqual(storage, new Uint8Array([1, 0, 0, 4]));
+  });
+
   await suite.test("Buffer-backed provider results survive response cleanup", () => {
     for (const [operation, field, invoke] of [
       ["jwtDecodeUnsigned", "claimsJson", () => ReallyMeJose.decodeUnsignedJwt("a.b.")],

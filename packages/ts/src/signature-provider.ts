@@ -7,7 +7,7 @@ import { ReallyMeJoseError, ReallyMeJoseSdkErrorCode } from "./errors.js";
 import { postQuantumSignature } from "./proto/contract-values.js";
 import { JoseErrorReason, JoseSignatureAlgorithm, JoseSignatureEncoding } from "./proto/generated/reallyme/jose/v1/jose_pb.js";
 import type { JoseExternalSignatureCompleteRequest } from "./proto/generated/reallyme/jose/v1/jose_pb.js";
-import { ensureBytes, invalidInput } from "./validate.js";
+import { borrowBytes, invalidInput } from "./validate.js";
 
 /** Process-local capability for the schema's external-signature operations.
  * The provider owns its key; returned signatures transfer ownership to JOSE.
@@ -28,13 +28,13 @@ export const createReallyMeCryptoSignatureProvider = (
   algorithm: JoseSignatureAlgorithm,
   privateKey: Uint8Array,
 ): ReallyMeJoseSignatureProvider & { dispose(): void } => {
-  ensureBytes(privateKey);
+  const key = borrowBytes(privateKey);
   const suite = postQuantumSignature(algorithm);
   const slhSeedBytes = suite?.slhSeedBytes ?? null;
   const SECRET_KEY_BYTES = 32;
   const keyBytes = slhSeedBytes === null ? SECRET_KEY_BYTES : slhSeedBytes * 4;
-  if (privateKey.length !== keyBytes) return invalidInput();
-  const secret = new Uint8Array(privateKey);
+  if (key.length !== keyBytes) return invalidInput();
+  const secret = new Uint8Array(key);
   let publicKey: Uint8Array;
   let disposed = false;
   try {
@@ -71,9 +71,9 @@ export const createReallyMeCryptoSignatureProvider = (
   return Object.freeze({
     algorithm,
     get publicKey(): Uint8Array { return new Uint8Array(publicKey); },
-    sign(message: Uint8Array) {
+    sign(input: Uint8Array) {
       if (disposed) throw new ReallyMeJoseError(ReallyMeJoseSdkErrorCode.PROVIDER_FAILURE);
-      ensureBytes(message);
+      const message = borrowBytes(input);
       try {
         if (suite !== undefined) {
           const signature = slhSeedBytes === null ? ReallyMeMlDsa.sign(suite.name, message, secret)

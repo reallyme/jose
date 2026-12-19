@@ -40,7 +40,7 @@ import type {
 import {
   ensureAggregateLength,
   ensureBoolean,
-  ensureBytes,
+  borrowBytes,
   ensureObjectFields,
   ensureString,
   ensureUint64,
@@ -68,11 +68,11 @@ const requireClean = (message: Message): void => {
 };
 
 export const ownedBytes = (value: Uint8Array, owners: Uint8Array[]): Uint8Array => {
-  ensureBytes(value);
-  ensureAggregateLength(value.length);
+  const view = borrowBytes(value);
+  ensureAggregateLength(view.length);
   // Buffer.slice() aliases its input. Always construct a plain Uint8Array so
   // cleanup cannot erase caller storage, including Node.js Buffer inputs.
-  const owned = new Uint8Array(value);
+  const owned = new Uint8Array(view);
   owners.push(owned);
   return owned;
 };

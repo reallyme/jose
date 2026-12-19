@@ -2,10 +2,9 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-import { invalidInput } from "./validate.js";
+import { borrowBytes } from "./validate.js";
 
 /** Best-effort cleanup for caller-controlled mutable byte storage. */
 export const bestEffortClear = (value: Uint8Array): void => {
-  if (!(value instanceof Uint8Array)) return invalidInput();
-  value.fill(0);
+  borrowBytes(value).fill(0);
 };

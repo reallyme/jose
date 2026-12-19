@@ -34,9 +34,35 @@ export const ensureObjectFields = (value: unknown, allowed: Readonly<Record<stri
   }
 };
 
-export const ensureBytes = (value: Uint8Array): void => {
-  if (!(value instanceof Uint8Array)) {
-    invalidInput();
+const typedArrayPrototype: object = Object.getPrototypeOf(Uint8Array.prototype);
+
+// Read the built-in slots directly. Subclasses and Node buffers can override
+// length, buffer, slice and fill. A plain view preserves the exact byte range
+// without trusting those properties or copying the caller's secrets.
+export const borrowBytes = (
+  value: unknown,
+  failure: typeof ReallyMeJoseSdkErrorCode.INVALID_INPUT | typeof ReallyMeJoseSdkErrorCode.PROVIDER_FAILURE =
+    ReallyMeJoseSdkErrorCode.INVALID_INPUT,
+): Uint8Array => {
+  if (!ArrayBuffer.isView(value) || Reflect.get(typedArrayPrototype, Symbol.toStringTag, value) !== "Uint8Array") {
+    throw new ReallyMeJoseError(failure);
+  }
+  const buffer: unknown = Reflect.get(typedArrayPrototype, "buffer", value);
+  const offset: unknown = Reflect.get(typedArrayPrototype, "byteOffset", value);
+  const length: unknown = Reflect.get(typedArrayPrototype, "byteLength", value);
+  if (!(buffer instanceof ArrayBuffer) || typeof offset !== "number" || typeof length !== "number") {
+    throw new ReallyMeJoseError(failure);
+  }
+  try {
+    // A detached or out-of-bounds view also reports zero length. Validate
+    // the original receiver before reconstructing an empty view.
+    // A SharedArrayBuffer can have its prototype changed to ArrayBuffer.
+    // Validate the backing store before relying on exclusive ownership.
+    Reflect.get(ArrayBuffer.prototype, "byteLength", buffer);
+    Uint8Array.prototype.values.call(value);
+    return new Uint8Array(buffer, offset, length);
+  } catch {
+    throw new ReallyMeJoseError(failure);
   }
 };
 
@@ -100,7 +126,7 @@ export const ensureIndependentBytes = (
   value: Uint8Array,
   inputs: ReadonlyArray<Uint8Array>,
 ): void => {
-  if (inputs.some((input) => input.buffer === value.buffer)) {
+  if (inputs.some((input) => borrowBytes(input, ReallyMeJoseSdkErrorCode.PROVIDER_FAILURE).buffer === value.buffer)) {
     throw new ReallyMeJoseError(ReallyMeJoseSdkErrorCode.PROVIDER_FAILURE);
   }
 };

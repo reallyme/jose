@@ -9,7 +9,7 @@ import { compactOutcome, jwtHeaderOptions, malformedProviderResponse, optionalBo
 import type { ReallyMeJoseSignJwtOptions } from "./facade.js";
 import type { ReallyMeJoseSignatureProvider } from "./signature-provider.js";
 import { postQuantumSignature } from "./proto/contract-values.js";
-import { ensureAggregateLength, ensureBytes, ensureObjectFields, invalidInput, utf8Length } from "./validate.js";
+import { ensureAggregateLength, ensureObjectFields, invalidInput, utf8Length } from "./validate.js";
 import { JoseErrorReason, JoseExternalJwsAlgorithm, JoseExternalSignatureInputSchema, JoseOperationRequestSchema,
   JoseSignatureAlgorithm, JoseSignatureEncoding } from "./proto/generated/reallyme/jose/v1/jose_pb.js";
 import type { JoseExternalSignatureInput } from "./proto/generated/reallyme/jose/v1/jose_pb.js";
@@ -111,7 +111,6 @@ const signExternal = async (
     ensureObjectFields(result, { signature: true, encoding: true });
     if (typeof result !== "object" || result === null || !("signature" in result) || !("encoding" in result)) return invalidInput();
     if (!(result.signature instanceof Uint8Array) || typeof result.encoding !== "number") return invalidInput();
-    ensureBytes(result.signature);
     validateAlgorithm(result.encoding, [JoseSignatureEncoding.FIXED_WIDTH, JoseSignatureEncoding.DER]);
     const signature = ownedBytes(result.signature, owners);
     return withResponse(create(JoseOperationRequestSchema, { operation: {

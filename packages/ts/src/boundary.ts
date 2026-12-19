@@ -6,7 +6,7 @@ import { ReallyMeJoseError, ReallyMeJoseSdkErrorCode } from "./errors.js";
 import { requireReallyMeJoseWasmProvider } from "./provider.js";
 import type { ReallyMeJoseWasmProvider } from "./provider.js";
 import {
-  ensureBytes,
+  borrowBytes,
   ensureIndependentBytes,
   resourceLimit,
 } from "./validate.js";
@@ -16,20 +16,18 @@ const MAX_JOSE_RESPONSE_BYTES = COMPACT_BYTES + RESPONSE_OVERHEAD_BYTES;
 
 const execute = (
   provider: ReallyMeJoseWasmProvider,
-  request: Uint8Array,
+  input: Uint8Array,
   maximum: number,
   json: boolean,
 ): Uint8Array => {
-  ensureBytes(request);
+  const request = borrowBytes(input);
   if (request.length > maximum) {
     resourceLimit();
   }
-  const result = json
+  const raw = json
     ? provider.executeOperationJson(request)
     : provider.executeOperation(request);
-  if (!(result instanceof Uint8Array)) {
-    throw new ReallyMeJoseError(ReallyMeJoseSdkErrorCode.PROVIDER_FAILURE);
-  }
+  const result = borrowBytes(raw, ReallyMeJoseSdkErrorCode.PROVIDER_FAILURE);
   ensureIndependentBytes(result, [request]);
   if (result.length === 0 || result.length > MAX_JOSE_RESPONSE_BYTES) {
     result.fill(0);
