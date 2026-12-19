@@ -6,11 +6,7 @@
 
 use zeroize::Zeroizing;
 
-/// Protected header and payload bytes released only after JWS verification.
-pub struct AuthenticatedCompactJws {
-    protected_header: Zeroizing<Vec<u8>>,
-    payload: Zeroizing<Vec<u8>>,
-}
+include!("authenticated.AuthenticatedCompactJws.rs");
 
 impl AuthenticatedCompactJws {
     pub(crate) const fn new(

@@ -27,7 +27,7 @@
     ],
     [
       "scripts/generate-contract-values.mjs",
-      "16a1aa1fb2de00818161dc02be76b558f50283c5b491bed468df018e54b2e223"
+      "fa6a42943d6407f3769a1d952bf8e2098fa365c8a946e05b8ed65a0b9c85ce8e"
     ],
     [
       "scripts/generate-jose-proto.mjs",
@@ -170,6 +170,14 @@
     [
       "crates/jose/src/generated_contract/policy_defaults_tests.rs",
       "9dcf701065a7712b5a39dd1a06a2431ab0fe9df80530b11dd0c0cf32f18e71fa"
+    ],
+    [
+      "crates/jose/src/jws/authenticated.AuthenticatedCompactJws.rs",
+      "683f4fc56079dd41744d61fbc5a49a9424293de9a3ff6f47419dcebeca85c68a"
+    ],
+    [
+      "crates/jose/src/jws/transport/compose.UnauthenticatedCompactJws.rs",
+      "4a8509636b5a2838e70a91180b5c98189ebbd9673340c8b68da6f1968e2c6af0"
     ],
     [
       "crates/jose/src/jws/transport/map_reason.rs",

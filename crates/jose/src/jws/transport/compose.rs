@@ -22,11 +22,7 @@ pub struct ComposeCompactJwsRequest<'a> {
     pub budgets: &'a JoseJwsTransportComposeBudgets,
 }
 
-/// Wipe-owned, unauthenticated text produced by verbatim member forwarding.
-/// It may fail subsequent framing, strict inspection or verification.
-pub struct UnauthenticatedCompactJws {
-    compact: Zeroizing<String>,
-}
+include!("compose.UnauthenticatedCompactJws.rs");
 
 impl UnauthenticatedCompactJws {
     /// Borrows the exact composed text without decoding or authenticating it.

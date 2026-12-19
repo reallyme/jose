@@ -81,6 +81,46 @@ function projectionInventory(files) {
   return JSON.stringify({ version: 1, inputs: entries, outputs }, null, 2) + "\n";
 }
 
+// The private fields prevent unauthenticated text from being promoted to an
+// authenticated result. A wire shape or sensitivity change requires review
+// of the native borrow and ownership transfer signatures together.
+function jwsOwners(schema) {
+  const messages = schemaMessages(schema);
+  const outputs = new Map();
+  for (const [message, file, owner, summary, fields, methods] of [
+    ["JoseVerifyResult", "jws/authenticated", "AuthenticatedCompactJws",
+      "Protected header and payload bytes released only after JWS verification.",
+      ["bytes protected_header_json", "bytes payload"],
+      [["into_parts", "(Zeroizing<Vec<u8>>, Zeroizing<Vec<u8>>)"], ["into_payload", "Zeroizing<Vec<u8>>"]]],
+    ["JoseJwsTransportCompactResult", "jws/transport/compose", "UnauthenticatedCompactJws",
+      "Wipe-owned forwarded text that may fail framing, inspection or verification.",
+      ["string compact"], [["as_str", "&str"], ["into_zeroizing", "Zeroizing<String>"]]],
+  ]) {
+    const model = messages.find(entry => entry.name === message);
+    const binding = `// Rust view: ${file}.rs#${owner}\n`;
+    if (!model || !schema.slice(0, model.start).endsWith(binding) ||
+        model.body.trim().replace(/\s+/gu, " ") !== fields.map((field, i) => `${field} = ${i + 1};`).join(" ")) {
+      throw new TypeError("unexpected JWS result binding");
+    }
+    // A sensitive marker can contain punctuation. Associate it only with
+    // the immediately following scalar declaration.
+    const declarations = [...model.rawBody.matchAll(/^  \/\/ SENSITIVE:[^\n]*\n  (bytes|string) (\w+) = (\d+);$/gmu)];
+    if (declarations.length !== fields.length) throw new TypeError("unprotected JWS result member");
+    const storage = declarations.map(([, type, name]) =>
+      `    ${name.replace(/_json$/u, "")}: Zeroizing<${type === "bytes" ? "Vec<u8>" : "String"}>,`).join("\n");
+    const proofs = methods.map(([name, result]) => {
+      const alias = owner + name.split("_").map(word => word[0].toUpperCase() + word.slice(1)).join("");
+      const receiver = result.startsWith("&") ? "&" + owner : owner;
+      return `type ${alias} = fn(${receiver}) -> ${result};\nconst _: ${alias} = ${owner}::${name};`;
+    }).join("\n");
+    const input = header + `/// ${summary}\npub struct ${owner} {\n${storage}\n}\n\n${proofs}\n`;
+    const formatted = spawnSync("rustfmt", ["--edition", "2021", "--emit", "stdout"], { input, encoding: "utf8" });
+    if (formatted.status !== 0) throw new TypeError("JWS owner formatting failed");
+    outputs.set(`crates/jose/src/${file}.${owner}.rs`, formatted.stdout);
+  }
+  return outputs;
+}
+
 export function generateContractValues({ check = false } = {}) {
   const schema = readFileSync(new URL("crates/proto/proto/reallyme/jose/v1/jose.proto", root), "utf8");
   const limits = [
@@ -273,6 +313,7 @@ use reallyme_jose_proto::generated::proto::reallyme::jose::v1::JoseErrorReason;
   const formattedTransportReasons = spawnSync("rustfmt", ["--edition", "2021", "--emit", "stdout"], { input: transportReasons, encoding: "utf8" });
   if (formattedTransportReasons.status !== 0) throw new TypeError("formatting transport reason mappings failed");
   const files = new Map([
+    ...jwsOwners(schema),
     ...nativeAbi(schema, header,
       readFileSync(new URL("crates/ffi/include/reallyme_jose.h", root), "utf8"),
       readFileSync(new URL("packages/kotlin/src/main/kotlin/me/really/jose/ReallyMeJoseNative.kt", root), "utf8")),
