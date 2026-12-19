@@ -172,10 +172,18 @@ fn decode_protobuf_with_limit<M: Message>(bytes: &[u8], max_bytes: usize) -> Jos
 
 /// Encodes a generated protobuf message as proto3-compatible JSON bytes.
 ///
+/// Ordinary Serde values have no protobuf field or scalar semantics.
+///
+/// ```compile_fail
+/// let _ = reallyme_jose::wire::encode_json(&"plain text");
+/// ```
+///
 /// # Errors
 ///
 /// Returns [`JoseWireError`] with a backend branch if JSON serialization fails.
-pub fn encode_json<M: serde::Serialize>(message: &M) -> JoseWireResult<Zeroizing<Vec<u8>>> {
+pub fn encode_json<M: Message + serde::Serialize>(
+    message: &M,
+) -> JoseWireResult<Zeroizing<Vec<u8>>> {
     let mut output = reallyme_jose_proto::SecretBytes::default();
     serde_json::to_writer(&mut output, message)
         .map(|()| output.into_zeroizing())
@@ -206,8 +214,13 @@ pub fn decode_json<M: DeserializeOwned + Message>(bytes: &[u8]) -> JoseWireResul
     let message: M = serde_json::from_slice(bytes).map_err(|_| {
         JoseWireError::primitive_internal(JoseErrorReason::JOSE_ERROR_REASON_COMMON_MALFORMED_JSON)
     })?;
-    let encoded = encode_protobuf(&message);
-    if encoded.len() > MAX_JOSE_PROTO_MESSAGE_BYTES {
+    // Size the binary representation without materializing a second copy
+    // of every plaintext and key just to decide whether to reject it.
+    let encoded_len = message
+        .try_encoded_len()
+        .ok()
+        .and_then(|length| usize::try_from(length).ok());
+    if encoded_len.is_none_or(|length| length > MAX_JOSE_PROTO_MESSAGE_BYTES) {
         return Err(JoseWireError::primitive_internal(
             JoseErrorReason::JOSE_ERROR_REASON_COMMON_RESOURCE_LIMIT_EXCEEDED,
         ));
