@@ -6,6 +6,113 @@
 
 use super::proto::reallyme::jose::v1::{JoseErrorBranch, JoseErrorReason};
 
+mod sealed {
+    use super::super::proto::reallyme::jose::v1;
+    pub trait Sealed:
+        buffa::Message + serde::Serialize + serde::de::DeserializeOwned + zeroize::ZeroizeOnDrop
+    {
+    }
+    impl Sealed for v1::JoseJwsTransportMemberPolicy {}
+    impl Sealed for v1::JoseJwsTransportPolicy {}
+    impl Sealed for v1::JoseJwsTransportFrameBudgets {}
+    impl Sealed for v1::JoseJwsTransportComposeBudgets {}
+    impl Sealed for v1::JoseJwsTransportFrameRequest {}
+    impl Sealed for v1::JoseJwsTransportFrameResult {}
+    impl Sealed for v1::JoseJwsTransportComposeRequest {}
+    impl Sealed for v1::JoseJwsTransportCompactResult {}
+    impl Sealed for v1::JoseJwsTransportFrameResponse {}
+    impl Sealed for v1::JoseJwsTransportComposeResponse {}
+    impl Sealed for v1::JoseError {}
+    impl Sealed for v1::JosePrimitiveError {}
+    impl Sealed for v1::JoseProviderError {}
+    impl Sealed for v1::JoseBackendError {}
+    impl Sealed for v1::JoseOperationResponse {}
+    impl Sealed for v1::JoseOperationRequest {}
+    impl Sealed for v1::JoseJwsSignWithProviderRequest {}
+    impl Sealed for v1::JoseJwsEncodeX509ProtectedHeaderRequest {}
+    impl Sealed for v1::JoseJwsX509ProtectedHeaderResult {}
+    impl Sealed for v1::JoseJwsEncodeX509ProtectedHeaderResponse {}
+    impl Sealed for v1::JoseJwsInspectRequest {}
+    impl Sealed for v1::JoseInspectedCompactJws {}
+    impl Sealed for v1::JoseJwsInspectResponse {}
+    impl Sealed for v1::JoseJwsVerifyWithProviderRequest {}
+    impl Sealed for v1::JoseJwsSignRequest {}
+    impl Sealed for v1::JoseCompactResult {}
+    impl Sealed for v1::JoseJwsVerifyRequest {}
+    impl Sealed for v1::JoseVerifyResult {}
+    impl Sealed for v1::JoseJwtEncodeUnsignedRequest {}
+    impl Sealed for v1::JoseJwtDecodeUnsignedRequest {}
+    impl Sealed for v1::JoseJwtClaimsResult {}
+    impl Sealed for v1::JoseJwtSignRequest {}
+    impl Sealed for v1::JoseJwtHeaderEncodeOptions {}
+    impl Sealed for v1::JoseJwtVerifyRequest {}
+    impl Sealed for v1::JoseJwtVerificationPolicy {}
+    impl Sealed for v1::JoseJwtSignatureOnlyPolicy {}
+    impl Sealed for v1::JoseJwtTemporalOnlyPolicy {}
+    impl Sealed for v1::JoseJwtTemporalOptions {}
+    impl Sealed for v1::JoseJwtHeaderValidationPolicy {}
+    impl Sealed for v1::JoseJwtTemporalValidationPolicy {}
+    impl Sealed for v1::JoseJweEncryptRequest {}
+    impl Sealed for v1::JoseJweDecryptRequest {}
+    impl Sealed for v1::JoseExpectedString {}
+    impl Sealed for v1::JoseExpectedBytes {}
+    impl Sealed for v1::JoseJweHeaderValidationPolicy {}
+    impl Sealed for v1::JoseJwePlaintextResult {}
+    impl Sealed for v1::JoseJwsSignResponse {}
+    impl Sealed for v1::JoseJwsVerifyResponse {}
+    impl Sealed for v1::JoseJwtEncodeUnsignedResponse {}
+    impl Sealed for v1::JoseJwtDecodeUnsignedResponse {}
+    impl Sealed for v1::JoseJwtSignResponse {}
+    impl Sealed for v1::JoseJwtVerifyResponse {}
+    impl Sealed for v1::JoseJweEncryptResponse {}
+    impl Sealed for v1::JoseJweDecryptResponse {}
+    impl Sealed for v1::JoseSignatureSignRequest {}
+    impl Sealed for v1::JoseSignatureVerifyRequest {}
+    impl Sealed for v1::JoseSignatureResult {}
+    impl Sealed for v1::JoseValidationResult {}
+    impl Sealed for v1::JoseSignatureSuiteInfoRequest {}
+    impl Sealed for v1::JoseSignatureSuiteInfoResult {}
+    impl Sealed for v1::JoseJwtSignWithProviderRequest {}
+    impl Sealed for v1::JoseExternalSignatureInput {}
+    impl Sealed for v1::JoseExternalSignaturePrepareRequest {}
+    impl Sealed for v1::JoseExternalSignaturePrepareResult {}
+    impl Sealed for v1::JoseExternalSignaturePrepareResponse {}
+    impl Sealed for v1::JoseExternalSignatureCompleteRequest {}
+    impl Sealed for v1::JoseJweProtectedHeader {}
+    impl Sealed for v1::JoseJweDeriveKeyRequest {}
+    impl Sealed for v1::JoseSecretBytes {}
+    impl Sealed for v1::JoseJweEncryptWithProviderRequest {}
+    impl Sealed for v1::JoseJwePolicy {}
+    impl Sealed for v1::JoseJweDecryptWithProviderRequest {}
+    impl Sealed for v1::JoseContractInfoRequest {}
+    impl Sealed for v1::JoseContractInfoResult {}
+    impl Sealed for v1::JoseSignatureSignResponse {}
+    impl Sealed for v1::JoseSignatureVerifyResponse {}
+    impl Sealed for v1::JoseSignatureSuiteInfoResponse {}
+    impl Sealed for v1::JoseJwtSignWithProviderResponse {}
+    impl Sealed for v1::JoseJweDeriveKeyResponse {}
+    impl Sealed for v1::JoseJweEncryptWithProviderResponse {}
+    impl Sealed for v1::JoseJweDecryptWithProviderResponse {}
+    impl Sealed for v1::JoseContractInfoResponse {}
+    impl Sealed for v1::JoseJwtRegisteredClaims {}
+    impl Sealed for v1::JoseJwtAudience {}
+    impl Sealed for v1::JoseJwtClaimsParseRequest {}
+    impl Sealed for v1::JoseJwtClaimsParseResult {}
+    impl Sealed for v1::JoseJwtClaimsParseResponse {}
+    impl Sealed for v1::JoseJwkThumbprintSha256Request {}
+    impl Sealed for v1::JoseJwkThumbprintEcMembers {}
+    impl Sealed for v1::JoseJwkThumbprintOkpMembers {}
+    impl Sealed for v1::JoseJwkThumbprintRsaMembers {}
+    impl Sealed for v1::JoseJwkThumbprintOctMembers {}
+    impl Sealed for v1::JoseJwkThumbprintSha256Result {}
+    impl Sealed for v1::JoseJwkThumbprintSha256Response {}
+}
+
+/// Generated JOSE messages with protobuf, ProtoJSON and drop cleanup support.
+pub trait JoseMessage: sealed::Sealed {}
+
+impl<T> JoseMessage for T where T: sealed::Sealed {}
+
 /// Current native function ABI.
 pub const NATIVE_ABI_VERSION: u32 = 1;
 

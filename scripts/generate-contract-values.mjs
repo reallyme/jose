@@ -9,6 +9,7 @@ import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
 import { sdkVerification } from "./generate-sdk-verification.mjs";
 import { policyPresets } from "./generate-policy-presets.mjs";
+import { schemaMessages } from "./read-proto-schema.mjs";
 import { nativeAbi } from "./generate-native-abi.mjs";
 import { nativeSelectors } from "./generate-native-selectors.mjs";
 import { swiftCleanup } from "./generate-swift-cleanup.mjs";
@@ -151,7 +152,27 @@ use reallyme_jose_proto::generated::proto::reallyme::jose::v1::JoseErrorReason;
     failureSource += bindings.map(([identity, reason]) => `        ${identity} => ${direct ? `JoseErrorReason::${reason}` : `JoseWireError::${branch(reason.slice("JOSE_ERROR_REASON_".length))}_internal(JoseErrorReason::${reason})`},`).join("\n");
     failureSource += "\n    }\n}\n\n";
   }
+  const messageNames = schemaMessages(schema).map(message => message.name);
+  if (!messageNames.includes("JoseOperationRequest") || !messageNames.includes("JoseOperationResponse") ||
+      new Set(messageNames).size !== messageNames.length || messageNames.some(name => !/^Jose[A-Z]\w*$/u.test(name))) {
+    throw new TypeError("invalid JOSE wire message set");
+  }
+  // Only schema messages participate in the public codecs. Requiring every
+  // generated owner to implement the bounds also catches a lost cleanup policy.
+  const wireMessages = `mod sealed {
+    use super::super::proto::reallyme::jose::v1;
+    pub trait Sealed: buffa::Message + serde::Serialize + serde::de::DeserializeOwned + zeroize::ZeroizeOnDrop {}
+    ${messageNames.map(name => "impl Sealed for v1::" + name + " {}").join("\n")}
+  }
+
+  /// Generated JOSE messages with protobuf, ProtoJSON and drop cleanup support.
+  pub trait JoseMessage: sealed::Sealed {}
+
+  impl<T> JoseMessage for T where T: sealed::Sealed {}
+
+  `;
   const rust = header + "use super::proto::reallyme::jose::v1::{JoseErrorReason, JoseErrorBranch};\n\n" +
+    wireMessages +
     `/// Current native function ABI.\npub const NATIVE_ABI_VERSION: u32 = ${abi[0].number};\n\n` +
     limits.map(({ name, number }) => `/// Schema-defined ${name.toLowerCase().replaceAll("_", " ")}.\npub const ${name}: ${name.endsWith("SECONDS") ? "u64" : name.endsWith("DEPTH") ? "u32" : "usize"} = ${number};`).join("\n") +
     "\n\n/// Returns the branch assigned by the schema's reason family.\n#[must_use]\npub const fn error_branch(reason: JoseErrorReason) -> Option<JoseErrorBranch> {\n    match reason {\n" +

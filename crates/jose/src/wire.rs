@@ -12,12 +12,12 @@
 
 mod operation_response;
 
-use buffa::{DecodeOptions, EnumValue, Message};
+use buffa::{DecodeOptions, EnumValue};
+pub use reallyme_jose_proto::generated::contract_values::JoseMessage;
 use reallyme_jose_proto::generated::proto::reallyme::jose::v1::{
     __buffa::oneof::jose_error::Error as JoseErrorBranchProto, JoseBackendError, JoseError,
     JoseErrorReason, JosePrimitiveError, JoseProviderError,
 };
-use serde::de::DeserializeOwned;
 use thiserror::Error;
 use zeroize::Zeroizing;
 
@@ -135,9 +135,17 @@ pub mod proto {
     pub use reallyme_jose_proto::generated::JOSE_PROTO_PACKAGE;
 }
 
-/// Encodes a protobuf message with Buffa.
+/// Encodes a generated JOSE protobuf message with Buffa.
+///
+/// A generic protobuf message has no JOSE schema or cleanup guarantee.
+///
+/// ```compile_fail
+/// fn encode_foreign<M: buffa::Message>(message: &M) {
+///     let _ = reallyme_jose::wire::encode_protobuf(message);
+/// }
+/// ```
 #[must_use]
-pub fn encode_protobuf<M: Message>(message: &M) -> Zeroizing<Vec<u8>> {
+pub fn encode_protobuf<M: JoseMessage>(message: &M) -> Zeroizing<Vec<u8>> {
     Zeroizing::new(message.encode_to_vec())
 }
 
@@ -147,11 +155,11 @@ pub fn encode_protobuf<M: Message>(message: &M) -> Zeroizing<Vec<u8>> {
 ///
 /// Returns [`JoseWireError`] with a primitive branch when caller input exceeds
 /// the boundary size limit or cannot be decoded as the requested message.
-pub fn decode_protobuf<M: Message>(bytes: &[u8]) -> JoseWireResult<M> {
+pub fn decode_protobuf<M: JoseMessage>(bytes: &[u8]) -> JoseWireResult<M> {
     decode_protobuf_with_limit(bytes, MAX_JOSE_PROTO_MESSAGE_BYTES)
 }
 
-fn decode_protobuf_with_limit<M: Message>(bytes: &[u8], max_bytes: usize) -> JoseWireResult<M> {
+fn decode_protobuf_with_limit<M: JoseMessage>(bytes: &[u8], max_bytes: usize) -> JoseWireResult<M> {
     if bytes.len() > max_bytes {
         return Err(JoseWireError::primitive_internal(
             JoseErrorReason::JOSE_ERROR_REASON_COMMON_RESOURCE_LIMIT_EXCEEDED,
@@ -181,9 +189,7 @@ fn decode_protobuf_with_limit<M: Message>(bytes: &[u8], max_bytes: usize) -> Jos
 /// # Errors
 ///
 /// Returns [`JoseWireError`] with a backend branch if JSON serialization fails.
-pub fn encode_json<M: Message + serde::Serialize>(
-    message: &M,
-) -> JoseWireResult<Zeroizing<Vec<u8>>> {
+pub fn encode_json<M: JoseMessage>(message: &M) -> JoseWireResult<Zeroizing<Vec<u8>>> {
     let mut output = reallyme_jose_proto::SecretBytes::default();
     serde_json::to_writer(&mut output, message)
         .map(|()| output.into_zeroizing())
@@ -200,7 +206,7 @@ pub fn encode_json<M: Message + serde::Serialize>(
 ///
 /// Returns [`JoseWireError`] with a primitive branch when caller JSON exceeds
 /// the boundary limit or cannot be decoded as the requested message.
-pub fn decode_json<M: DeserializeOwned + Message>(bytes: &[u8]) -> JoseWireResult<M> {
+pub fn decode_json<M: JoseMessage>(bytes: &[u8]) -> JoseWireResult<M> {
     if bytes.len() > MAX_JOSE_PROTO_JSON_BYTES {
         return Err(JoseWireError::primitive_internal(
             JoseErrorReason::JOSE_ERROR_REASON_COMMON_RESOURCE_LIMIT_EXCEEDED,

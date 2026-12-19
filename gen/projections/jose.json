@@ -27,7 +27,7 @@
     ],
     [
       "scripts/generate-contract-values.mjs",
-      "a1e795759e5791031a7ecf3e26c8188f0319011c94c006ac33ae004db6c58585"
+      "f0e61645b3dbafef2c3cb9a67f75a6c64e02be8cd558eb8c7c1ecae8f1c8d1e9"
     ],
     [
       "scripts/generate-jose-proto.mjs",
@@ -181,7 +181,7 @@
     ],
     [
       "crates/proto/src/generated/contract_values.rs",
-      "527205fce1f63f396ae3a18aff54c4b186d2871f08f1b9947e04cd91795504ef"
+      "365663ce3ec2511f58617dda0d4d2e83846c0af0f1efb32e4018cd1c38f9845c"
     ],
     [
       "crates/proto/src/generated/package.rs",
