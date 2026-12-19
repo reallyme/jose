@@ -75,8 +75,8 @@ leaves the original input with the caller.
 Generated code is checked in. Run these commands from the repository root:
 
 ```sh
-cargo install reallyme-protoc-gen-buffa --version '=0.1.3' --locked
-cargo install reallyme-protoc-gen-buffa-packaging --version '=0.1.3' --locked
+cargo install reallyme-protoc-gen-buffa --version '=0.1.4' --locked
+cargo install reallyme-protoc-gen-buffa-packaging --version '=0.1.4' --locked
 node scripts/generate-jose-proto.mjs
 buf lint
 buf breaking --against crates/proto/compatibility/v2.binpb
@@ -87,8 +87,8 @@ Contract changes must pass the compatibility check or receive a separately
 reviewed version and checkpoint.
 
 Contributors should follow the
-[Engineering Philosophy](https://github.com/reallyme/.github/blob/main/ENGINEERING_PHILOSOPHY.md)
-and [Architecture Standards](https://github.com/reallyme/.github/blob/main/ARCHITECTURE.md).
+[Engineering Philosophy](https://github.com/reallyme/.github/blob/HEAD/ENGINEERING_PHILOSOPHY.md)
+and [Architecture Standards](https://github.com/reallyme/.github/blob/e06ea96b209f3e2037f3414024508b78832d0986/ARCHITECTURE.md).
 
 ## License
 

@@ -21,10 +21,11 @@ line; pre-1.0 minor releases may change the operation contract.
 ## JWK thumbprints
 
 `jwk::thumbprint_sha256` accepts borrowed
-`JwkThumbprintMembers::{Ec, Okp, Rsa, Oct}` members and returns a
+`JwkThumbprintMembers::{Ec, Okp, Rsa, Oct, Akp}` members and returns a
 `Zeroizing<[u8; 32]>` RFC 7638 SHA-256 digest. Only required members are included,
 in lexicographic order. Members must be nonempty and at most 8,192 UTF-8 bytes
-before JSON escaping. Callers may enforce stricter limits.
+before JSON escaping. For RFC 9964 AKP keys, supply `alg` and the base64url
+`pub` text as `public_key`. The variant supplies `kty`.
 
 Supply already-encoded JWK text. This function does not normalize encodings,
 validate curves, or validate cryptographic keys. The JSON adapter,

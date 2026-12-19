@@ -39,11 +39,13 @@ the provider. Select a trusted module. Calls made without an installed provider
 return the local `provider-not-installed` SDK code.
 
 The raw-key methods support EdDSA/ES256 compact JWS, EdDSA/ES256/ES256K JWT,
+all three RFC 9964 ML-DSA algorithms for JWS and JWT,
 direct-key JWE with A128GCM/A192GCM/A256GCM, and ECDH-ES P-256. ECDH-ES P-384
 and P-521 return `providerUnsupported`.
 
 `signJwsWithProvider(options, provider)` and `signJwtWithProvider(options, provider)`
-are asynchronous alternatives supporting EdDSA, ES256 and ES256K. Use
+support EdDSA, ES256, ES256K and ML-DSA. Install the Crypto WASM provider
+before importing a 32-byte ML-DSA seed. Use
 `createReallyMeCryptoSignatureProvider(algorithm, privateKey)` for the published
 Crypto 0.5.7 software implementation and call `dispose()` when finished. Custom
 `ReallyMeJoseSignatureProvider` implementations may sign asynchronously and

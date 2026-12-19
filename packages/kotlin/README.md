@@ -28,7 +28,9 @@ The `signJws` and `signJwt` overloads taking `ReallyMeJoseSignatureProvider`
 delegate signing to an explicit key owner. Use
 `ReallyMeJoseCryptoSignatureProvider.software(algorithm, privateKey)` with
 `use { ... }` to clear its key copy. This adapter uses published Crypto 0.5.7
-and supports EdDSA, ES256 and ES256K. JOSE retains header, claim, encoding and
+and supports EdDSA, ES256, ES256K and all three RFC 9964 ML-DSA algorithms.
+Load the Crypto native provider before importing a 32-byte ML-DSA seed.
+JOSE retains header, claim, encoding and
 size policy and verifies the returned signature against the bound public key.
 
 Use `ByteArray` for sensitive inputs and avoid converting keys, plaintext,

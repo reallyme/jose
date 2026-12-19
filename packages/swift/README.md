@@ -37,7 +37,8 @@ The `signJWS(protectedHeaderJSON:payload:provider:)` and
 published Crypto 0.5.7 SDK for software keys or an existing Secure Enclave
 signing handle. Call `close()` when finished; it clears local storage without
 deleting the platform key. JOSE validates inputs and verifies the returned
-signature in the shared core. These overloads support EdDSA, ES256 and ES256K;
+signature in the shared core. Software keys support EdDSA, ES256, ES256K and
+all three RFC 9964 ML-DSA algorithms. Supply a 32-byte seed for ML-DSA.
 Secure Enclave keys support ES256.
 
 Use `[UInt8]` for keys, claims, JWK JSON, and plaintext, and clear caller-owned

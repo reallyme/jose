@@ -176,7 +176,10 @@ npm install "@reallyme/jose@^0.9.1"
 
 `reallyme-jose` supports a deliberately small JOSE profile:
 
-- built-in compact JWS for `ES256` and `EdDSA`;
+- built-in compact JWS for `ES256`, `EdDSA`, and [RFC 9964](https://www.rfc-editor.org/rfc/rfc9964)
+  `ML-DSA-44`, `ML-DSA-65`, and `ML-DSA-87`. ML-DSA uses the exact JWS
+  signing input and an empty context. Supply a 32-byte seed for signing
+  and the decoded AKP `pub` bytes for verification;
 - unsigned JWT parsing, plus signed JWT verification with algorithm/key binding,
   temporal policy, and `typ` policy;
 - JWT signing and verification for `ES256`, `ES256K`, `EdDSA`, all three ML-DSA
@@ -201,8 +204,9 @@ Unsigned JWT decoding is parsing only. It enforces the `alg = "none"` compact
 shape but does not authenticate the sender, so verifier-grade paths must use
 the signed JWT verification helpers.
 
-JWK parsing, serialization, validation, and thumbprints live in
-`reallyme-crypto`. This crate consumes that JWK representation for algorithm,
+JOSE computes SHA-256 JWK thumbprints over required members. For AKP these
+are `alg`, `kty`, and `pub` in that order. Keep `priv` out of public JWKs.
+This crate uses the `reallyme-crypto` JWK representation for algorithm,
 curve, and `kid` binding, and rejects untrusted key-indirection headers in
 compact JWS/JWT/JWE inputs.
 
@@ -334,9 +338,9 @@ unauthenticated. Codec encoding and JOSE policy remain in the shared Rust core.
 
 | Signing adapter | Key custody | Algorithms |
 | --- | --- | --- |
-| Swift Crypto 0.5.7 | Owned software key or existing Secure Enclave handle | EdDSA, ES256, ES256K, ML-DSA and SLH-DSA for JWTs, ES256 for Secure Enclave |
-| Kotlin Crypto 0.5.7 | Owned software key or existing Android hardware Keystore handle | EdDSA, ES256, ES256K, ML-DSA and SLH-DSA for JWTs, ES256 for Keystore |
-| npm Crypto 0.5.7 | Owned software key or caller-supplied asynchronous provider | EdDSA, ES256, ES256K, ML-DSA and SLH-DSA for JWTs |
+| Swift Crypto 0.5.7 | Owned software key or existing Secure Enclave handle | EdDSA, ES256, ES256K, ML-DSA for JWS and JWT, SLH-DSA for JWTs, ES256 for Secure Enclave |
+| Kotlin Crypto 0.5.7 | Owned software key or existing Android hardware Keystore handle | EdDSA, ES256, ES256K, ML-DSA for JWS and JWT, SLH-DSA for JWTs, ES256 for Keystore |
+| npm Crypto 0.5.7 | Owned software key or caller-supplied asynchronous provider | EdDSA, ES256, ES256K, ML-DSA for JWS and JWT, SLH-DSA for JWTs |
 
 ML-DSA signing imports a 32-byte FIPS 204 seed. SLH-DSA signing imports the
 expanded FIPS 205 private key `SK.seed || SK.prf || PK.seed || PK.root` and uses
@@ -389,7 +393,7 @@ node scripts/generate-jose-proto.mjs
 ```
 
 `api::contract` exposes generated protobuf types and Buffa enum wrappers.
-The Rust runtime accepts compatible ReallyMe Buffa releases from 0.1.3.
+The Rust runtime accepts compatible ReallyMe Buffa releases from 0.1.4.
 The generators remain pinned for reproducible bindings.
 The generator configures cleanup, guarded JSON, and borrowed views in
 `buf.gen.yaml`.
@@ -506,8 +510,8 @@ The protobuf harnesses check that dispatch preserves the selected operation
 on success and error and that only the matching consumer accepts an
 operation-scoped response. The dispatch harnesses run the production dispatcher
 and response validator with symbolic adapter outcomes. Separate harnesses check
-that only V2 passes decoded response-version validation, only EdDSA and ES256
-pass JWS selector validation, and the binary unknown-field budget rejects an
+that only V2 passes decoded response-version validation, only EdDSA, ES256, and the
+three ML-DSA parameter sets pass JWS selector validation, and the binary unknown-field budget rejects an
 unrecognized selector before reading its value. Wire tests exercise the
 binary and ProtoJSON routes and unknown binary fields alongside known ones.
 
