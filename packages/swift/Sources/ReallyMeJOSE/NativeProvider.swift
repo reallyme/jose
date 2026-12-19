@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+import CReallyMeJOSE
 import Foundation
 
 #if canImport(Darwin)
@@ -11,7 +12,7 @@ import Foundation
 private let expectedJoseABIVersion: UInt32 = JoseContractValues.nativeAbiVersion
 
 private typealias ABIVersionFunction = @convention(c) () -> UInt32
-private typealias SizeLimitFunction = @convention(c) () -> UInt
+private typealias SizeLimitFunction = @convention(c) () -> Int
 private typealias ExecuteFunction =
   @convention(c) (
     UInt32,
@@ -28,7 +29,7 @@ private typealias ExecuteOwnedFunction =
 private typealias ViewOwnedFunction =
   @convention(c) (
     UInt32, OpaquePointer?, UnsafeMutablePointer<UnsafePointer<UInt8>?>?,
-    UnsafeMutablePointer<UInt>?
+    UnsafeMutablePointer<Int>?
   ) -> Int32
 private typealias ReleaseOwnedFunction =
   @convention(c) (UInt32, UnsafeMutablePointer<OpaquePointer?>?) -> Int32
@@ -48,13 +49,13 @@ private typealias ZeroizeFunction =
   ) -> Int32
 
 private enum NativeStatus {
-  static let success: Int32 = 0
-  static let callerError: Int32 = -1
-  static let providerError: Int32 = -2
-  static let backendError: Int32 = -3
-  static let panicCaught: Int32 = -4
-  static let capacityMismatch: Int32 = -5
-  static let unsupportedABI: Int32 = -6
+  static let success = Int32(RM_JOSE_OK)
+  static let callerError = Int32(RM_JOSE_CALLER_ERROR)
+  static let providerError = Int32(RM_JOSE_PROVIDER_ERROR)
+  static let backendError = Int32(RM_JOSE_BACKEND_ERROR)
+  static let panicCaught = Int32(RM_JOSE_PANIC_CAUGHT)
+  static let capacityMismatch = Int32(RM_JOSE_OUTPUT_CAPACITY_MISMATCH)
+  static let unsupportedABI = Int32(RM_JOSE_UNSUPPORTED_ABI)
 }
 
 /// Runtime-loaded native image. The handle remains alive while resolved symbols are callable.
@@ -124,67 +125,6 @@ protocol ReallyMeJOSENativeProvider: Sendable {
   func clearOwned(_ bytes: inout [UInt8])
 }
 
-#if REALLYME_JOSE_LINKED_FFI
-  @_silgen_name("rm_jose_abi_version")
-  private func linkedABIVersion() -> UInt32
-  @_silgen_name("rm_jose_max_request_bytes")
-  private func linkedMaximumRequestBytes() -> UInt
-  @_silgen_name("rm_jose_max_json_request_bytes")
-  private func linkedMaximumJSONRequestBytes() -> UInt
-  @_silgen_name("rm_jose_max_response_bytes")
-  private func linkedMaximumResponseBytes() -> UInt
-  @_silgen_name("rm_jose_execute_operation_v1")
-  private func linkedExecuteBinary(
-    _ version: UInt32,
-    _ request: UnsafePointer<UInt8>?,
-    _ requestLength: Int,
-    _ output: UnsafeMutablePointer<UInt8>?,
-    _ outputCapacity: Int,
-    _ producedLength: UnsafeMutablePointer<Int>?
-  ) -> Int32
-  @_silgen_name("rm_jose_execute_operation_json_v1")
-  private func linkedExecuteJSON(
-    _ version: UInt32,
-    _ request: UnsafePointer<UInt8>?,
-    _ requestLength: Int,
-    _ output: UnsafeMutablePointer<UInt8>?,
-    _ outputCapacity: Int,
-    _ producedLength: UnsafeMutablePointer<Int>?
-  ) -> Int32
-  @_silgen_name("rm_jose_execute_owned_operation_v1")
-  private func linkedExecuteOwnedBinary(
-    _ version: UInt32,
-    _ request: UnsafePointer<UInt8>?,
-    _ requestLength: Int,
-    _ owner: UnsafeMutablePointer<OpaquePointer?>?
-  ) -> Int32
-  @_silgen_name("rm_jose_execute_owned_operation_json_v1")
-  private func linkedExecuteOwnedJSON(
-    _ version: UInt32,
-    _ request: UnsafePointer<UInt8>?,
-    _ requestLength: Int,
-    _ owner: UnsafeMutablePointer<OpaquePointer?>?
-  ) -> Int32
-  @_silgen_name("rm_jose_owned_response_view_v1")
-  private func linkedOwnedResponseView(
-    _ version: UInt32,
-    _ owner: OpaquePointer?,
-    _ bytes: UnsafeMutablePointer<UnsafePointer<UInt8>?>?,
-    _ length: UnsafeMutablePointer<UInt>?
-  ) -> Int32
-  @_silgen_name("rm_jose_owned_response_release_v1")
-  private func linkedOwnedResponseRelease(
-    _ version: UInt32,
-    _ owner: UnsafeMutablePointer<OpaquePointer?>?
-  ) -> Int32
-  @_silgen_name("rm_jose_zeroize_buffer")
-  private func linkedZeroize(
-    _ version: UInt32,
-    _ bytes: UnsafeMutablePointer<UInt8>?,
-    _ length: Int
-  ) -> Int32
-#endif
-
 struct ReallyMeJOSERustProvider: ReallyMeJOSENativeProvider {
   private let library: ReallyMeJOSENativeLibrary?
   private let binaryFunction: ExecuteFunction
@@ -197,17 +137,17 @@ struct ReallyMeJOSERustProvider: ReallyMeJOSENativeProvider {
 
   #if REALLYME_JOSE_LINKED_FFI
     init() throws(ReallyMeJOSEError) {
-      try Self.requireCompatibleABI(linkedABIVersion())
-      maximumBinaryRequestBytes = try Self.validLimit(linkedMaximumRequestBytes())
-      maximumJSONRequestBytes = try Self.validLimit(linkedMaximumJSONRequestBytes())
-      maximumResponseBytes = try Self.validLimit(linkedMaximumResponseBytes())
+      try Self.requireCompatibleABI(rm_jose_abi_version())
+      maximumBinaryRequestBytes = try Self.validLimit(rm_jose_max_request_bytes())
+      maximumJSONRequestBytes = try Self.validLimit(rm_jose_max_json_request_bytes())
+      maximumResponseBytes = try Self.validLimit(rm_jose_max_response_bytes())
       library = nil
-      binaryFunction = linkedExecuteBinary
-      jsonFunction = linkedExecuteJSON
-      zeroizeFunction = linkedZeroize
+      binaryFunction = rm_jose_execute_operation_v1
+      jsonFunction = rm_jose_execute_operation_json_v1
+      zeroizeFunction = rm_jose_zeroize_buffer
       owned = OwnedResponseFunctions(
-        binary: linkedExecuteOwnedBinary, json: linkedExecuteOwnedJSON,
-        view: linkedOwnedResponseView, release: linkedOwnedResponseRelease)
+        binary: rm_jose_execute_owned_operation_v1, json: rm_jose_execute_owned_operation_json_v1,
+        view: rm_jose_owned_response_view_v1, release: rm_jose_owned_response_release_v1)
     }
   #endif
 
@@ -280,11 +220,11 @@ struct ReallyMeJOSERustProvider: ReallyMeJOSENativeProvider {
     }
   }
 
-  private static func validLimit(_ value: UInt) throws(ReallyMeJOSEError) -> Int {
-    guard let converted = Int(exactly: value), converted > 0 else {
+  private static func validLimit(_ value: Int) throws(ReallyMeJOSEError) -> Int {
+    guard value > 0 else {
       throw ReallyMeJOSEError.malformedProviderResponse
     }
-    return converted
+    return value
   }
 }
 
@@ -295,7 +235,7 @@ func executeOwnedNativeRequest(
   invoke: (UInt32, UnsafePointer<UInt8>?, Int, UnsafeMutablePointer<OpaquePointer?>?) -> Int32,
   view: (
     UInt32, OpaquePointer?, UnsafeMutablePointer<UnsafePointer<UInt8>?>?,
-    UnsafeMutablePointer<UInt>?
+    UnsafeMutablePointer<Int>?
   ) -> Int32,
   release: (UInt32, UnsafeMutablePointer<OpaquePointer?>?) -> Int32
 ) throws(ReallyMeJOSEError) -> [UInt8] {
@@ -318,10 +258,9 @@ func executeOwnedNativeRequest(
     guard let owner else { throw ReallyMeJOSEError.malformedProviderResponse }
 
     var data: UnsafePointer<UInt8>?
-    var lengthOut: UInt = 0
-    try throwTransportStatus(view(expectedJoseABIVersion, owner, &data, &lengthOut))
+    var length = 0
+    try throwTransportStatus(view(expectedJoseABIVersion, owner, &data, &length))
     guard let data,
-      let length = Int(exactly: lengthOut),
       length > 0,
       length <= maximumResponseBytes
     else {

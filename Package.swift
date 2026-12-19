@@ -23,13 +23,18 @@ let useRuntimeFfiProvider =
   && FileManager.default.fileExists(atPath: runtimeFfiOverrideMarkerPath)
 
 var joseDependencies: [Target.Dependency] = [
+  "CReallyMeJOSE",
   "ReallyMeJOSEProto",
   .product(name: "SwiftProtobuf", package: "swift-protobuf"),
   .product(name: "ReallyMeCrypto", package: "crypto"),
 ]
 var joseSettings: [SwiftSetting] = []
 var joseTestSettings: [SwiftSetting] = []
-var packageTargets: [Target] = []
+// Use the reviewed C header for type checking even when the release
+// artifact supplies only the static library at link time.
+var packageTargets: [Target] = [
+  .systemLibrary(name: "CReallyMeJOSE", path: "crates/ffi/include")
+]
 
 if !useRuntimeFfiProvider {
   joseDependencies.append("ReallyMeJOSEFFI")

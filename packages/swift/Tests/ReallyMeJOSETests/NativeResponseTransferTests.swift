@@ -148,7 +148,7 @@ private func encryptionResponses() throws -> (success: [UInt8], failure: [UInt8]
           calls.append("view")
           #expect(version == 1 && owner == nativeOwner)
           data?.pointee = buffer.baseAddress.map { UnsafePointer($0) }
-          length?.pointee = UInt(buffer.count)
+          length?.pointee = buffer.count
           return 0
         },
         release: { version, slot in
@@ -165,7 +165,8 @@ private func encryptionResponses() throws -> (success: [UInt8], failure: [UInt8]
   }
 }
 
-@Test func invalidOwnedViewStillReleasesTheAllocation() {
+@Test(arguments: [-1, 0, 1025, Int.max])
+func invalidOwnedViewStillReleasesTheAllocation(lengthOut: Int) {
   var storage: [UInt8] = [0xa5]
   var releases = 0
   storage.withUnsafeMutableBufferPointer { buffer in
@@ -179,7 +180,7 @@ private func encryptionResponses() throws -> (success: [UInt8], failure: [UInt8]
         },
         view: { _, _, data, length in
           data?.pointee = buffer.baseAddress.map { UnsafePointer($0) }
-          length?.pointee = UInt.max
+          length?.pointee = lengthOut
           return 0
         },
         release: { _, slot in
@@ -227,7 +228,7 @@ private func encryptionResponses() throws -> (success: [UInt8], failure: [UInt8]
         },
         view: { _, _, data, length in
           data?.pointee = buffer.baseAddress
-          length?.pointee = UInt(buffer.count)
+          length?.pointee = buffer.count
           return 0
         },
         release: { _, slot in
