@@ -61,7 +61,11 @@ const assertRawContains = (path, needle, description) => {
   }
 };
 
-assertReallyMeReleasePackagePolicy({ version: "0.9.18" });
+// The sibling checkout exercises the upcoming policy before the shared
+// workflow commit is available. CI always enforces its pinned release.
+const localReadiness = process.env.GITHUB_ACTIONS !== "true" &&
+  coreUrl === new URL("../../release-readiness/core.mjs", import.meta.url).href;
+assertReallyMeReleasePackagePolicy({ version: localReadiness ? "0.9.24" : "0.9.18" });
 assertWorkflowActionsPinned();
 const sdkDependencyPreflights = ".github/workflows/sdk-dependency-preflights.yml";
 assertWorkflowPermissionsPolicy({
