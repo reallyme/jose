@@ -49,7 +49,7 @@ fn install_redacting_panic_hook() {
 
 /// Runs an operation while suppressing panic-hook output only on the current
 /// thread and only for the active JOSE boundary scope.
-pub fn with_redacted_panic_hook<F, T>(operation: F) -> T
+pub(crate) fn with_redacted_panic_hook<F, T>(operation: F) -> T
 where
     F: FnOnce() -> T,
 {
@@ -61,7 +61,7 @@ where
 /// Converts an unwind into the stable panic status without exposing its
 /// payload, source path, or backend text.
 #[inline]
-pub fn catch_boundary_unwind<F, T>(operation: F) -> Result<T, JoseFfiStatus>
+pub(crate) fn catch_boundary_unwind<F, T>(operation: F) -> Result<T, JoseFfiStatus>
 where
     F: FnOnce() -> T,
 {
@@ -79,7 +79,7 @@ where
 
 /// Runs a C ABI operation behind the complete panic firewall.
 #[inline]
-pub fn ffi_guard<F>(operation: F) -> JoseFfiStatus
+pub(crate) fn ffi_guard<F>(operation: F) -> JoseFfiStatus
 where
     F: FnOnce() -> JoseFfiStatus,
 {

@@ -58,7 +58,7 @@ fn validate_disjoint_ranges(
 
 /// Validates all input, output, produced-length, and aliasing relationships for
 /// the operation entrypoint before any caller memory is read or written.
-pub fn validate_operation_ranges(
+pub(crate) fn validate_operation_ranges(
     request_ptr: *const u8,
     request_len: usize,
     output_ptr: *mut u8,
@@ -110,7 +110,7 @@ pub(super) fn validate_request_and_slot<T>(
 ///
 /// For nonzero `len`, `ptr` must identify one allocation containing `len`
 /// initialized bytes that remain immutable for the returned lifetime.
-pub unsafe fn read_slice<'a>(ptr: *const u8, len: usize) -> Result<&'a [u8], JoseFfiStatus> {
+pub(crate) unsafe fn read_slice<'a>(ptr: *const u8, len: usize) -> Result<&'a [u8], JoseFfiStatus> {
     validate_byte_pair(ptr, len)?;
     if len == 0 {
         return Ok(&[]);
@@ -146,7 +146,7 @@ pub(super) unsafe fn write_uninit_slice<'a>(
 /// # Safety
 ///
 /// `ptr` must identify aligned, writable `usize` storage for the call.
-pub unsafe fn write_len(ptr: *mut usize, value: usize) -> Result<(), JoseFfiStatus> {
+pub(crate) unsafe fn write_len(ptr: *mut usize, value: usize) -> Result<(), JoseFfiStatus> {
     validate_scalar_output(ptr)?;
     // SAFETY: The validator checked alignment, non-nullness, and range
     // arithmetic. The caller supplies live exclusive storage for this call.
@@ -157,6 +157,6 @@ pub unsafe fn write_len(ptr: *mut usize, value: usize) -> Result<(), JoseFfiStat
 }
 
 /// Validates a caller-owned mutable byte range used by the cleanup export.
-pub fn validate_mutable_bytes(ptr: *mut u8, len: usize) -> Result<(), JoseFfiStatus> {
+pub(crate) fn validate_mutable_bytes(ptr: *mut u8, len: usize) -> Result<(), JoseFfiStatus> {
     validate_byte_pair(ptr.cast_const(), len)
 }
