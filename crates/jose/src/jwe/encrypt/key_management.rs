@@ -2,8 +2,8 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+use crate::jwe::derive_key::{derive_cek, PartyInfo};
 use reallyme_crypto::core::{CryptoError, CryptoErrorReason};
-use zeroize::Zeroize;
 
 use crate::jwe::validate_ephemeral_key::{agree_with_validated_ephemeral_key, PublicEphemeralJwk};
 use crate::jwe::validate_header::validate_jwe_header_structure;
@@ -23,13 +23,39 @@ use super::ec_keys::{
     p384_epk_from_sec1_public_key, p384_public_key_from_jwk, p521_epk_from_sec1_public_key,
     p521_public_key_from_jwk,
 };
-use super::{encode_optional_base64url, CompactJweEncryptRequest};
+use super::CompactJweEncryptRequest;
 
 const fn map_keypair_generation_error(error: CryptoError) -> JweError {
     match error.reason() {
         CryptoErrorReason::ProviderRandomnessUnavailable => JweError::Randomness,
         _ => JweError::InvalidKeyAgreementKey,
     }
+}
+
+fn prepare_ecdh_es_cek(
+    request: &CompactJweEncryptRequest<'_>,
+    recipient_public_key: &[u8],
+    keypair: Result<(Vec<u8>, Zeroizing<Vec<u8>>), CryptoError>,
+    derive_shared_secret: impl FnOnce(&[u8], &[u8]) -> Result<Zeroizing<Vec<u8>>, CryptoError>,
+    encode_epk: impl FnOnce(&[u8]) -> Result<JsonValue, JweError>,
+) -> Result<PreparedJweEncryptionKey, JweError> {
+    let (ephemeral_public, ephemeral_private) = keypair.map_err(map_keypair_generation_error)?;
+    let shared_secret = derive_shared_secret(&ephemeral_private, recipient_public_key)
+        .map_err(|_| JweError::InvalidKeyAgreementKey)?;
+    drop(ephemeral_private);
+    let epk = encode_epk(&ephemeral_public)?;
+    let cek = derive_cek(
+        &shared_secret,
+        request.enc(),
+        PartyInfo::Raw(request.apu()),
+        PartyInfo::Raw(request.apv()),
+    )?;
+    Ok(PreparedJweEncryptionKey {
+        alg: JweKeyManagementAlgorithm::EcdhEs,
+        cek,
+        encrypted_key: Vec::new(),
+        epk: Some(epk),
+    })
 }
 
 fn resolve_ecdh_es_cek(
@@ -166,36 +192,13 @@ impl JweContentEncryptionKeyEncryptor for P256EcdhEsJweKeyEncryptor<'_> {
         &mut self,
         request: &CompactJweEncryptRequest<'_>,
     ) -> Result<PreparedJweEncryptionKey, JweError> {
-        let (ephemeral_public, mut ephemeral_private) =
-            reallyme_crypto::p256::generate_p256_keypair().map_err(map_keypair_generation_error)?;
-        let mut shared_secret = reallyme_crypto::p256::derive_p256_shared_secret(
-            &ephemeral_private,
+        prepare_ecdh_es_cek(
+            request,
             self.recipient_public_key_sec1,
+            reallyme_crypto::p256::generate_p256_keypair(),
+            reallyme_crypto::p256::derive_p256_shared_secret,
+            p256_epk_from_sec1_public_key,
         )
-        .map_err(|_| JweError::InvalidKeyAgreementKey)?;
-        ephemeral_private.zeroize();
-
-        let epk = p256_epk_from_sec1_public_key(&ephemeral_public)?;
-        let header = CompactJweProtectedHeader {
-            alg: JweKeyManagementAlgorithm::EcdhEs,
-            enc: request.enc(),
-            zip: request.compression(),
-            kid: request.kid().map(str::to_owned),
-            apu: encode_optional_base64url(request.apu()),
-            apv: encode_optional_base64url(request.apv()),
-            epk: Some(epk.clone()),
-            typ: request.typ().map(str::to_owned),
-            cty: request.cty().map(str::to_owned),
-        };
-        let cek = derive_ecdh_es_content_encryption_key(&shared_secret, &header)?;
-        shared_secret.zeroize();
-
-        Ok(PreparedJweEncryptionKey {
-            alg: JweKeyManagementAlgorithm::EcdhEs,
-            cek,
-            encrypted_key: Vec::new(),
-            epk: Some(epk),
-        })
     }
 }
 
@@ -257,36 +260,13 @@ impl JweContentEncryptionKeyEncryptor for P384EcdhEsJweKeyEncryptor<'_> {
         &mut self,
         request: &CompactJweEncryptRequest<'_>,
     ) -> Result<PreparedJweEncryptionKey, JweError> {
-        let (ephemeral_public, mut ephemeral_private) =
-            reallyme_crypto::p384::generate_p384_keypair().map_err(map_keypair_generation_error)?;
-        let mut shared_secret = reallyme_crypto::p384::derive_p384_shared_secret(
-            &ephemeral_private,
+        prepare_ecdh_es_cek(
+            request,
             self.recipient_public_key_sec1,
+            reallyme_crypto::p384::generate_p384_keypair(),
+            reallyme_crypto::p384::derive_p384_shared_secret,
+            p384_epk_from_sec1_public_key,
         )
-        .map_err(|_| JweError::InvalidKeyAgreementKey)?;
-        ephemeral_private.zeroize();
-
-        let epk = p384_epk_from_sec1_public_key(&ephemeral_public)?;
-        let header = CompactJweProtectedHeader {
-            alg: JweKeyManagementAlgorithm::EcdhEs,
-            enc: request.enc(),
-            zip: request.compression(),
-            kid: request.kid().map(str::to_owned),
-            apu: encode_optional_base64url(request.apu()),
-            apv: encode_optional_base64url(request.apv()),
-            epk: Some(epk.clone()),
-            typ: request.typ().map(str::to_owned),
-            cty: request.cty().map(str::to_owned),
-        };
-        let cek = derive_ecdh_es_content_encryption_key(&shared_secret, &header)?;
-        shared_secret.zeroize();
-
-        Ok(PreparedJweEncryptionKey {
-            alg: JweKeyManagementAlgorithm::EcdhEs,
-            cek,
-            encrypted_key: Vec::new(),
-            epk: Some(epk),
-        })
     }
 }
 
@@ -351,36 +331,13 @@ impl JweContentEncryptionKeyEncryptor for P521EcdhEsJweKeyEncryptor<'_> {
         &mut self,
         request: &CompactJweEncryptRequest<'_>,
     ) -> Result<PreparedJweEncryptionKey, JweError> {
-        let (ephemeral_public, mut ephemeral_private) =
-            reallyme_crypto::p521::generate_p521_keypair().map_err(map_keypair_generation_error)?;
-        let mut shared_secret = reallyme_crypto::p521::derive_p521_shared_secret(
-            &ephemeral_private,
+        prepare_ecdh_es_cek(
+            request,
             self.recipient_public_key_sec1,
+            reallyme_crypto::p521::generate_p521_keypair(),
+            reallyme_crypto::p521::derive_p521_shared_secret,
+            p521_epk_from_sec1_public_key,
         )
-        .map_err(|_| JweError::InvalidKeyAgreementKey)?;
-        ephemeral_private.zeroize();
-
-        let epk = p521_epk_from_sec1_public_key(&ephemeral_public)?;
-        let header = CompactJweProtectedHeader {
-            alg: JweKeyManagementAlgorithm::EcdhEs,
-            enc: request.enc(),
-            zip: request.compression(),
-            kid: request.kid().map(str::to_owned),
-            apu: encode_optional_base64url(request.apu()),
-            apv: encode_optional_base64url(request.apv()),
-            epk: Some(epk.clone()),
-            typ: request.typ().map(str::to_owned),
-            cty: request.cty().map(str::to_owned),
-        };
-        let cek = derive_ecdh_es_content_encryption_key(&shared_secret, &header)?;
-        shared_secret.zeroize();
-
-        Ok(PreparedJweEncryptionKey {
-            alg: JweKeyManagementAlgorithm::EcdhEs,
-            cek,
-            encrypted_key: Vec::new(),
-            epk: Some(epk),
-        })
     }
 }
 

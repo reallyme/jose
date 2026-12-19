@@ -4,6 +4,10 @@
 
 use reallyme_codec::base64url::base64url_to_bytes;
 
+use reallyme_crypto::concat_kdf::{
+    JwaAlgorithmId, JwaConcatKdfRequest, JwaPartyInfo, JwaSharedSecret,
+};
+
 use crate::Zeroizing;
 
 use super::{CompactJweProtectedHeader, JweContentEncryptionAlgorithm, JweError};
@@ -24,55 +28,69 @@ pub fn derive_ecdh_es_content_encryption_key(
     shared_secret: &[u8],
     header: &CompactJweProtectedHeader,
 ) -> Result<Zeroizing<Vec<u8>>, JweError> {
-    match header.enc {
-        JweContentEncryptionAlgorithm::A128Gcm => derive_ecdh_es_content_encryption_key_for_len::<
-            { JweContentEncryptionAlgorithm::A128Gcm.key_len() },
-        >(shared_secret, header),
-        JweContentEncryptionAlgorithm::A192Gcm => derive_ecdh_es_content_encryption_key_for_len::<
-            { JweContentEncryptionAlgorithm::A192Gcm.key_len() },
-        >(shared_secret, header),
-        JweContentEncryptionAlgorithm::A256Gcm => derive_ecdh_es_content_encryption_key_for_len::<
-            { JweContentEncryptionAlgorithm::A256Gcm.key_len() },
-        >(shared_secret, header),
+    derive_cek(
+        shared_secret,
+        header.enc,
+        PartyInfo::Encoded(header.apu.as_deref()),
+        PartyInfo::Encoded(header.apv.as_deref()),
+    )
+}
+
+pub(super) enum PartyInfo<'a> {
+    Raw(Option<&'a [u8]>),
+    Encoded(Option<&'a str>),
+}
+
+impl PartyInfo<'_> {
+    fn validated(self) -> Result<JwaPartyInfo, JweError> {
+        let decoded;
+        let bytes = match self {
+            Self::Raw(Some(bytes)) => bytes,
+            Self::Encoded(Some(value)) => {
+                // Party identifiers can correlate messages even when public.
+                decoded =
+                    Zeroizing::new(base64url_to_bytes(value).map_err(|_| JweError::InvalidHeader)?);
+                &decoded
+            }
+            Self::Raw(None) | Self::Encoded(None) => &[],
+        };
+        JwaPartyInfo::from_slice(bytes).map_err(|_| JweError::InvalidHeader)
     }
 }
 
-fn derive_ecdh_es_content_encryption_key_for_len<const N: usize>(
+pub(super) fn derive_cek(
     shared_secret: &[u8],
-    header: &CompactJweProtectedHeader,
+    enc: JweContentEncryptionAlgorithm,
+    apu: PartyInfo<'_>,
+    apv: PartyInfo<'_>,
 ) -> Result<Zeroizing<Vec<u8>>, JweError> {
-    let shared_secret = reallyme_crypto::concat_kdf::JwaSharedSecret::from_slice(shared_secret)
-        .map_err(|_| JweError::InvalidSharedSecret)?;
+    let shared_secret =
+        JwaSharedSecret::from_slice(shared_secret).map_err(|_| JweError::InvalidSharedSecret)?;
     let algorithm_id =
-        reallyme_crypto::concat_kdf::JwaAlgorithmId::from_slice(header.enc.as_str().as_bytes())
-            .map_err(|_| JweError::InvalidHeader)?;
-    let party_u_info = decode_party_info(header.apu.as_deref())?;
-    let party_v_info = decode_party_info(header.apv.as_deref())?;
-
-    let derived = reallyme_crypto::concat_kdf::derive_jwa_concat_kdf_sha256::<N>(
-        &reallyme_crypto::concat_kdf::JwaConcatKdfRequest {
-            shared_secret: &shared_secret,
-            algorithm_id: &algorithm_id,
-            party_u_info: &party_u_info,
-            party_v_info: &party_v_info,
-        },
-    )
-    .map_err(|_| JweError::KeyDerivation)?;
-
-    let derived_bytes = derived.into_zeroizing();
-    Ok(Zeroizing::new(derived_bytes.to_vec()))
+        JwaAlgorithmId::from_slice(enc.as_str().as_bytes()).map_err(|_| JweError::InvalidHeader)?;
+    let request = JwaConcatKdfRequest {
+        shared_secret: &shared_secret,
+        algorithm_id: &algorithm_id,
+        party_u_info: &apu.validated()?,
+        party_v_info: &apv.validated()?,
+    };
+    match enc {
+        JweContentEncryptionAlgorithm::A128Gcm => {
+            derive_for_len::<{ JweContentEncryptionAlgorithm::A128Gcm.key_len() }>(&request)
+        }
+        JweContentEncryptionAlgorithm::A192Gcm => {
+            derive_for_len::<{ JweContentEncryptionAlgorithm::A192Gcm.key_len() }>(&request)
+        }
+        JweContentEncryptionAlgorithm::A256Gcm => {
+            derive_for_len::<{ JweContentEncryptionAlgorithm::A256Gcm.key_len() }>(&request)
+        }
+    }
 }
 
-fn decode_party_info(
-    value: Option<&str>,
-) -> Result<reallyme_crypto::concat_kdf::JwaPartyInfo, JweError> {
-    // Party info is commonly public metadata, but applications can place
-    // correlating or privacy-sensitive bytes in it. Keep the decoded
-    // intermediate under the same zeroization policy as the parsed header.
-    let bytes = Zeroizing::new(match value {
-        Some(encoded) => base64url_to_bytes(encoded).map_err(|_| JweError::InvalidHeader)?,
-        None => Vec::new(),
-    });
-    reallyme_crypto::concat_kdf::JwaPartyInfo::from_slice(&bytes)
-        .map_err(|_| JweError::InvalidHeader)
+fn derive_for_len<const N: usize>(
+    request: &JwaConcatKdfRequest<'_>,
+) -> Result<Zeroizing<Vec<u8>>, JweError> {
+    let derived = reallyme_crypto::concat_kdf::derive_jwa_concat_kdf_sha256::<N>(request)
+        .map_err(|_| JweError::KeyDerivation)?;
+    Ok(Zeroizing::new(derived.into_zeroizing().to_vec()))
 }

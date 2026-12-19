@@ -15,3 +15,28 @@ fn preserves_entropy_failure_without_mislabeling_invalid_key_material() {
         JweError::InvalidKeyAgreementKey
     ));
 }
+
+#[test]
+fn rejects_failed_agreement_before_encoding_ephemeral_key() {
+    let request = super::CompactJweEncryptRequest::new(
+        b"payload",
+        crate::jwe::JweContentEncryptionAlgorithm::A128Gcm,
+    );
+    let mut encoded = false;
+    let result = super::prepare_ecdh_es_cek(
+        &request,
+        b"recipient",
+        Ok((Vec::new(), crate::Zeroizing::new(vec![1]))),
+        |private, recipient| {
+            assert_eq!(private, &[1]);
+            assert_eq!(recipient, b"recipient");
+            Err(CryptoError::PRIMITIVE_INVALID_KEY)
+        },
+        |_| {
+            encoded = true;
+            Err(JweError::InvalidHeader)
+        },
+    );
+    assert!(matches!(result, Err(JweError::InvalidKeyAgreementKey)));
+    assert!(!encoded);
+}
