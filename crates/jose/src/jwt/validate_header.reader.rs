@@ -7,6 +7,23 @@
 pub(super) fn forbidden_signed_header_member(name: &str) -> bool {
     matches!(name, "b64" | "crit" | "cty" | "zip" | "jku" | "x5u")
 }
+#[derive(Default)]
+struct JwtHeaderScratch {
+    seen: BTreeSet<String>,
+    alg: Option<String>,
+    typ: Option<String>,
+    kid: Option<String>,
+}
+impl Drop for JwtHeaderScratch {
+    fn drop(&mut self) {
+        while let Some(mut key) = self.seen.pop_first() {
+            key.zeroize();
+        }
+        self.alg.zeroize();
+        self.typ.zeroize();
+        self.kid.zeroize();
+    }
+}
 impl<'de> Deserialize<'de> for JwtHeader {
     fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
         deserializer.deserialize_map(JwtHeaderVisitor)
@@ -19,19 +36,17 @@ impl<'de> Visitor<'de> for JwtHeaderVisitor {
         formatter.write_str("a JOSE protected header object")
     }
     fn visit_map<A: MapAccess<'de>>(self, mut map: A) -> Result<Self::Value, A::Error> {
-        let mut seen = BTreeSet::new();
-        let mut alg = None;
-        let mut typ = None;
-        let mut kid = None;
+        let mut scratch = JwtHeaderScratch::default();
         let mut embedded_key_header = false;
         while let Some(key) = map.next_key::<String>()? {
-            if !seen.insert(key.clone()) {
+            let key = Zeroizing::new(key);
+            if !scratch.seen.insert((*key).clone()) {
                 return Err(serde::de::Error::custom(JwtError::InvalidHeader));
             }
             match key.as_str() {
-                MEMBER_ALG => alg = Some(map.next_value::<String>()?),
-                MEMBER_TYP => typ = Some(map.next_value::<String>()?),
-                MEMBER_KID => kid = Some(map.next_value::<String>()?),
+                MEMBER_ALG => scratch.alg = Some(map.next_value::<String>()?),
+                MEMBER_TYP => scratch.typ = Some(map.next_value::<String>()?),
+                MEMBER_KID => scratch.kid = Some(map.next_value::<String>()?),
                 "jwk" | "x5c" => {
                     embedded_key_header = true;
                     let _ = map.next_value::<IgnoredAny>()?;
@@ -45,9 +60,12 @@ impl<'de> Visitor<'de> for JwtHeaderVisitor {
             }
         }
         Ok(JwtHeader {
-            alg: alg.ok_or_else(|| serde::de::Error::custom(JwtError::InvalidHeader))?,
-            typ,
-            kid,
+            alg: scratch
+                .alg
+                .take()
+                .ok_or_else(|| serde::de::Error::custom(JwtError::InvalidHeader))?,
+            typ: scratch.typ.take(),
+            kid: scratch.kid.take(),
             embedded_key_header,
         })
     }

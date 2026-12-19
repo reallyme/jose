@@ -7,6 +7,7 @@ use std::fmt::{Display, Formatter};
 
 use serde::de::{IgnoredAny, MapAccess, Visitor};
 use serde::Deserialize;
+use zeroize::{Zeroize, Zeroizing};
 
 pub(crate) use crate::generated_contract::JwsAlgorithm;
 use crate::jwk::member_names::HEADER_ALG;

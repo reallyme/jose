@@ -178,6 +178,9 @@ fn encode_signing_input(
     kid: Option<String>,
     header_options: &JwtHeaderEncodeOptions,
 ) -> Result<EncodedJwtSigningInput, JwtError> {
+    if header_options.typ().is_some_and(str::is_empty) {
+        return Err(JwtError::InvalidHeader);
+    }
     if kid
         .as_ref()
         .is_some_and(|value| value.len() > MAX_COMPACT_JWT_BYTES)

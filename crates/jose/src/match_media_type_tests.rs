@@ -18,4 +18,14 @@ fn applies_media_type_rules_without_collapsing_subtypes_or_parameter_values() {
         "jose;charset=UTF-8"
     ));
     assert!(!match_media_type("text/jwt", "jwt"));
+    assert!(!match_media_type("JWT;", "JWT"));
+    assert!(!match_media_type("JWT;   ", "JWT"));
+    assert!(!match_media_type("JWT;", "JWT;"));
+    assert!(!match_media_type(
+        "jose;charset=UTF-8;",
+        "jose;charset=UTF-8"
+    ));
+    assert!(!match_media_type("jose;=UTF-8", "jose;=UTF-8"));
+    assert!(!match_media_type("application/", ""));
+    assert!(!match_media_type("", ""));
 }

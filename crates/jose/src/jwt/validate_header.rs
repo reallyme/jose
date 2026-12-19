@@ -7,7 +7,7 @@ use std::fmt::Formatter;
 
 use serde::de::{IgnoredAny, MapAccess, Visitor};
 use serde::{Deserialize, Serialize};
-use zeroize::{Zeroize, ZeroizeOnDrop};
+use zeroize::{Zeroize, ZeroizeOnDrop, Zeroizing};
 
 use crate::{resolve_algorithm::JwtAlgorithm, Jwk};
 

@@ -93,6 +93,11 @@ fn jwt_typ_default_omission_and_explicit_values_match_native(
                 JoseWireErrorBranch::Primitive,
                 JoseErrorReason::JwtInvalidHeader,
             );
+            let native_options = JwtHeaderEncodeOptions::new(Some(String::new()));
+            assert!(matches!(
+                encode_signed_jwt_with_header_options(&claims, &jwk, &private, &native_options),
+                Err(reallyme_jose::jwt::JwtError::InvalidHeader)
+            ));
         } else {
             let options = if outer {
                 JwtHeaderEncodeOptions::new(typ.map(str::to_owned))
@@ -104,6 +109,56 @@ fn jwt_typ_default_omission_and_explicit_values_match_native(
             assert_eq!(decode_compact(&normalize_response(response))?, expected);
         }
     }
+    Ok(())
+}
+
+#[test]
+fn jwt_temporal_only_rejects_missing_options() -> Result<(), Box<dyn std::error::Error>> {
+    use reallyme_crypto::jwk::ed25519_public_key_to_jwk;
+    use reallyme_jose::api::contract;
+    use reallyme_jose::jwt::encode_signed_jwt;
+
+    let (public, private) = generate_keypair(Algorithm::Ed25519)?;
+    let jwk = Jwk::Okp(
+        ed25519_public_key_to_jwk(
+            &public,
+            JwkOptions {
+                alg: true,
+                use_sig: true,
+                use_enc: false,
+                kid: None,
+            },
+        )?
+        .into(),
+    );
+    let claims = serde_json::json!({"sub":"recipient"});
+    let compact = encode_signed_jwt(&claims, &jwk, &private)?;
+
+    let mut request = contract::JoseJwtVerifyRequest::default();
+    request.compact = compact.into();
+    request.jwk_json = serde_json::to_vec(&jwk)?.into();
+    request.public_key = public.to_vec().into();
+    let mut temporal_only = contract::JoseJwtTemporalOnlyPolicy::default();
+    temporal_only.now_unix = 1_700_000_000;
+    let mut verification = contract::JoseJwtVerificationPolicy::default();
+    verification.mode = Some(
+        contract::__buffa::oneof::jose_jwt_verification_policy::Mode::TemporalOnly(Box::new(
+            temporal_only,
+        )),
+    );
+    request.verification = verification.into();
+
+    let response = assert_canonical_route_parity(
+        &operation(RequestOperation::JwtVerify(Box::new(request))),
+        JoseOperationKind::JwtVerify,
+        [1; 12],
+    )?;
+    assert_response_error(
+        response,
+        Some(JoseOperationKind::JwtVerify),
+        JoseWireErrorBranch::Primitive,
+        JoseErrorReason::JwtInvalidVerificationPolicy,
+    );
     Ok(())
 }
 

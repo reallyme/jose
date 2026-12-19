@@ -31,13 +31,16 @@ impl<'de> Visitor<'de> for PublicEpkJwkVisitor {
     fn visit_map<A: MapAccess<'de>>(self, mut map: A) -> Result<Self::Value, A::Error> {
         let mut key = PublicEpkJwk { fields: Map::new() };
         while let Some(name) = map.next_key::<String>()? {
+            let mut name = Zeroizing::new(name);
             if !super::validate_ephemeral_key::PUBLIC_MEMBERS.contains(&name.as_str())
-                || key.fields.contains_key(&name)
+                || key.fields.contains_key(name.as_str())
             {
                 return Err(serde::de::Error::custom(JweError::InvalidHeader));
             }
-            key.fields
-                .insert(name, JsonValue::String(map.next_value()?));
+            key.fields.insert(
+                core::mem::take(&mut *name),
+                JsonValue::String(map.next_value()?),
+            );
         }
         Ok(key)
     }

@@ -68,17 +68,36 @@ export function protocolReaders(document, transport, header) {
     const error = `serde::de::Error::custom(${reason})`;
     const assignments = members.map(({name}) => {
       const key = jws ? "HEADER_" : "MEMBER_";
-      const read = name === "epk" ? "map.next_value::<PublicEpkJwk>()?.into_json()" : "map.next_value::<String>()?";
-      return `${key}${name.toUpperCase()} => ${name} = Some(${read}),`;
+      const read = name === "epk" ? "map.next_value::<PublicEpkJwk>()?" : "map.next_value::<String>()?";
+      return `${key}${name.toUpperCase()} => scratch.${name} = Some(${read}),`;
     });
     const values = members.map(({name, proto3Optional}) => {
-      if (proto3Optional) return name;
-      const required = `${name}.ok_or_else(|| ${error})?`;
-      return `${name}: ` + (jws ? `JwsAlgorithm::parse(&${required}).map_err(serde::de::Error::custom)?` : required);
+      if (name === "epk") return `${name}: scratch.${name}.take().map(PublicEpkJwk::into_json)`;
+      if (proto3Optional) return `${name}: scratch.${name}.take()`;
+      const required = `scratch.${name}.take().ok_or_else(|| ${error})?`;
+      if (jws) {
+        return `${name}: { let value = Zeroizing::new(${required}); JwsAlgorithm::parse(&value).map_err(serde::de::Error::custom)? }`;
+      }
+      return `${name}: ${required}`;
     });
+    const scratchFields = members.map(({name}) => `${name}: Option<${name === "epk" ? "PublicEpkJwk" : "String"}>,`).join("\n");
+    const scratchWipes = members.filter(({name}) => name !== "epk").map(({name}) => `self.${name}.zeroize();`).join("\n");
     emit(path + ".reader", `
       ${jws ? "#[derive(Clone, Debug, Eq, PartialEq)] pub(crate) struct JwsProtectedHeader { pub(crate) alg: JwsAlgorithm }" : ""}
       pub(super) fn ${predicate}(name: &str) -> bool { matches!(name, ${names(policy)}) }
+      #[derive(Default)]
+      struct ${native}Scratch {
+        seen: BTreeSet<String>,
+        ${scratchFields}
+      }
+      impl Drop for ${native}Scratch {
+        fn drop(&mut self) {
+          while let Some(mut key) = self.seen.pop_first() {
+            key.zeroize();
+          }
+          ${scratchWipes}
+        }
+      }
       impl<'de> Deserialize<'de> for ${native} {
         fn deserialize<D: serde::Deserializer<'de>>(deserializer:D) -> Result<Self,D::Error> {
           deserializer.deserialize_map(${native}Visitor)
@@ -91,11 +110,11 @@ export function protocolReaders(document, transport, header) {
           formatter.write_str("a JOSE protected header object")
         }
         fn visit_map<A: MapAccess<'de>>(self, mut map:A) -> Result<Self::Value,A::Error> {
-          let mut seen = BTreeSet::new();
-          ${members.map(f => "let mut " + f.name + " = None;").join("\n")}
+          let mut scratch = ${native}Scratch::default();
           ${signed ? "let mut embedded_key_header = false;" : ""}
           while let Some(key) = map.next_key::<String>()? {
-            if !seen.insert(key.clone()) { return Err(${error}); }
+            let key = Zeroizing::new(key);
+            if !scratch.seen.insert((*key).clone()) { return Err(${error}); }
             match key.as_str() {
               ${assignments.join("\n")}
               ${signed ? `${names("EmbeddedKeyMembers")} => { embedded_key_header = true; let _ = map.next_value::<IgnoredAny>()?; }` : ""}
@@ -155,11 +174,12 @@ export function protocolReaders(document, transport, header) {
       fn visit_map<A: MapAccess<'de>>(self, mut map: A) -> Result<Self::Value, A::Error> {
         let mut key = PublicEpkJwk { fields: Map::new() };
         while let Some(name) = map.next_key::<String>()? {
+          let mut name = Zeroizing::new(name);
           if !super::validate_ephemeral_key::PUBLIC_MEMBERS.contains(&name.as_str()) ||
-             key.fields.contains_key(&name) {
+             key.fields.contains_key(name.as_str()) {
             return Err(serde::de::Error::custom(JweError::InvalidHeader));
           }
-          key.fields.insert(name, JsonValue::String(map.next_value()?));
+          key.fields.insert(core::mem::take(&mut *name), JsonValue::String(map.next_value()?));
         }
         Ok(key)
       }

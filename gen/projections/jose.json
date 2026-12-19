@@ -11,7 +11,7 @@
     ],
     [
       "contracts/reallyme/jose/json/v1/header.proto",
-      "f9f0f6cd363d74ce0327e7c8007ecccb83fa6c2d99ac52465b2fb67da0b42d2f"
+      "c34bd6ba193ddc60bf899f60b1795982b8e9cb50313fe02b13b10ad612ccda96"
     ],
     [
       "contracts/reallyme/jose/json/v1/jwk.proto",
@@ -23,7 +23,7 @@
     ],
     [
       "crates/proto/proto/reallyme/jose/v1/jose.proto",
-      "f6b06388dea3a85592bbc6a85a702fe6c8ff58867544b5d6737af046f48db836"
+      "0432617c538bf383df33bd5b050cd8be808643d8e1bce87dffa18e00667fceda"
     ],
     [
       "packages/kotlin/src/main/kotlin/me/really/jose/ReallyMeJoseNative.kt",
@@ -67,7 +67,7 @@
     ],
     [
       "scripts/generate-protocol-readers.mjs",
-      "9dae3809febc55e371df708c134f795733ad942927db8e54f3304ceecf5dd4cc"
+      "b6dfa37369b8bd119d2d53e326c86e982d5db889713fa32f50a412a72e9e883d"
     ],
     [
       "scripts/generate-sdk-capabilities.mjs",
@@ -229,7 +229,7 @@
     ],
     [
       "crates/jose/src/jwe/validate_header.PublicEpkJwk.rs",
-      "d54dfa552b4a1bfc43cec5b89518cf3112e3670d7411f8bcaeedacac0cd4b679"
+      "7a241833ce3d6fd8a412f2f8ee1f26e59f25cd4ad359c701d33d7b2d5f898b6b"
     ],
     [
       "crates/jose/src/jwe/validate_header.RawCompactJweProtectedHeader.rs",
@@ -237,7 +237,7 @@
     ],
     [
       "crates/jose/src/jwe/validate_header.reader.rs",
-      "54794c5dd3ee8fedeb415562fa43a70069407302c92ff3f52c0bb658c3f1a781"
+      "42a03e84430e66b9254c5a5421a6a848a172129738cf96912c8894975e5e79c1"
     ],
     [
       "crates/jose/src/jwk/borrow_contract_members.rs",
@@ -277,7 +277,7 @@
     ],
     [
       "crates/jose/src/jws/parse_header.reader.rs",
-      "2494570e25238419f5feb48d1598cc4e7eea1865867f75cbaca1a50ab432e845"
+      "b9e11257e970d3fa7528fc61c15e877b8bd73ff4ee93d9ecf316c335a7a2b854"
     ],
     [
       "crates/jose/src/jws/provider.adapters.rs",
@@ -349,7 +349,7 @@
     ],
     [
       "crates/jose/src/jwt/unsigned.reader.rs",
-      "06e94cfde8a6be8f228b93b85d5eb4658c35755380be8a7690e95fc908c29f3f"
+      "632b06234858dcdffa7729e60a9d7a0cd5b627ac737ec4a8ee6307503d66100a"
     ],
     [
       "crates/jose/src/jwt/validate_header.JwtHeader.rs",
@@ -365,7 +365,7 @@
     ],
     [
       "crates/jose/src/jwt/validate_header.reader.rs",
-      "af72a0dd377695a17e4339e828a99ce937cd4de296d76794d7c50fe91926d7b0"
+      "73ec2881fa176f8b034b1bbf55033c5fff902d137332b54a6078f92e509e8e5d"
     ],
     [
       "crates/jose/src/jwt/validate_registered_claims.JwtClaimsValidationPolicy.rs",

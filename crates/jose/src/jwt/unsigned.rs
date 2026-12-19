@@ -149,5 +149,14 @@ pub(crate) fn decode_unsigned_jwt_claims_json_core(
     }
 
     reject_duplicate_object_members(&payload_bytes).map_err(|_| JwtError::InvalidJwtFormat)?;
+    // RFC 7519 Section 7.2 requires the JWT Claims Set to be a JSON object.
+    if payload_bytes
+        .iter()
+        .copied()
+        .find(|byte| !matches!(byte, b' ' | b'\t' | b'\r' | b'\n'))
+        != Some(b'{')
+    {
+        return Err(JwtError::InvalidJwtFormat);
+    }
     Ok(payload_bytes)
 }

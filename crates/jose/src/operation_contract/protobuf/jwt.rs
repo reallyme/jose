@@ -137,7 +137,11 @@ pub(crate) fn verify_jwt_request(
             verify_jwt_signature_only(&compact, &jwk, &request.public_key, &header_policy)
         }
         Mode::TemporalOnly(policy) => {
-            let options = &policy.options;
+            let options = policy.options.as_option().ok_or_else(|| {
+                JoseWireError::primitive_internal(
+                    JoseErrorReason::JOSE_ERROR_REASON_JWT_INVALID_VERIFICATION_POLICY,
+                )
+            })?;
             verify_jwt_with_temporal_policy(
                 &compact,
                 &jwk,

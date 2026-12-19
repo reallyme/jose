@@ -595,7 +595,7 @@ assertContains(
 );
 assertRawContains(
   "crates/proto/proto/reallyme/jose/v1/jose.proto",
-  "Shared identity; compact JWS accepts only EdDSA and ES256.",
+  "Shared identity; compact JWS accepts EdDSA, ES256, and ML-DSA.",
   "the shared signature identity and profile restriction",
 );
 assertContains("crates/proto/proto/reallyme/jose/v1/jose.proto", "reserved 1 to 3;");

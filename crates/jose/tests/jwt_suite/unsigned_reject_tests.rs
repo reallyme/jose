@@ -147,3 +147,39 @@ fn reject_unsigned_jwt_encoding_over_size_limit() {
 
     assert!(matches!(err, JwtError::InputTooLarge));
 }
+
+#[test]
+fn reject_unsigned_jwt_with_non_object_payload() {
+    let header = bytes_to_base64url(br#"{"alg":"none","typ":"JWT"}"#);
+    for payload in [
+        b"null".as_slice(),
+        b"42",
+        b"true",
+        br#""hello""#,
+        b"[1,2,3]",
+        b"   [1]",
+    ] {
+        let jwt = format!("{header}.{}.", bytes_to_base64url(payload));
+        assert!(matches!(
+            decode_unsigned_jwt::<serde_json::Value>(&jwt),
+            Err(JwtError::InvalidJwtFormat)
+        ));
+        assert!(matches!(
+            reallyme_jose::jwt::decode_unsigned_jwt_claims_json(&jwt),
+            Err(JwtError::InvalidJwtFormat)
+        ));
+    }
+}
+
+#[test]
+fn reject_unsigned_jwt_with_content_type_header() {
+    let jwt = format!(
+        "{}.{}.",
+        bytes_to_base64url(br#"{"alg":"none","typ":"JWT","cty":"JWT"}"#),
+        bytes_to_base64url(br#"{"sub":"alice"}"#),
+    );
+    assert!(matches!(
+        decode_unsigned_jwt::<serde_json::Value>(&jwt),
+        Err(JwtError::InvalidJwtFormat)
+    ));
+}

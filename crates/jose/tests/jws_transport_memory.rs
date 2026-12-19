@@ -195,5 +195,49 @@ fn transport_success_failure_and_partial_json_drop_wipe_owned_storage(
     }
     drop(owned);
     finish(1);
+
+    // Rejected JWE and JWT headers must wipe partial field allocations and key names.
+    let secret_kid = "k".repeat(257);
+    let secret_epk_x = "x".repeat(263);
+    let rejected_jwe_header = format!(
+        r#"{{"alg":"ECDH-ES","enc":"A256GCM","kid":"{secret_kid}","epk":{{"kty":"EC","crv":"P-256","x":"{secret_epk_x}","y":"yyyy"}},"crit":["exp"]}}"#
+    );
+    let rejected_jwe = format!(
+        "{}..AA.AA.AA",
+        reallyme_codec::base64url::bytes_to_base64url(rejected_jwe_header.as_bytes())
+    );
+    begin(257, 263);
+    let policy = reallyme_jose::jwe::CompactJwePolicy::new(
+        &[reallyme_jose::jwe::JweKeyManagementAlgorithm::EcdhEs],
+        &[reallyme_jose::jwe::JweContentEncryptionAlgorithm::A256Gcm],
+    );
+    let resolver = reallyme_jose::jwe::DirectJweKeyResolver::new(&[0_u8; 32]);
+    assert!(
+        reallyme_jose::jwe::decrypt_compact_jwe_bytes(&rejected_jwe, &policy, &resolver).is_err()
+    );
+    assert!(OBSERVED.load(Ordering::SeqCst) >= 2);
+    assert_eq!(
+        OBSERVED.load(Ordering::SeqCst),
+        RELEASED.load(Ordering::SeqCst)
+    );
+    ACTIVE.with(|value| value.set(false));
+    assert!(
+        !DIRTY.load(Ordering::SeqCst),
+        "rejected JWE header leaked secret bytes"
+    );
+    assert!(
+        !OVERFLOW.load(Ordering::SeqCst),
+        "invalid allocation observation"
+    );
+
+    let rejected_jwt_header = format!(r#"{{"alg":"none","typ":"{secret_kid}","cty":"JWT"}}"#);
+    let rejected_jwt = format!(
+        "{}.{}.",
+        reallyme_codec::base64url::bytes_to_base64url(rejected_jwt_header.as_bytes()),
+        reallyme_codec::base64url::bytes_to_base64url(br#"{"sub":"alice"}"#),
+    );
+    begin(257, 0);
+    assert!(reallyme_jose::jwt::decode_unsigned_jwt_claims_json(&rejected_jwt).is_err());
+    finish(1);
     Ok(())
 }

@@ -54,7 +54,7 @@ message UnsupportedJweMembers {
   bool jwk = 6;
 }
 
-// Unsigned JWTs admit neither compression nor any key source.
+// Unsigned JWTs admit neither nested content types, compression, nor any key source.
 message UnsupportedUnsignedJwtMembers {
   bool b64 = 1;
   bool crit = 2;
@@ -63,4 +63,5 @@ message UnsupportedUnsignedJwtMembers {
   bool jwk = 5;
   bool x5u = 6;
   bool x5c = 7;
+  bool cty = 8;
 }

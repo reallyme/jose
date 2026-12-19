@@ -8,7 +8,7 @@ use std::fmt::Formatter;
 use serde::de::{IgnoredAny, MapAccess, Visitor};
 use serde::Deserialize;
 use serde_json::Map;
-use zeroize::Zeroize;
+use zeroize::{Zeroize, Zeroizing};
 
 use crate::zeroize_json::zeroize_json_value;
 use crate::JsonValue;

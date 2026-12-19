@@ -413,3 +413,44 @@ fn attached_signing_parts_require_exactly_three_nonempty_members() {
         );
     }
 }
+
+#[test]
+fn missing_or_zero_jws_provider_handles_fail_as_malformed_protobuf() {
+    let compact = format!("{}.AQID", signing_input());
+    for handle in [None, Some(0)] {
+        let mut sign = sign_request();
+        sign.signer_handle = handle;
+        let sign_response = execute_with_providers(
+            JoseOperationRequest::default().with_operation(
+                jose_operation_request::Operation::JwsSignWithProvider(Box::new(sign)),
+            ),
+            &mut TestProvider,
+        );
+        assert!(matches!(
+            &sign_response.response,
+            Some(jose_operation_response::Response::JwsSignWithProvider(response))
+                if matches!(&response.outcome, Some(jose_jws_sign_response::Outcome::Error(error))
+                    if matches!(&error.error,
+                        Some(reallyme_jose::api::contract::jose_error::Error::Primitive(error))
+                        if error.reason == JoseErrorReason::CommonMalformedProtobuf))
+        ));
+
+        let mut verify = verify_request(&compact);
+        verify.verifier_handle = handle;
+        let verify_response = execute_with_providers(
+            JoseOperationRequest::default().with_operation(
+                jose_operation_request::Operation::JwsVerifyWithProvider(Box::new(verify)),
+            ),
+            &mut TestProvider,
+        );
+        assert!(matches!(
+            &verify_response.response,
+            Some(jose_operation_response::Response::JwsVerifyWithProvider(response))
+                if matches!(&response.outcome,
+                    Some(reallyme_jose::api::contract::jose_jws_verify_response::Outcome::Error(error))
+                    if matches!(&error.error,
+                        Some(reallyme_jose::api::contract::jose_error::Error::Primitive(error))
+                        if error.reason == JoseErrorReason::CommonMalformedProtobuf))
+        ));
+    }
+}
