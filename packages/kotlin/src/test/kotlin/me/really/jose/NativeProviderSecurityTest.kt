@@ -46,6 +46,23 @@ class NativeProviderSecurityTest {
     }
 
     @Test
+    fun explicitLoadingCannotClaimToReplaceAnActiveProvider() {
+        ReallyMeJoseRustNativeProvider.requireLoaded()
+        val originalLimit = ReallyMeJoseRustNativeProvider.binaryRequestLimit()
+        val other = Files.createTempFile("jose-provider", ".bin")
+        try {
+            val failure =
+                assertFailsWith<ReallyMeJoseException.NativeProviderFailure> {
+                    ReallyMeJoseRustNativeProvider.loadLibrary(other.toString())
+                }
+            assertEquals(JoseSdkErrorCode.JOSE_SDK_ERROR_CODE_PROVIDER_FAILURE, failure.code)
+            assertEquals(originalLimit, ReallyMeJoseRustNativeProvider.binaryRequestLimit())
+        } finally {
+            Files.deleteIfExists(other)
+        }
+    }
+
+    @Test
     fun providerLoadingAndContractValidationFailClosed() {
         val invalid =
             assertFailsWith<ReallyMeJoseException.InvalidInput> {

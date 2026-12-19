@@ -38,8 +38,11 @@ public object ReallyMeJoseRustNativeProvider {
 
     private val digestMetadataPattern: Regex = Regex("^([0-9a-f]{64}) ([1-9][0-9]{0,11})\\n$")
 
-    @Volatile
-    private var loaded: Boolean = false
+    // All transitions run under the provider monitor. A mapped image can bind
+    // JNI symbols before the ABI probe fails. Another image cannot undo that.
+    private enum class LoadState { AVAILABLE, LOADING, REJECTED, READY }
+
+    private var state: LoadState = LoadState.AVAILABLE
 
     @Volatile
     private var maxRequestBytes: Int = 0
@@ -50,70 +53,60 @@ public object ReallyMeJoseRustNativeProvider {
     @Volatile
     private var maxResponseBytes: Int = 0
 
+    /** Selects a trusted image before first use. A loaded provider cannot be replaced. */
     @JvmStatic
     @Synchronized
     public fun loadLibrary(path: String) {
         if (path.isEmpty()) {
             throw ReallyMeJoseException.InvalidInput()
         }
-        val library = File(path)
-        if (loaded) {
-            if (!library.isFile) {
-                throw ReallyMeJoseException.NativeProviderFailure()
-            }
-            return
-        }
-        try {
-            System.load(library.absolutePath)
-            if (!validateLoadedNativeContract()) {
-                throw ReallyMeJoseException.NativeProviderFailure()
-            }
-            loaded = true
-        } catch (_: LinkageError) {
-            throw ReallyMeJoseException.NativeProviderFailure()
-        } catch (_: SecurityException) {
+        if (!loadAndValidate { System.load(File(path).absolutePath) }) {
             throw ReallyMeJoseException.NativeProviderFailure()
         }
     }
 
     @Synchronized
     internal fun requireLoaded() {
-        if (loaded) {
-            return
+        when (state) {
+            LoadState.READY -> return
+            LoadState.AVAILABLE -> Unit
+            LoadState.LOADING, LoadState.REJECTED -> throw ReallyMeJoseException.NativeProviderFailure()
         }
-        if (isAndroidRuntime() && loadAndroidLibrary()) {
-            return
-        }
-        if (!loadBundledLibrary()) {
-            throw ReallyMeJoseException.NativeProviderFailure()
-        }
+        // Android installs the image under jniLibs, outside classpath resources.
+        val ready =
+            if (isAndroidRuntime()) {
+                loadAndValidate { System.loadLibrary(ANDROID_LIBRARY_NAME) }
+            } else {
+                loadBundledLibrary()
+            }
+        if (!ready) throw ReallyMeJoseException.NativeProviderFailure()
     }
 
-    private fun loadAndroidLibrary(): Boolean =
-        try {
-            // Android installs AAR `jniLibs/<abi>/libreallyme_jose_ffi.so`
-            // under the app native-library directory. Those files are not
-            // classpath resources, so the JVM resource extraction path cannot
-            // see them; the platform loader must resolve them by library name.
-            System.loadLibrary(ANDROID_LIBRARY_NAME)
-            if (!validateLoadedNativeContract()) {
-                false
-            } else {
-                loaded = true
-                true
-            }
+    private fun loadAndValidate(load: () -> Unit): Boolean {
+        if (state != LoadState.AVAILABLE) return false
+        state = LoadState.LOADING
+        return try {
+            load()
+            state = LoadState.REJECTED
+            if (!validateLoadedNativeContract()) return false
+            state = LoadState.READY
+            true
         } catch (_: LinkageError) {
             false
         } catch (_: SecurityException) {
             false
+        } finally {
+            // A missing file is retryable only if the VM never mapped an image.
+            if (state == LoadState.LOADING) state = LoadState.AVAILABLE
         }
+    }
 
     private fun loadBundledLibrary(): Boolean {
         val resource = platformNativeResource() ?: return false
         val expected = readExpectedDigest(resource.digestPath) ?: return false
         val extracted = extractVerifiedLibrary(resource, expected) ?: return false
 
-        return loadExtractedLibrary(extracted)
+        return loadAndValidate { System.load(extracted.absolutePath) }
     }
 
     private fun readExpectedDigest(path: String): ExpectedNativeDigest? {
@@ -312,21 +305,6 @@ public object ReallyMeJoseRustNativeProvider {
         }
         return output
     }
-
-    private fun loadExtractedLibrary(path: File): Boolean =
-        try {
-            System.load(path.absolutePath)
-            if (!validateLoadedNativeContract()) {
-                false
-            } else {
-                loaded = true
-                true
-            }
-        } catch (_: LinkageError) {
-            false
-        } catch (_: SecurityException) {
-            false
-        }
 
     internal fun platformNativeResource(
         osName: String? = System.getProperty("os.name"),
