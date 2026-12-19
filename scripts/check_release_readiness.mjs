@@ -107,7 +107,7 @@ runNodeCheck("scripts/with_maven_download_retries.test.mjs");
 
 const crateVersion = "0.9.1";
 const protoCrateVersion = crateVersion;
-const buffaVersion = "0.1.3";
+const buffaVersion = "0.1.4";
 const cryptoVersion = "0.5.7";
 const codecVersion = "0.4.9";
 const protobufEsVersion = "2.17.0";

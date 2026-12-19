@@ -43,7 +43,7 @@
     ],
     [
       "scripts/generate-jose-proto.mjs",
-      "c6e0ee0b6c2a5a5d5e01989e17e4986ae88af95face3dd071b24ba27551cca6b"
+      "a631db83af8eb534a338e64ef584e71f300a4787ee5150041ca86951e078afa0"
     ],
     [
       "scripts/generate-jwk-projections.mjs",

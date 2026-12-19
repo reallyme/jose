@@ -16,7 +16,7 @@ publish = false
 cargo-fuzz = true
 
 [dependencies]
-buffa = { package = "reallyme-buffa", version = "^0.1.3" }
+buffa = { package = "reallyme-buffa", version = "^0.1.4" }
 libfuzzer-sys = "0.4.13"
 reallyme-jose = { version = "^0.9.1", path = "../crates/jose", features = ["native", "wire"] }
 reallyme-jose-ffi = { version = "^0.9.1", path = "../crates/ffi" }

@@ -10,12 +10,14 @@ const fixture = () => ({
   schema: readFileSync(new URL("../crates/proto/proto/reallyme/jose/v1/jose.proto", import.meta.url), "utf8"),
   owned: readFileSync(new URL("../crates/proto/src/generated/buffa/reallyme.jose.v1.jose.rs", import.meta.url), "utf8"),
   views: readFileSync(new URL("../crates/proto/src/generated/buffa/reallyme.jose.v1.jose.__view.rs", import.meta.url), "utf8"),
+  oneofs: readFileSync(new URL("../crates/proto/src/generated/buffa/reallyme.jose.v1.jose.__oneof.rs", import.meta.url), "utf8"),
   config: readFileSync(new URL("../buf.gen.yaml", import.meta.url), "utf8"),
 });
 test("native cleanup profiles preserve every generated owner", () => checkProtobufHardening());
-test("removing native wipe or view redaction fails", () => {
+test("removing native wipe, oneof wipe, or view redaction fails", () => {
   for (const [source, before, after] of [
     ["owned", "::buffa::sensitive::Zeroize::zeroize(&mut self.private_key);", ""],
+    ["oneofs", "::buffa::sensitive::Zeroize::zeroize(self);", ""],
     ["views", '.field("private_key", &::core::format_args!("[REDACTED]"))', '.field("private_key", &self.private_key)'],
   ]) {
     const value = fixture(); assert.ok(value[source].includes(before)); value[source] = value[source].replaceAll(before, after);
