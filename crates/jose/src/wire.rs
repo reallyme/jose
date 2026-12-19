@@ -94,7 +94,7 @@ impl JoseWireError {
     ///
     /// Returns [`JoseWireErrorConstructionError::BranchReasonMismatch`] for an
     /// unspecified reason or a reason owned by another branch.
-    pub fn try_new(
+    pub const fn try_new(
         branch: JoseWireErrorBranch,
         reason: JoseErrorReason,
     ) -> Result<Self, JoseWireErrorConstructionError> {
@@ -104,25 +104,28 @@ impl JoseWireError {
         Ok(Self { branch, reason })
     }
 
-    pub(crate) const fn primitive_internal(reason: JoseErrorReason) -> Self {
-        Self {
-            branch: JoseWireErrorBranch::Primitive,
-            reason,
+    // A mismatched internal mapping is a backend defect. Never encode a
+    // contradictory branch or blame caller input for that defect.
+    const fn checked_internal(branch: JoseWireErrorBranch, reason: JoseErrorReason) -> Self {
+        match Self::try_new(branch, reason) {
+            Ok(error) => error,
+            Err(error) => Self {
+                branch: JoseWireErrorBranch::Backend,
+                reason: error.reason(),
+            },
         }
+    }
+
+    pub(crate) const fn primitive_internal(reason: JoseErrorReason) -> Self {
+        Self::checked_internal(JoseWireErrorBranch::Primitive, reason)
     }
 
     pub(crate) const fn provider_internal(reason: JoseErrorReason) -> Self {
-        Self {
-            branch: JoseWireErrorBranch::Provider,
-            reason,
-        }
+        Self::checked_internal(JoseWireErrorBranch::Provider, reason)
     }
 
     pub(crate) const fn backend_internal(reason: JoseErrorReason) -> Self {
-        Self {
-            branch: JoseWireErrorBranch::Backend,
-            reason,
-        }
+        Self::checked_internal(JoseWireErrorBranch::Backend, reason)
     }
 }
 
@@ -287,13 +290,17 @@ pub(super) fn validate_jose_error(error: &JoseError) -> JoseWireResult<()> {
     }
 }
 
-fn reason_is_valid_for_branch(branch: JoseWireErrorBranch, reason: JoseErrorReason) -> bool {
+const fn reason_is_valid_for_branch(branch: JoseWireErrorBranch, reason: JoseErrorReason) -> bool {
     use reallyme_jose_proto::generated::contract_values::error_branch;
     use reallyme_jose_proto::generated::proto::reallyme::jose::v1::JoseErrorBranch;
-    let expected = match branch {
-        JoseWireErrorBranch::Primitive => JoseErrorBranch::Primitive,
-        JoseWireErrorBranch::Provider => JoseErrorBranch::Provider,
-        JoseWireErrorBranch::Backend => JoseErrorBranch::Backend,
-    };
-    error_branch(reason) == Some(expected)
+    let assigned = error_branch(reason);
+    match branch {
+        JoseWireErrorBranch::Primitive => matches!(assigned, Some(JoseErrorBranch::Primitive)),
+        JoseWireErrorBranch::Provider => matches!(assigned, Some(JoseErrorBranch::Provider)),
+        JoseWireErrorBranch::Backend => matches!(assigned, Some(JoseErrorBranch::Backend)),
+    }
 }
+
+#[cfg(test)]
+#[path = "wire/error_branch_tests.rs"]
+mod error_branch_tests;

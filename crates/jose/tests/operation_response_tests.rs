@@ -486,14 +486,27 @@ fn canonical_decoder_rejects_malformed_versions_oneofs_and_operations() {
 fn canonical_decoder_accepts_every_stable_error_branch_and_reason(
 ) -> Result<(), Box<dyn std::error::Error>> {
     for reason in JoseErrorReason::values() {
-        let value = reason.to_i32();
-        let branch = if (100..=399).contains(&value) || (700..=703).contains(&value) {
-            JoseWireErrorBranch::Primitive
-        } else if (800..=802).contains(&value) {
-            JoseWireErrorBranch::Provider
-        } else if (900..=902).contains(&value) {
-            JoseWireErrorBranch::Backend
-        } else {
+        // Exercise all branches for every schema value. Keep this oracle
+        // independent of the generated mapping used by the decoder.
+        let expected = match reason.to_i32() {
+            0 => None,
+            100..=799 => Some(JoseWireErrorBranch::Primitive),
+            800..=899 => Some(JoseWireErrorBranch::Provider),
+            900..=999 => Some(JoseWireErrorBranch::Backend),
+            _ => panic!("unclassified JOSE reason family"),
+        };
+        for candidate in [
+            JoseWireErrorBranch::Primitive,
+            JoseWireErrorBranch::Provider,
+            JoseWireErrorBranch::Backend,
+        ] {
+            assert_eq!(
+                JoseWireError::try_new(candidate, *reason).is_ok(),
+                Some(candidate) == expected
+            );
+        }
+        let Some(branch) = expected else {
+            assert_eq!(*reason, JoseErrorReason::JOSE_ERROR_REASON_UNSPECIFIED);
             continue;
         };
         let error = JoseWireError::try_new(branch, *reason)?;
