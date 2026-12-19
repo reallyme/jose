@@ -28,6 +28,20 @@ message ReadResponse {}`,
 
 test("repository public operations remain bound to the schema", () => checkProtobufContract());
 test("paired operation identity is accepted", () => assert.doesNotThrow(() => assertProtobufContract(fixture())));
+test("generated declarations require exactly one active include in their module", () => {
+  const value = fixture();
+  const include = 'include!("value.reader.rs");';
+  value.sources.set("value.rs", include);
+  assert.throws(() => assertProtobufContract(value), /missing or reused native projection/u);
+  value.sources.set("value.reader.rs", "pub fn read() {}");
+  assert.doesNotThrow(() => assertProtobufContract(value));
+  value.sources.set("value.rs", include + "\n" + include);
+  assert.throws(() => assertProtobufContract(value), /missing or reused native projection/u);
+  value.sources.set("value.rs", "/*\n" + include + "\n*/");
+  assert.throws(() => assertProtobufContract(value), /unreferenced native projection/u);
+  value.sources.set("other.rs", include);
+  assert.throws(() => assertProtobufContract(value), /schema adapter does not exist/u);
+});
 test("an unrepresented public operation fails", () => {
   const value = fixture(); value.sources.set("extra.rs", "pub fn extra() {}");
   assert.throws(() => assertProtobufContract(value), TypeError);

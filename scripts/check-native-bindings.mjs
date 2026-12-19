@@ -6,8 +6,31 @@ const functionDeclaration = "^pub\\s+(?:(?:const|async|unsafe)\\s+)*(?:extern\\s
 const identityPattern = "([a-z0-9_/]+\\.rs)#(\\w+)";
 const withoutComments = (source) => source.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/gu, "");
 
+// Rust resolves generated declarations in the including module. Strip comments
+// first so a disabled include cannot establish a public schema binding.
+function nativeModules(sources) {
+  const modules = new Map();
+  const projections = new Map();
+  for (const [path, source] of sources) {
+    const target = /\.(?:[A-Z]\w*|reader)\.rs$/u.test(path) ? projections : modules;
+    target.set(path, withoutComments(source));
+  }
+  for (const [path, source] of modules) {
+    const directory = path.slice(0, path.lastIndexOf("/") + 1);
+    const expanded = source.replace(/^include!\("([a-z0-9_]+\.(?:[A-Z]\w*|reader)\.rs)"\);$/gmu, (_, name) => {
+      const target = directory + name;
+      const contents = projections.get(target);
+      if (!contents?.trim() || !projections.delete(target)) throw new TypeError("missing or reused native projection");
+      return contents;
+    });
+    modules.set(path, expanded);
+  }
+  if (projections.size !== 0) throw new TypeError("unreferenced native projection");
+  return modules;
+}
+
 export function assertNativeBindings({ schema, messages, enumNames, sources, failures, errorTests, failureBindings }) {
-  const code = new Map([...sources].map(([path, source]) => [path, withoutComments(source)]));
+  const code = nativeModules(sources);
   const bindings = (kind) => [...schema.matchAll(new RegExp(`// Rust ${kind}: ${identityPattern}`, "gu"))];
   const identities = (matches) => new Set(matches.map((match) => `${match[1]}#${match[2]}`));
   const adapters = identities(bindings("adapter"));
