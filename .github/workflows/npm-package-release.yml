@@ -116,7 +116,7 @@ jobs:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: |
           python3 scripts/check_repository_privacy.py index
-          python3 scripts/check_release_privacy.py "build/npm/reallyme-jose-${RELEASE_VERSION}.tgz"
+          python3 scripts/check_release_privacy.py --release-payload npm "build/npm/reallyme-jose-${RELEASE_VERSION}.tgz"
           if [ -z "${NODE_AUTH_TOKEN}" ]; then
             echo "::error::NPM_TOKEN is required"
             exit 1

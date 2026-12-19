@@ -62,7 +62,7 @@ fn audit_jws_case(case: &JwsCase) -> AuditResult<()> {
             audit_jws_negative(
                 expected_error,
                 &protected,
-                has_duplicate_member(&compact.protected, "alg")?,
+                has_duplicate_json_member(&compact.protected)?,
                 Some(case.alg.as_str()),
                 signature_ok,
             )
@@ -109,13 +109,18 @@ fn audit_signed_jwt_case(case: &SignedJwtCase) -> AuditResult<()> {
             ensure(signature_ok, AuditReason::SignatureDidNotVerify)?;
             ensure(&payload == expected_claims, AuditReason::ClaimsMismatch)
         }
-        (None, Some(expected_error)) => audit_signed_jwt_negative(
-            expected_error,
-            &protected,
-            has_duplicate_member(&compact.protected, "alg")?,
-            Some(case.alg.as_str()),
-            signature_ok,
-        ),
+        (None, Some(expected_error)) => {
+            let payload = decode_json_segment(&compact.payload).ok();
+            audit_signed_jwt_negative(
+                expected_error,
+                &protected,
+                payload.as_ref(),
+                case.now_unix,
+                has_duplicate_json_member(&compact.protected)?,
+                Some(case.alg.as_str()),
+                signature_ok,
+            )
+        }
         _ => Err(general(AuditReason::MissingField)),
     }
 }
@@ -250,44 +255,6 @@ fn assert_expected_plaintext(case: &JweCase, plaintext: &[u8]) -> AuditResult<()
     )
 }
 
-fn audit_alg_header(protected: &Value, expected_alg: &str) -> AuditResult<()> {
-    ensure(
-        protected.get("alg").and_then(Value::as_str) == Some(expected_alg),
-        AuditReason::HeaderMismatch,
-    )
-}
-
-fn audit_jwk_binding(case: &SignedJwtCase, protected: &Value) -> AuditResult<()> {
-    let jwk_alg = case
-        .verification_jwk
-        .get("alg")
-        .and_then(Value::as_str)
-        .ok_or_else(|| general(AuditReason::MissingField))?;
-    let header_alg = protected
-        .get("alg")
-        .and_then(Value::as_str)
-        .ok_or_else(|| general(AuditReason::HeaderMismatch))?;
-    if case.expected_error.as_deref() == Some("AlgorithmMismatch") {
-        ensure(
-            header_alg != jwk_alg,
-            AuditReason::UnsupportedAlgorithmVectorInvalid,
-        )
-    } else if case.expected_error.as_deref() == Some("KeyIdMismatch") {
-        let header_kid = protected
-            .get("kid")
-            .and_then(Value::as_str)
-            .ok_or_else(|| general(AuditReason::HeaderMismatch))?;
-        let jwk_kid = case
-            .verification_jwk
-            .get("kid")
-            .and_then(Value::as_str)
-            .ok_or_else(|| general(AuditReason::MissingField))?;
-        ensure(header_kid != jwk_kid, AuditReason::HeaderMismatch)
-    } else {
-        Ok(())
-    }
-}
-
 fn audit_jws_negative(
     expected_error: &str,
     protected: &Value,
@@ -310,6 +277,8 @@ fn audit_jws_negative(
 fn audit_signed_jwt_negative(
     expected_error: &str,
     protected: &Value,
+    payload: Option<&Value>,
+    now_unix: Option<i64>,
     has_duplicate_header: bool,
     expected_alg: Option<&str>,
     signature_ok: bool,
@@ -328,12 +297,48 @@ fn audit_signed_jwt_negative(
         "PublicKeyMismatch" | "InvalidPublicKey" => {
             Err(general(AuditReason::UnsupportedExpectedError))
         }
-        "Expired"
-        | "NotYetValid"
-        | "IssuedAtInFuture"
-        | "MissingRequiredTemporalClaim:Exp"
-        | "InvalidTemporalClaimValue:Exp" => {
-            ensure(signature_ok, AuditReason::SignatureDidNotVerify)
+        "Expired" => {
+            ensure(signature_ok, AuditReason::SignatureDidNotVerify)?;
+            let now = now_unix.ok_or_else(|| general(AuditReason::MissingField))?;
+            let exp = payload
+                .and_then(|value| value.get("exp"))
+                .and_then(Value::as_i64)
+                .ok_or_else(|| general(AuditReason::PayloadJson))?;
+            ensure(exp < now, AuditReason::ClaimsMismatch)
+        }
+        "NotYetValid" => {
+            ensure(signature_ok, AuditReason::SignatureDidNotVerify)?;
+            let now = now_unix.ok_or_else(|| general(AuditReason::MissingField))?;
+            let nbf = payload
+                .and_then(|value| value.get("nbf"))
+                .and_then(Value::as_i64)
+                .ok_or_else(|| general(AuditReason::PayloadJson))?;
+            ensure(nbf > now, AuditReason::ClaimsMismatch)
+        }
+        "IssuedAtInFuture" => {
+            ensure(signature_ok, AuditReason::SignatureDidNotVerify)?;
+            let now = now_unix.ok_or_else(|| general(AuditReason::MissingField))?;
+            let iat = payload
+                .and_then(|value| value.get("iat"))
+                .and_then(Value::as_i64)
+                .ok_or_else(|| general(AuditReason::PayloadJson))?;
+            ensure(iat > now, AuditReason::ClaimsMismatch)
+        }
+        "MissingRequiredTemporalClaim:Exp" => {
+            ensure(signature_ok, AuditReason::SignatureDidNotVerify)?;
+            let claims = payload.ok_or_else(|| general(AuditReason::PayloadJson))?;
+            ensure(claims.get("exp").is_none(), AuditReason::ClaimsMismatch)
+        }
+        "InvalidTemporalClaimValue:Exp" => {
+            ensure(signature_ok, AuditReason::SignatureDidNotVerify)?;
+            let claims = payload.ok_or_else(|| general(AuditReason::PayloadJson))?;
+            let exp = claims
+                .get("exp")
+                .ok_or_else(|| general(AuditReason::PayloadJson))?;
+            ensure(
+                exp.as_i64().is_none_or(|timestamp| timestamp <= 0),
+                AuditReason::ClaimsMismatch,
+            )
         }
         "InvalidJwtFormat" => Err(general(AuditReason::NegativeCompactShape)),
         _ => Err(general(AuditReason::UnsupportedExpectedError)),
@@ -356,17 +361,10 @@ fn audit_unsafe_or_mismatched_header(
             || has_duplicate_header
             || alg_mismatch
             || alg.is_none()
-            || matches!(alg, Some("none" | "ES256K" | "EdDSA"))
+            || alg == Some("none")
             || typ.is_some_and(|value| value != "JWT"),
         AuditReason::NegativeHeaderShape,
     )
-}
-
-fn has_duplicate_member(protected_segment: &str, name: &str) -> AuditResult<bool> {
-    let bytes = decode_base64url(protected_segment)?;
-    let header = std::str::from_utf8(&bytes).map_err(|_| general(AuditReason::HeaderJson))?;
-    let needle = format!("\"{name}\"");
-    Ok(header.matches(&needle).count() > 1)
 }
 
 fn audit_unsupported_algorithm_header(protected: &Value) -> AuditResult<()> {
@@ -435,7 +433,7 @@ fn audit_jwe_negative(
             AuditReason::NegativeHeaderShape,
         ),
         "InvalidKeyAgreementKey" => ensure(
-            protected.get("epk").is_some(),
+            !is_valid_p256_epk(protected)?,
             AuditReason::NegativeHeaderShape,
         ),
         "InvalidContentCipherInput" => {
@@ -459,7 +457,7 @@ fn audit_jwe_negative(
         }
         "InvalidHeader" => audit_unsafe_or_mismatched_header(
             protected,
-            has_duplicate_member(&compact.protected, "alg")?,
+            has_duplicate_json_member(&compact.protected)?,
             Some(case.alg.as_str()),
         ),
         "InvalidCompact" => Ok(()),

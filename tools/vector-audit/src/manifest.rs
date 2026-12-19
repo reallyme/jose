@@ -116,6 +116,7 @@ fn audit_panva_case(case: &PanvaCase) -> AuditResult<()> {
                 .verification_jwk
                 .clone()
                 .ok_or_else(|| general(AuditReason::MissingField))?,
+            now_unix: None,
             expected_claims_json: case.expected_claims_json.clone(),
             expected_error: None,
         }),

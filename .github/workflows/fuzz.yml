@@ -71,19 +71,30 @@ jobs:
       - name: Run time-boxed fuzz target
         run: >-
           cargo +nightly-2026-09-15 fuzz run ${{ matrix.target }} --
+          -dict=fuzz/dictionaries/jose.dict
           -max_total_time="$FUZZ_MAX_TOTAL_TIME_SECONDS" -rss_limit_mb=4096
+
+      - name: Stage crash artifacts
+        if: failure()
+        shell: bash
+        run: |
+          stage_dir="${RUNNER_TEMP}/fuzz-artifacts/${{ matrix.target }}"
+          mkdir -p "$stage_dir"
+          if [ -d "fuzz/artifacts/${{ matrix.target }}" ]; then
+            cp -R "fuzz/artifacts/${{ matrix.target }}/." "$stage_dir/"
+          fi
 
       - name: Check artifact privacy
         id: artifact-privacy-5
         if: failure()
         uses: ./.github/actions/check-artifact-privacy
         with:
-          path: fuzz/artifacts/${{ matrix.target }}
+          path: ${{ runner.temp }}/fuzz-artifacts/${{ matrix.target }}
 
       - name: Upload crash artifacts
         if: ${{ (failure()) && steps.artifact-privacy-5.outcome == 'success' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: fuzz-artifacts-${{ matrix.target }}
-          path: fuzz/artifacts/${{ matrix.target }}
+          path: ${{ runner.temp }}/fuzz-artifacts/${{ matrix.target }}
           if-no-files-found: ignore

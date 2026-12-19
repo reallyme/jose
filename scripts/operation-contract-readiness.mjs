@@ -157,6 +157,7 @@ export function assertOperationContractArchitecture({ readText, listFiles, fail 
         ["decode_unsigned_jwt", 1],
         ["sign_jwt", 1],
         ["verify_jwt_signature_only", 1],
+        ["verify_jwt_with_temporal_policy", 1],
         ["verify_jwt_with_claims_policy", 1],
       ]),
       forbidden: [
@@ -262,7 +263,7 @@ export function assertOperationContractArchitecture({ readText, listFiles, fail 
         ["sign_jws", 1],
         ["verify_jws", 1],
       ]),
-      required: ["JwsAlgorithm::Es256", "JwsAlgorithm::Es256"],
+      required: ["JwsAlgorithm::Es256"],
       forbidden: [
         "encode_jws_signing_input(",
         "encode_compact_jws(",
@@ -276,7 +277,7 @@ export function assertOperationContractArchitecture({ readText, listFiles, fail 
         ["sign_jws", 1],
         ["verify_jws", 1],
       ]),
-      required: ["JwsAlgorithm::Eddsa", "JwsAlgorithm::Eddsa"],
+      required: ["JwsAlgorithm::Eddsa"],
       forbidden: [
         "reallyme_crypto::dispatch",
         "encode_jws_signing_input(",

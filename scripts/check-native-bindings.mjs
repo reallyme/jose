@@ -141,9 +141,9 @@ export function assertNativeBindings({ schema, messages, enumNames, sources, fai
       if (!constants.has(`${path}#${name}`)) throw new TypeError("public native constant lacks schema binding");
     }
     for (const [, error, body] of source.matchAll(/pub enum (\w+Error(?:Reason)?)\s*\{([\s\S]*?)^\}/gmu)) {
-      for (const [, variant] of body.matchAll(/^ {4}(\w+)(?=\s*[({,])/gmu)) {
-        const identity = `${error}::${variant}`;
-        if (!failureBindings.includes(identity) || !failures.includes(identity) || !errorTests.includes(identity)) {
+      for (const [, variant] of body.matchAll(/^\s*([A-Z]\w*)(?=\s*(?:[({,]|$))/gmu)) {
+        const identity = new RegExp(`\\b${error}::${variant}\\b`, "u");
+        if (!identity.test(failureBindings) || !identity.test(failures) || !identity.test(errorTests)) {
           throw new TypeError("native error variant lacks schema mapping or coverage");
         }
       }

@@ -217,6 +217,7 @@ struct SignedJwtCase {
     compact: String,
     public_key_hex: String,
     verification_jwk: Value,
+    now_unix: Option<i64>,
     expected_claims_json: Option<Value>,
     expected_error: Option<String>,
 }
@@ -367,6 +368,7 @@ fn run() -> AuditResult<AuditSummary> {
         audit_unique_id(&mut ids, &case.id)?;
         audit_panva_case(case).map_err(|error| attach_case(error, &case.id))?;
     }
+    audit_rfc9964_vectors(&repo_root)?;
 
     Ok(AuditSummary {
         jws_cases: jws.cases.len(),

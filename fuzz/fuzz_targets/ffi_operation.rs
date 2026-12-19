@@ -9,14 +9,17 @@
 use libfuzzer_sys::fuzz_target;
 use reallyme_jose_ffi::status::JoseFfiStatus;
 use reallyme_jose_ffi::{
-    rm_jose_execute_operation_json_v1, rm_jose_execute_operation_v1, rm_jose_max_response_bytes,
-    rm_jose_zeroize_buffer, JOSE_ABI_VERSION,
+    rm_jose_execute_operation_json_v1, rm_jose_execute_operation_v1,
+    rm_jose_execute_owned_operation_json_v1, rm_jose_execute_owned_operation_v1,
+    rm_jose_max_response_bytes, rm_jose_owned_response_release_v1, rm_jose_owned_response_view_v1,
+    rm_jose_zeroize_buffer, JoseOwnedResponse, JOSE_ABI_VERSION,
 };
 
 const JSON_MASK: u8 = 0x01;
 const WRONG_ABI_MASK: u8 = 0x02;
 const ALIAS_MASK: u8 = 0x04;
 const ZERO_CAPACITY_MASK: u8 = 0x08;
+const OWNED_ABI_MASK: u8 = 0x10;
 const FUZZ_OUTPUT_BYTES: usize = 4096;
 
 fuzz_target!(|data: &[u8]| {
@@ -28,6 +31,53 @@ fuzz_target!(|data: &[u8]| {
     } else {
         JOSE_ABI_VERSION.wrapping_add(1)
     };
+    if selector & OWNED_ABI_MASK != 0 {
+        let execute_owned = if selector & JSON_MASK == 0 {
+            rm_jose_execute_owned_operation_v1
+        } else {
+            rm_jose_execute_owned_operation_json_v1
+        };
+        let mut owner: *mut JoseOwnedResponse = core::ptr::null_mut();
+        // SAFETY: `body` is a live immutable slice and `owner` is a live null slot.
+        let status = unsafe { execute_owned(abi_version, body.as_ptr(), body.len(), &mut owner) };
+        if !matches!(
+            status,
+            value if value == JoseFfiStatus::Success.code()
+                || value == JoseFfiStatus::CallerError.code()
+                || value == JoseFfiStatus::BackendError.code()
+                || value == JoseFfiStatus::UnsupportedAbi.code()
+        ) {
+            std::process::abort();
+        }
+        if status == JoseFfiStatus::Success.code() {
+            if owner.is_null() {
+                std::process::abort();
+            }
+            let mut ptr: *const u8 = core::ptr::null();
+            let mut len: usize = 0;
+            // SAFETY: `owner` is live and output slots are disjoint and writable.
+            let view_status = unsafe {
+                rm_jose_owned_response_view_v1(JOSE_ABI_VERSION, owner, &mut ptr, &mut len)
+            };
+            if view_status != JoseFfiStatus::Success.code()
+                || ptr.is_null()
+                || len == 0
+                || len > rm_jose_max_response_bytes()
+            {
+                std::process::abort();
+            }
+            // SAFETY: `owner` is exclusively owned and all views have ended.
+            let release_status =
+                unsafe { rm_jose_owned_response_release_v1(JOSE_ABI_VERSION, &mut owner) };
+            if release_status != JoseFfiStatus::Success.code() || !owner.is_null() {
+                std::process::abort();
+            }
+        } else if !owner.is_null() {
+            std::process::abort();
+        }
+        return;
+    }
+
     let execute = if selector & JSON_MASK == 0 {
         rm_jose_execute_operation_v1
     } else {
@@ -75,7 +125,6 @@ fuzz_target!(|data: &[u8]| {
         value if value == JoseFfiStatus::Success.code()
             || value == JoseFfiStatus::CallerError.code()
             || value == JoseFfiStatus::BackendError.code()
-            || value == JoseFfiStatus::PanicCaught.code()
             || value == JoseFfiStatus::OutputCapacityMismatch.code()
             || value == JoseFfiStatus::UnsupportedAbi.code()
     ) {

@@ -86,6 +86,7 @@ jobs:
     name: Publish reallyme-jose crates
     needs: verify-release-sha
     runs-on: ubuntu-24.04
+    environment: crates-release
     timeout-minutes: 15
     permissions:
       actions: read

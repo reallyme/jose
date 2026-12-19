@@ -96,6 +96,8 @@ runNodeCheck("scripts/check-protobuf-hardening.test.mjs");
 runNodeCheck("scripts/generate-jose-proto.test.mjs");
 runNodeCheck("scripts/generate-native-abi.test.mjs");
 runNodeCheck("scripts/generate-swift-cleanup.test.mjs");
+runNodeCheck("scripts/generate-policy-presets.test.mjs");
+runNodeCheck("scripts/formal_workflow_policy.test.mjs");
 runNodeCheck("scripts/dependency-policy.test.mjs");
 runNodeCheck("scripts/check-maven-dependencies.test.mjs");
 runNodeCheck("scripts/sdk-dependency-preflights.test.mjs");
@@ -767,6 +769,7 @@ assertContains(
   ".github/workflows/crates-package-preflight.yml",
   "run: node scripts/publish_crates_in_order.mjs order",
 );
+assertContains(".github/workflows/crates-release.yml", "environment: crates-release");
 assertContains(".github/workflows/crates-release.yml", "scripts/release_crate_archives.mjs publish");
 assertContains(".github/workflows/crates-package-preflight.yml", "scripts/release_crate_archives.mjs seal");
 assertWorkflowRunStep(
@@ -1647,6 +1650,7 @@ assertContains(npmPreflightWorkflow, "Build immutable npm tarball");
 assertContains(npmPreflightWorkflow, "Upload immutable npm tarball");
 assertContains(npmReleaseWorkflow, "Download verified package");
 assertContains(npmReleaseWorkflow, "sha256sum --check");
+assertContains(npmReleaseWorkflow, 'python3 scripts/check_release_privacy.py --release-payload npm "build/npm/reallyme-jose-${RELEASE_VERSION}.tgz"');
 assertContains(npmReleaseWorkflow, 'npm publish "reallyme-jose-${RELEASE_VERSION}.tgz" --provenance --access public');
 assertNotMatches(npmReleaseWorkflow, /(?:^|\n)\s*(?:run:\s*)?npm pack(?:\s|$)/u, "npm repackaging");
 assertNotContains(npmReleaseWorkflow, "npm publish .");

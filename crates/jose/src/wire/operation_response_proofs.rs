@@ -5,23 +5,34 @@
 // Kani references the replacement functions through stub attributes.
 #![allow(dead_code)]
 
-use core::mem::{forget, ManuallyDrop};
+#[path = "operation_response_proofs_stubs.rs"]
+mod stubs;
+
+use core::mem::ManuallyDrop;
 
 use reallyme_crypto::core::{CryptoError, RngOutputKind};
 use reallyme_jose_proto::generated::proto::reallyme::jose::v1::{
-    JoseCompactResult, JoseJweDecryptRequest, JoseJweEncryptRequest, JoseJwePlaintextResult,
-    JoseJwsSignRequest, JoseJwsVerifyRequest, JoseJwtClaimsResult, JoseJwtDecodeUnsignedRequest,
-    JoseJwtEncodeUnsignedRequest, JoseJwtSignRequest, JoseJwtVerifyRequest, JoseVerifyResult,
+    JoseJweDecryptRequest, JoseJweEncryptRequest, JoseJwsSignRequest, JoseJwsVerifyRequest,
+    JoseJwtDecodeUnsignedRequest, JoseJwtEncodeUnsignedRequest, JoseJwtSignRequest,
+    JoseJwtVerifyRequest,
 };
 
 use crate::api::contract::{
-    JoseContractInfoRequest, JoseContractInfoResult, JoseJweDecryptWithProviderRequest,
-    JoseJweDeriveKeyRequest, JoseJweEncryptWithProviderRequest, JoseJwtClaimsParseRequest,
-    JoseJwtClaimsParseResult, JoseJwtSignWithProviderRequest, JoseSecretBytes, JoseSignatureResult,
-    JoseSignatureSignRequest, JoseSignatureSuiteInfoRequest, JoseSignatureSuiteInfoResult,
-    JoseSignatureVerifyRequest, JoseValidationResult,
+    __buffa::oneof::{
+        jose_external_signature_prepare_response::Outcome as ExternalSignaturePrepareOutcome,
+        jose_jws_encode_x509protected_header_response::Outcome as JwsEncodeX509Outcome,
+        jose_jws_inspect_response::Outcome as JwsInspectOutcome,
+        jose_jws_transport_compose_response::Outcome as JwsComposeOutcome,
+        jose_jws_transport_frame_response::Outcome as JwsFrameOutcome,
+    },
+    JoseContractInfoRequest, JoseExternalSignatureCompleteRequest,
+    JoseExternalSignaturePrepareRequest, JoseJweDecryptWithProviderRequest,
+    JoseJweDeriveKeyRequest, JoseJweEncryptWithProviderRequest, JoseJwkThumbprintSha256Request,
+    JoseJwsEncodeX509ProtectedHeaderRequest, JoseJwsInspectRequest, JoseJwsSignWithProviderRequest,
+    JoseJwsTransportComposeRequest, JoseJwsTransportFrameRequest, JoseJwsVerifyWithProviderRequest,
+    JoseJwtClaimsParseRequest, JoseJwtSignWithProviderRequest, JoseSignatureSignRequest,
+    JoseSignatureSuiteInfoRequest, JoseSignatureVerifyRequest,
 };
-use crate::operation_contract::providers::OperationProviders;
 
 use super::{
     backend_output_error, execute_operation_request, validate_contract_version, validate_response,
@@ -48,6 +59,14 @@ fn operation_kind() -> JoseOperationKind {
         14 => JoseOperationKind::JweDecryptWithProvider,
         15 => JoseOperationKind::ContractInfo,
         16 => JoseOperationKind::JwkThumbprintSha256,
+        17 => JoseOperationKind::JwsSignWithProvider,
+        18 => JoseOperationKind::JwsVerifyWithProvider,
+        19 => JoseOperationKind::JwsInspect,
+        20 => JoseOperationKind::JwsFrameUnauthenticated,
+        21 => JoseOperationKind::JwsComposeUnauthenticated,
+        22 => JoseOperationKind::JwsEncodeX509ProtectedHeader,
+        23 => JoseOperationKind::ExternalSignaturePrepare,
+        24 => JoseOperationKind::ExternalSignatureComplete,
         _ => JoseOperationKind::JwtClaimsParse,
     }
 }
@@ -64,131 +83,10 @@ impl SecureRandom for NoRandom {
     }
 }
 
-fn adapter_result<T: Default>() -> JoseWireResult<T> {
-    if kani::any::<bool>() {
-        Ok(T::default())
-    } else {
-        Err(backend_output_error())
-    }
-}
-
-// Model the adapter outcomes and omit teardown of the empty request fixtures.
-// The dispatcher still moves the real generated oneof and wraps its outcome.
-fn stub_sign(request: JoseJwsSignRequest) -> JoseWireResult<JoseCompactResult> {
-    forget(request);
-    adapter_result()
-}
-
-fn stub_verify(_request: &JoseJwsVerifyRequest) -> JoseWireResult<JoseVerifyResult> {
-    adapter_result()
-}
-
-fn stub_encode(request: JoseJwtEncodeUnsignedRequest) -> JoseWireResult<JoseCompactResult> {
-    forget(request);
-    adapter_result()
-}
-
-fn stub_decode(request: JoseJwtDecodeUnsignedRequest) -> JoseWireResult<JoseJwtClaimsResult> {
-    forget(request);
-    adapter_result()
-}
-
-fn stub_jwt_sign(request: JoseJwtSignRequest) -> JoseWireResult<JoseCompactResult> {
-    forget(request);
-    adapter_result()
-}
-
-fn stub_jwt_verify(request: JoseJwtVerifyRequest) -> JoseWireResult<JoseJwtClaimsResult> {
-    forget(request);
-    adapter_result()
-}
-
-fn stub_encrypt<R: SecureRandom + ?Sized>(
-    request: JoseJweEncryptRequest,
-    _rng: &mut R,
-) -> JoseWireResult<JoseCompactResult> {
-    forget(request);
-    adapter_result()
-}
-
-fn stub_decrypt(request: JoseJweDecryptRequest) -> JoseWireResult<JoseJwePlaintextResult> {
-    forget(request);
-    adapter_result()
-}
-
-fn stub_v2_signature_sign(
-    request: JoseSignatureSignRequest,
-) -> JoseWireResult<JoseSignatureResult> {
-    forget(request);
-    adapter_result()
-}
-
-fn stub_v2_signature_verify(
-    request: JoseSignatureVerifyRequest,
-) -> JoseWireResult<JoseValidationResult> {
-    forget(request);
-    adapter_result()
-}
-
-fn stub_v2_signature_suite_info(
-    request: JoseSignatureSuiteInfoRequest,
-) -> JoseWireResult<JoseSignatureSuiteInfoResult> {
-    forget(request);
-    adapter_result()
-}
-
-fn stub_v2_sign_jwt(
-    request: JoseJwtSignWithProviderRequest,
-    _providers: &dyn OperationProviders,
-) -> JoseWireResult<JoseCompactResult> {
-    forget(request);
-    adapter_result()
-}
-
-fn stub_v2_derive_key(request: JoseJweDeriveKeyRequest) -> JoseWireResult<JoseSecretBytes> {
-    forget(request);
-    adapter_result()
-}
-
-fn stub_v2_encrypt_jwe<R: SecureRandom + ?Sized>(
-    request: JoseJweEncryptWithProviderRequest,
-    _providers: &mut dyn OperationProviders,
-    _rng: &mut R,
-) -> JoseWireResult<JoseCompactResult> {
-    forget(request);
-    adapter_result()
-}
-
-fn stub_v2_decrypt_with_provider(
-    request: JoseJweDecryptWithProviderRequest,
-    _providers: &dyn OperationProviders,
-) -> JoseWireResult<JoseJwePlaintextResult> {
-    forget(request);
-    adapter_result()
-}
-
-fn stub_v2_contract_info(
-    request: JoseContractInfoRequest,
-) -> JoseWireResult<JoseContractInfoResult> {
-    forget(request);
-    adapter_result()
-}
-
-fn stub_v2_parse_claims(
-    request: JoseJwtClaimsParseRequest,
-) -> JoseWireResult<JoseJwtClaimsParseResult> {
-    forget(request);
-    adapter_result()
-}
-
 fn bounded_request_size(_request: &JoseOperationRequest, _cache: &mut buffa::SizeCache) -> u32 {
-    // These generated fixtures fit the wire limit. The proof follows
-    // selection and packaging after that independent size boundary.
     0
 }
 
-// Omit teardown of the generated test fixtures. This proof follows the
-// response selection and the separate ABI harnesses check owned cleanup.
 fn omit_request_fixture_zeroization(_request: &mut JoseOperationRequest) {}
 
 fn omit_operation_fixture_zeroization(_operation: &mut RequestOperation) {}
@@ -201,13 +99,22 @@ macro_rules! omit_fixture_drops {
 
 omit_fixture_drops!(
     omit_contract_info_request: JoseContractInfoRequest,
+    omit_external_signature_complete_request: JoseExternalSignatureCompleteRequest,
+    omit_external_signature_prepare_request: JoseExternalSignaturePrepareRequest,
     omit_jwe_decrypt_request: JoseJweDecryptRequest,
     omit_jwe_decrypt_with_provider_request: JoseJweDecryptWithProviderRequest,
     omit_jwe_derive_key_request: JoseJweDeriveKeyRequest,
     omit_jwe_encrypt_request: JoseJweEncryptRequest,
     omit_jwe_encrypt_with_provider_request: JoseJweEncryptWithProviderRequest,
+    omit_jwk_thumbprint_request: JoseJwkThumbprintSha256Request,
+    omit_jws_compose_request: JoseJwsTransportComposeRequest,
+    omit_jws_encode_x509_request: JoseJwsEncodeX509ProtectedHeaderRequest,
+    omit_jws_frame_request: JoseJwsTransportFrameRequest,
+    omit_jws_inspect_request: JoseJwsInspectRequest,
     omit_jws_sign_request: JoseJwsSignRequest,
+    omit_jws_sign_with_provider_request: JoseJwsSignWithProviderRequest,
     omit_jws_verify_request: JoseJwsVerifyRequest,
+    omit_jws_verify_with_provider_request: JoseJwsVerifyWithProviderRequest,
     omit_jwt_claims_parse_request: JoseJwtClaimsParseRequest,
     omit_jwt_decode_unsigned_request: JoseJwtDecodeUnsignedRequest,
     omit_jwt_encode_unsigned_request: JoseJwtEncodeUnsignedRequest,
@@ -242,6 +149,14 @@ kani::stub_set!(
         omit_contract_info_request
     ),
     stub(
+        <JoseExternalSignatureCompleteRequest as core::ops::Drop>::drop,
+        omit_external_signature_complete_request
+    ),
+    stub(
+        <JoseExternalSignaturePrepareRequest as core::ops::Drop>::drop,
+        omit_external_signature_prepare_request
+    ),
+    stub(
         <JoseJweDecryptRequest as core::ops::Drop>::drop,
         omit_jwe_decrypt_request
     ),
@@ -262,12 +177,40 @@ kani::stub_set!(
         omit_jwe_encrypt_with_provider_request
     ),
     stub(
+        <JoseJwkThumbprintSha256Request as core::ops::Drop>::drop,
+        omit_jwk_thumbprint_request
+    ),
+    stub(
+        <JoseJwsTransportComposeRequest as core::ops::Drop>::drop,
+        omit_jws_compose_request
+    ),
+    stub(
+        <JoseJwsEncodeX509ProtectedHeaderRequest as core::ops::Drop>::drop,
+        omit_jws_encode_x509_request
+    ),
+    stub(
+        <JoseJwsTransportFrameRequest as core::ops::Drop>::drop,
+        omit_jws_frame_request
+    ),
+    stub(
+        <JoseJwsInspectRequest as core::ops::Drop>::drop,
+        omit_jws_inspect_request
+    ),
+    stub(
         <JoseJwsSignRequest as core::ops::Drop>::drop,
         omit_jws_sign_request
     ),
     stub(
+        <JoseJwsSignWithProviderRequest as core::ops::Drop>::drop,
+        omit_jws_sign_with_provider_request
+    ),
+    stub(
         <JoseJwsVerifyRequest as core::ops::Drop>::drop,
         omit_jws_verify_request
+    ),
+    stub(
+        <JoseJwsVerifyWithProviderRequest as core::ops::Drop>::drop,
+        omit_jws_verify_with_provider_request
     ),
     stub(
         <JoseJwtClaimsParseRequest as core::ops::Drop>::drop,
@@ -305,36 +248,69 @@ kani::stub_set!(
         <JoseSignatureVerifyRequest as core::ops::Drop>::drop,
         omit_signature_verify_request
     ),
-    stub(super::sign_jws_request, stub_sign),
-    stub(super::verify_jws_request, stub_verify),
-    stub(super::encode_unsigned_jwt_request, stub_encode),
-    stub(super::decode_unsigned_jwt_request, stub_decode),
-    stub(super::sign_jwt_request, stub_jwt_sign),
-    stub(super::verify_jwt_request, stub_jwt_verify),
-    stub(super::encrypt_jwe_request, stub_encrypt),
-    stub(super::decrypt_jwe_request, stub_decrypt),
-    stub(super::extended::signature_sign, stub_v2_signature_sign),
-    stub(super::extended::signature_verify, stub_v2_signature_verify),
+    stub(super::sign_jws_request, stubs::stub_sign),
+    stub(super::verify_jws_request, stubs::stub_verify),
+    stub(
+        super::jws_provider::sign,
+        stubs::stub_jws_sign_with_provider
+    ),
+    stub(
+        super::jws_provider::verify,
+        stubs::stub_jws_verify_with_provider
+    ),
+    stub(crate::jws::inspect_compact_jws, stubs::stub_jws_inspect),
+    stub(
+        crate::jws::encode_x509_protected_header,
+        stubs::stub_jws_encode_x509_protected_header
+    ),
+    stub(
+        crate::jws::transport::execute::frame,
+        stubs::stub_jws_frame_unauthenticated
+    ),
+    stub(
+        crate::jws::transport::execute::compose,
+        stubs::stub_jws_compose_unauthenticated
+    ),
+    stub(
+        super::external_signature::prepare,
+        stubs::stub_external_signature_prepare
+    ),
+    stub(
+        super::external_signature::complete,
+        stubs::stub_external_signature_complete
+    ),
+    stub(super::jwk::thumbprint, stubs::stub_jwk_thumbprint_sha256),
+    stub(super::encode_unsigned_jwt_request, stubs::stub_encode),
+    stub(super::decode_unsigned_jwt_request, stubs::stub_decode),
+    stub(super::sign_jwt_request, stubs::stub_jwt_sign),
+    stub(super::verify_jwt_request, stubs::stub_jwt_verify),
+    stub(super::encrypt_jwe_request, stubs::stub_encrypt),
+    stub(super::decrypt_jwe_request, stubs::stub_decrypt),
+    stub(
+        super::extended::signature_sign,
+        stubs::stub_v2_signature_sign
+    ),
+    stub(
+        super::extended::signature_verify,
+        stubs::stub_v2_signature_verify
+    ),
     stub(
         super::extended::signature_suite_info,
-        stub_v2_signature_suite_info
+        stubs::stub_v2_signature_suite_info
     ),
-    stub(super::capabilities::sign_jwt, stub_v2_sign_jwt),
-    stub(super::extended::derive_key, stub_v2_derive_key),
-    stub(super::capabilities::encrypt_jwe, stub_v2_encrypt_jwe),
+    stub(super::capabilities::sign_jwt, stubs::stub_v2_sign_jwt),
+    stub(super::extended::derive_key, stubs::stub_v2_derive_key),
+    stub(super::capabilities::encrypt_jwe, stubs::stub_v2_encrypt_jwe),
     stub(
         super::capabilities::decrypt_with_provider,
-        stub_v2_decrypt_with_provider
+        stubs::stub_v2_decrypt_with_provider
     ),
-    stub(super::extended::contract_info, stub_v2_contract_info),
-    stub(super::extended::parse_claims, stub_v2_parse_claims),
+    stub(super::extended::contract_info, stubs::stub_v2_contract_info),
+    stub(super::extended::parse_claims, stubs::stub_v2_parse_claims),
 );
 
-// Fix the request arm in each harness so Kani can check dispatch independently
-// of the other arms' generated allocation and destructors. Each harness still
-// checks every consumer operation and both adapter outcomes.
 macro_rules! prove_dispatch_arm {
-    ($proof:ident, $operation:ident, $outcome:ident) => {
+    ($proof:ident, $operation:ident, $outcome:path) => {
         #[kani::proof]
         #[kani::unwind(2)]
         #[kani::use_stub_set(operation_adapters)]
@@ -342,13 +318,11 @@ macro_rules! prove_dispatch_arm {
             let request = JoseOperationRequest {
                 operation: Some(RequestOperation::$operation(Box::default())),
             };
-            // Model the lifetime through validation only. Generated response
-            // owners here contain empty test payloads or a typed error.
             let response = ManuallyDrop::new(execute_operation_request(request, &mut NoRandom));
             let result = matches!(response.response.as_ref(), Some(Response::$operation(value))
-                if matches!(value.outcome, Some(super::$outcome::Result(_))));
+                if matches!(value.outcome, Some(<$outcome>::Result(_))));
             let error = matches!(response.response.as_ref(), Some(Response::$operation(value))
-                if matches!(value.outcome, Some(super::$outcome::Error(_))));
+                if matches!(value.outcome, Some(<$outcome>::Error(_))));
             kani::assert(result || error, "the selected operation owns the outcome");
 
             let expected = operation_kind();
@@ -366,51 +340,108 @@ macro_rules! prove_dispatch_arm {
     };
 }
 
-prove_dispatch_arm!(jws_sign_dispatch, JwsSign, JwsSignOutcome);
-prove_dispatch_arm!(jws_verify_dispatch, JwsVerify, JwsVerifyOutcome);
+prove_dispatch_arm!(jws_sign_dispatch, JwsSign, super::JwsSignOutcome);
+prove_dispatch_arm!(jws_verify_dispatch, JwsVerify, super::JwsVerifyOutcome);
+prove_dispatch_arm!(
+    jws_sign_with_provider_dispatch,
+    JwsSignWithProvider,
+    super::JwsSignOutcome
+);
+prove_dispatch_arm!(
+    jws_verify_with_provider_dispatch,
+    JwsVerifyWithProvider,
+    super::JwsVerifyOutcome
+);
+prove_dispatch_arm!(jws_inspect_dispatch, JwsInspect, JwsInspectOutcome);
+prove_dispatch_arm!(
+    jws_frame_unauthenticated_dispatch,
+    JwsFrameUnauthenticated,
+    JwsFrameOutcome
+);
+prove_dispatch_arm!(
+    jws_compose_unauthenticated_dispatch,
+    JwsComposeUnauthenticated,
+    JwsComposeOutcome
+);
+prove_dispatch_arm!(
+    jws_encode_x509_protected_header_dispatch,
+    JwsEncodeX509ProtectedHeader,
+    JwsEncodeX509Outcome
+);
+prove_dispatch_arm!(
+    external_signature_prepare_dispatch,
+    ExternalSignaturePrepare,
+    ExternalSignaturePrepareOutcome
+);
+prove_dispatch_arm!(
+    external_signature_complete_dispatch,
+    ExternalSignatureComplete,
+    super::JwsSignOutcome
+);
+prove_dispatch_arm!(
+    jwk_thumbprint_sha256_dispatch,
+    JwkThumbprintSha256,
+    super::JwkThumbprintSha256Outcome
+);
 prove_dispatch_arm!(
     jwt_encode_unsigned_dispatch,
     JwtEncodeUnsigned,
-    JwtEncodeUnsignedOutcome
+    super::JwtEncodeUnsignedOutcome
 );
 prove_dispatch_arm!(
     jwt_decode_unsigned_dispatch,
     JwtDecodeUnsigned,
-    JwtDecodeUnsignedOutcome
+    super::JwtDecodeUnsignedOutcome
 );
-prove_dispatch_arm!(jwt_sign_dispatch, JwtSign, JwtSignOutcome);
-prove_dispatch_arm!(jwt_verify_dispatch, JwtVerify, JwtVerifyOutcome);
-prove_dispatch_arm!(jwe_encrypt_dispatch, JweEncrypt, JweEncryptOutcome);
-prove_dispatch_arm!(jwe_decrypt_dispatch, JweDecrypt, JweDecryptOutcome);
-prove_dispatch_arm!(signature_sign_dispatch, SignatureSign, SignatureSignOutcome);
+prove_dispatch_arm!(jwt_sign_dispatch, JwtSign, super::JwtSignOutcome);
+prove_dispatch_arm!(jwt_verify_dispatch, JwtVerify, super::JwtVerifyOutcome);
+prove_dispatch_arm!(jwe_encrypt_dispatch, JweEncrypt, super::JweEncryptOutcome);
+prove_dispatch_arm!(jwe_decrypt_dispatch, JweDecrypt, super::JweDecryptOutcome);
+prove_dispatch_arm!(
+    signature_sign_dispatch,
+    SignatureSign,
+    super::SignatureSignOutcome
+);
 prove_dispatch_arm!(
     signature_verify_dispatch,
     SignatureVerify,
-    SignatureVerifyOutcome
+    super::SignatureVerifyOutcome
 );
 prove_dispatch_arm!(
     signature_suite_info_dispatch,
     SignatureSuiteInfo,
-    SignatureSuiteInfoOutcome
+    super::SignatureSuiteInfoOutcome
 );
 prove_dispatch_arm!(
     sign_jwt_dispatch,
     JwtSignWithProvider,
-    JwtSignWithProviderOutcome
+    super::JwtSignWithProviderOutcome
 );
-prove_dispatch_arm!(derive_key_dispatch, JweDeriveKey, JweDeriveKeyOutcome);
+prove_dispatch_arm!(
+    derive_key_dispatch,
+    JweDeriveKey,
+    super::JweDeriveKeyOutcome
+);
 prove_dispatch_arm!(
     encrypt_jwe_dispatch,
     JweEncryptWithProvider,
-    JweEncryptWithProviderOutcome
+    super::JweEncryptWithProviderOutcome
 );
 prove_dispatch_arm!(
     decrypt_with_provider_dispatch,
     JweDecryptWithProvider,
-    JweDecryptWithProviderOutcome
+    super::JweDecryptWithProviderOutcome
 );
-prove_dispatch_arm!(contract_info_dispatch, ContractInfo, ContractInfoOutcome);
-prove_dispatch_arm!(parse_claims_dispatch, JwtClaimsParse, JwtClaimsParseOutcome);
+prove_dispatch_arm!(
+    contract_info_dispatch,
+    ContractInfo,
+    super::ContractInfoOutcome
+);
+prove_dispatch_arm!(
+    parse_claims_dispatch,
+    JwtClaimsParse,
+    super::JwtClaimsParseOutcome
+);
 
 #[kani::proof]
 #[kani::unwind(2)]

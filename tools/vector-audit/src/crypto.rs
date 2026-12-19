@@ -229,3 +229,159 @@ fn attach_case(error: AuditError, id: &str) -> AuditError {
         reason: error.reason,
     }
 }
+
+fn audit_alg_header(protected: &Value, expected_alg: &str) -> AuditResult<()> {
+    ensure(
+        protected.get("alg").and_then(Value::as_str) == Some(expected_alg),
+        AuditReason::HeaderMismatch,
+    )
+}
+
+fn audit_jwk_binding(case: &SignedJwtCase, protected: &Value) -> AuditResult<()> {
+    let jwk_alg = case
+        .verification_jwk
+        .get("alg")
+        .and_then(Value::as_str)
+        .ok_or_else(|| general(AuditReason::MissingField))?;
+    let header_alg = protected
+        .get("alg")
+        .and_then(Value::as_str)
+        .ok_or_else(|| general(AuditReason::HeaderMismatch))?;
+    if case.expected_error.as_deref() == Some("AlgorithmMismatch") {
+        ensure(
+            header_alg != jwk_alg,
+            AuditReason::UnsupportedAlgorithmVectorInvalid,
+        )
+    } else if case.expected_error.as_deref() == Some("KeyIdMismatch") {
+        let header_kid = protected
+            .get("kid")
+            .and_then(Value::as_str)
+            .ok_or_else(|| general(AuditReason::HeaderMismatch))?;
+        let jwk_kid = case
+            .verification_jwk
+            .get("kid")
+            .and_then(Value::as_str)
+            .ok_or_else(|| general(AuditReason::MissingField))?;
+        ensure(header_kid != jwk_kid, AuditReason::HeaderMismatch)
+    } else {
+        Ok(())
+    }
+}
+
+fn has_duplicate_json_member(protected_segment: &str) -> AuditResult<bool> {
+    use serde::de::{DeserializeSeed, MapAccess, SeqAccess, Visitor};
+
+    struct DuplicateState {
+        found: bool,
+    }
+    struct DuplicateSeed<'a>(&'a mut DuplicateState);
+    impl<'de> DeserializeSeed<'de> for DuplicateSeed<'_> {
+        type Value = ();
+        fn deserialize<D: serde::Deserializer<'de>>(
+            self,
+            deserializer: D,
+        ) -> Result<Self::Value, D::Error> {
+            deserializer.deserialize_any(DuplicateVisitor(self.0))
+        }
+    }
+    struct DuplicateVisitor<'a>(&'a mut DuplicateState);
+    impl<'de> Visitor<'de> for DuplicateVisitor<'_> {
+        type Value = ();
+        fn expecting(&self, formatter: &mut Formatter<'_>) -> std::fmt::Result {
+            formatter.write_str("any JSON value")
+        }
+        fn visit_bool<E>(self, _: bool) -> Result<(), E> {
+            Ok(())
+        }
+        fn visit_i64<E>(self, _: i64) -> Result<(), E> {
+            Ok(())
+        }
+        fn visit_u64<E>(self, _: u64) -> Result<(), E> {
+            Ok(())
+        }
+        fn visit_f64<E>(self, _: f64) -> Result<(), E> {
+            Ok(())
+        }
+        fn visit_str<E>(self, _: &str) -> Result<(), E> {
+            Ok(())
+        }
+        fn visit_unit<E>(self) -> Result<(), E> {
+            Ok(())
+        }
+        fn visit_seq<A: SeqAccess<'de>>(self, mut seq: A) -> Result<(), A::Error> {
+            while seq.next_element_seed(DuplicateSeed(self.0))?.is_some() {}
+            Ok(())
+        }
+        fn visit_map<A: MapAccess<'de>>(self, mut map: A) -> Result<(), A::Error> {
+            let mut seen = HashSet::new();
+            while let Some(key) = map.next_key::<String>()? {
+                if !seen.insert(key) {
+                    self.0.found = true;
+                }
+                map.next_value_seed(DuplicateSeed(self.0))?;
+            }
+            Ok(())
+        }
+    }
+
+    let bytes = decode_base64url(protected_segment)?;
+    let mut state = DuplicateState { found: false };
+    let mut deserializer = serde_json::Deserializer::from_slice(&bytes);
+    DuplicateSeed(&mut state)
+        .deserialize(&mut deserializer)
+        .map_err(|_| general(AuditReason::HeaderJson))?;
+    Ok(state.found)
+}
+
+fn is_valid_p256_epk(protected: &Value) -> AuditResult<bool> {
+    let epk = protected
+        .get("epk")
+        .and_then(Value::as_object)
+        .ok_or_else(|| general(AuditReason::NegativeHeaderShape))?;
+    Ok(epk.get("kty").and_then(Value::as_str) == Some("EC")
+        && epk.get("crv").and_then(Value::as_str) == Some("P-256")
+        && epk.get("d").is_none()
+        && epk
+            .get("x")
+            .and_then(Value::as_str)
+            .and_then(|value| decode_base64url(value).ok())
+            .zip(
+                epk.get("y")
+                    .and_then(Value::as_str)
+                    .and_then(|value| decode_base64url(value).ok()),
+            )
+            .is_some_and(|(x, y)| {
+                if x.len() != 32 || y.len() != 32 {
+                    return false;
+                }
+                let mut sec1 = [0_u8; 65];
+                sec1[0] = 0x04;
+                sec1[1..33].copy_from_slice(&x);
+                sec1[33..65].copy_from_slice(&y);
+                P256VerifyingKey::from_sec1_bytes(&sec1).is_ok()
+            }))
+}
+
+fn audit_rfc9964_vectors(repo_root: &Path) -> AuditResult<()> {
+    for (file, expected_alg, expected_sig_len) in [
+        ("vectors/rfc9964-44.jws", "ML-DSA-44", 2420_usize),
+        ("vectors/rfc9964-65.jws", "ML-DSA-65", 3309_usize),
+        ("vectors/rfc9964-87.jws", "ML-DSA-87", 4627_usize),
+    ] {
+        let content = std::fs::read_to_string(repo_root.join(file))
+            .map_err(|_| general(AuditReason::ReadFile))?;
+        let compact = parse_jws(content.trim())?;
+        let protected = decode_json_segment(&compact.protected)?;
+        ensure(
+            !has_duplicate_json_member(&compact.protected)?,
+            AuditReason::NegativeHeaderShape,
+        )?;
+        audit_alg_header(&protected, expected_alg)?;
+        let signature = decode_base64url(&compact.signature)?;
+        ensure(
+            signature.len() == expected_sig_len,
+            AuditReason::SignatureLength,
+        )?;
+    }
+    Ok(())
+}
