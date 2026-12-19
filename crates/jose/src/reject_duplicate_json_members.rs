@@ -22,6 +22,15 @@ pub(crate) fn reject_duplicate_json_members(bytes: &[u8]) -> Result<(), Duplicat
     deserializer.end().map_err(|_| DuplicateJsonMemberError)
 }
 
+// A typed reader may ignore unknown fields or collapse repeated names.
+// Inspect the same immutable bytes before handing them to that reader.
+pub(crate) fn decode_unique_json<T: serde::de::DeserializeOwned>(
+    bytes: &[u8],
+) -> Result<T, DuplicateJsonMemberError> {
+    reject_duplicate_json_members(bytes)?;
+    serde_json::from_slice(bytes).map_err(|_| DuplicateJsonMemberError)
+}
+
 struct DuplicateRejectingJson;
 
 #[derive(Eq, Ord, PartialEq, PartialOrd)]
@@ -124,5 +133,24 @@ impl<'de> Visitor<'de> for DuplicateRejectingJson {
             map.next_value_seed(DuplicateRejectingJson)?;
         }
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::decode_unique_json;
+    use serde::de::IgnoredAny;
+
+    #[test]
+    fn typed_reader_cannot_ignore_ambiguous_nested_members() {
+        assert!(decode_unique_json::<IgnoredAny>(br#"[{"a":1},{"a":2}]"#).is_ok());
+        for invalid in [
+            br#"{"extra":[{"a":1,"\u0061":2}]}"#.as_slice(),
+            b"{}{}",
+            b"{",
+        ] {
+            assert!(decode_unique_json::<IgnoredAny>(invalid).is_err());
+        }
+        assert!(decode_unique_json::<u32>(b"false").is_err());
     }
 }

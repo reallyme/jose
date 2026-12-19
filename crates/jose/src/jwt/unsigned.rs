@@ -18,7 +18,7 @@ use super::{
     JwtError,
 };
 use crate::measure_encoding::base64url_len;
-use crate::reject_duplicate_json_members::reject_duplicate_json_members;
+use crate::reject_duplicate_json_members::decode_unique_json;
 use crate::Zeroizing;
 
 /// Standard unsigned JWT header.
@@ -187,9 +187,8 @@ pub(crate) fn decode_unsigned_jwt_claims_json_core(
         return Err(JwtError::InvalidJwtFormat);
     }
 
-    reject_duplicate_json_members(&header_bytes).map_err(|_| JwtError::InvalidJwtFormat)?;
     let header: UnsignedJwtHeader =
-        serde_json::from_slice(&header_bytes).map_err(|_| JwtError::InvalidJwtFormat)?;
+        decode_unique_json(&header_bytes).map_err(|_| JwtError::InvalidJwtFormat)?;
 
     if header.alg != "none" {
         return Err(JwtError::InvalidJwtFormat);

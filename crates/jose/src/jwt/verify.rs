@@ -5,7 +5,7 @@
 use serde::de::DeserializeOwned;
 
 use crate::jws::suites::es256::verify_p256_jose_prehash;
-use crate::reject_duplicate_json_members::reject_duplicate_json_members;
+use crate::reject_duplicate_json_members::decode_unique_json;
 use crate::resolve_algorithm::JwtAlgorithm;
 use crate::verify_signed_payload::verify_signed_payload;
 use crate::{Jwk, Zeroizing};
@@ -354,9 +354,8 @@ fn authorize_jwt_header(
     policy: &JwtHeaderValidationOptions<'_>,
 ) -> Result<JwtAlgorithm, JwtError> {
     let header_bytes = Zeroizing::new(base64url_bytes_to_bytes(encoded_header.as_bytes())?);
-    reject_duplicate_json_members(&header_bytes).map_err(|_| JwtError::InvalidHeader)?;
     let header: JwtHeader =
-        serde_json::from_slice(&header_bytes).map_err(|_| JwtError::InvalidHeader)?;
+        decode_unique_json(&header_bytes).map_err(|_| JwtError::InvalidHeader)?;
 
     let crypto_alg = bind_verification_algorithm(
         validate_signed_header(
