@@ -154,7 +154,7 @@ public object ReallyMeJose {
                     ""
                 ) {
                     throw ReallyMeJoseException
-                        .JoseFailure(ReallyMeJoseErrorBranch.PRIMITIVE, ReallyMeJoseErrorReason.JWT_INVALID_HEADER)
+                        .JoseFailure(ReallyMeJoseErrorReason.JWT_INVALID_HEADER)
                 }
                 val options = JoseJwtHeaderEncodeOptions.newBuilder()
                 headerOptions.type?.let { options.setTyp(it) }

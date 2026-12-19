@@ -232,7 +232,7 @@ use reallyme_jose_proto::generated::proto::reallyme::jose::v1::JoseErrorReason;
     kotlinAlgorithms += `public enum class ${sdkKotlin} {\n` + values.map(({ name }) => `    ${kotlinCase(name)},`).join("\n") +
       `\n    ;\n    public companion object {\n        @JvmStatic\n        public fun fromContract(value: me.really.jose.v1.${schemaName}?): ${sdkKotlin} = when (value) {\n` +
       values.map(({ name }) => `            me.really.jose.v1.${schemaName}.${prefix}${name} -> ${kotlinCase(name)}`).join("\n") +
-      "\n            else -> throw ReallyMeJoseException.JoseFailure(ReallyMeJoseErrorBranch.PROVIDER, ReallyMeJoseErrorReason.PROVIDER_UNSUPPORTED)\n        }\n    }\n}\n\n" +
+      "\n            else -> throw ReallyMeJoseException.JoseFailure(ReallyMeJoseErrorReason.PROVIDER_UNSUPPORTED)\n        }\n    }\n}\n\n" +
       `internal fun proto${converter}(value: ${sdkKotlin}): me.really.jose.v1.${schemaName} = when (value) {\n` +
       values.map(({ name }) => `    ${sdkKotlin}.${kotlinCase(name)} -> me.really.jose.v1.${schemaName}.${prefix}${name}`).join("\n") + "\n}\n\n";
   }

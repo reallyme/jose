@@ -102,14 +102,11 @@ internal fun sdkError(error: JoseError): ReallyMeJoseException.JoseFailure {
     }
     val reason = ReallyMeJoseErrorReason.fromCode(reasonCode) ?: malformed()
     if (reason.branch != branch) malformed()
-    return ReallyMeJoseException.JoseFailure(branch, reason)
+    return ReallyMeJoseException.JoseFailure(reason)
 }
 
 internal fun resourceLimit(): ReallyMeJoseException.JoseFailure =
-    ReallyMeJoseException.JoseFailure(
-        ReallyMeJoseErrorBranch.PRIMITIVE,
-        ReallyMeJoseErrorReason.COMMON_RESOURCE_LIMIT_EXCEEDED,
-    )
+    ReallyMeJoseException.JoseFailure(ReallyMeJoseErrorReason.COMMON_RESOURCE_LIMIT_EXCEEDED)
 
 internal fun malformed(): Nothing = throw ReallyMeJoseException.MalformedProviderResponse()
 
@@ -143,10 +140,7 @@ internal fun requireClean(message: com.google.protobuf.MessageLite) {
 
 internal fun protoJwtHeaderPolicy(value: ReallyMeJoseJwtHeaderPolicy): JoseJwtHeaderValidationPolicy {
     if (value.acceptedTypeValues.size > JoseContractValues.ACCEPTED_TYPE_VALUES) {
-        throw ReallyMeJoseException.JoseFailure(
-            ReallyMeJoseErrorBranch.PRIMITIVE,
-            ReallyMeJoseErrorReason.COMMON_RESOURCE_LIMIT_EXCEEDED,
-        )
+        throw ReallyMeJoseException.JoseFailure(ReallyMeJoseErrorReason.COMMON_RESOURCE_LIMIT_EXCEEDED)
     }
     for (type in value.acceptedTypeValues) utf8Length(type)
     return JoseJwtHeaderValidationPolicy
@@ -161,22 +155,13 @@ internal fun protoJwtClaimsPolicy(value: ReallyMeJoseJwtClaimsPolicy): JoseJwtTe
     // Protobuf uint64 setters accept signed Long bit patterns. Reject negative
     // times before serialization can reinterpret them as far-future dates.
     if (value.nowUnix <= 0) {
-        throw ReallyMeJoseException.JoseFailure(
-            ReallyMeJoseErrorBranch.PRIMITIVE,
-            ReallyMeJoseErrorReason.JWT_INVALID_VERIFICATION_TIME,
-        )
+        throw ReallyMeJoseException.JoseFailure(ReallyMeJoseErrorReason.JWT_INVALID_VERIFICATION_TIME)
     }
     if (value.clockSkewSeconds < 0 || value.maximumFutureIssuedAtSkewSeconds < 0) {
-        throw ReallyMeJoseException.JoseFailure(
-            ReallyMeJoseErrorBranch.PRIMITIVE,
-            ReallyMeJoseErrorReason.JWT_INVALID_VERIFICATION_POLICY,
-        )
+        throw ReallyMeJoseException.JoseFailure(ReallyMeJoseErrorReason.JWT_INVALID_VERIFICATION_POLICY)
     }
     if (value.expectedIssuer?.isEmpty() == true || value.expectedSubject?.isEmpty() == true) {
-        throw ReallyMeJoseException.JoseFailure(
-            ReallyMeJoseErrorBranch.PRIMITIVE,
-            ReallyMeJoseErrorReason.JWT_INVALID_VERIFICATION_POLICY,
-        )
+        throw ReallyMeJoseException.JoseFailure(ReallyMeJoseErrorReason.JWT_INVALID_VERIFICATION_POLICY)
     }
     utf8Length(value.expectedAudience)
     value.expectedIssuer?.let { utf8Length(it) }
@@ -250,17 +235,11 @@ internal fun protoJwtVerification(value: ReallyMeJoseJwtVerification): me.really
             val policy = value.policy
             if (policy.nowUnix <= 0) {
                 throw ReallyMeJoseException
-                    .JoseFailure(
-                        ReallyMeJoseErrorBranch.PRIMITIVE,
-                        ReallyMeJoseErrorReason.JWT_INVALID_VERIFICATION_TIME,
-                    )
+                    .JoseFailure(ReallyMeJoseErrorReason.JWT_INVALID_VERIFICATION_TIME)
             }
             if (policy.clockSkewSeconds < 0 || policy.maximumFutureIssuedAtSkewSeconds < 0) {
                 throw ReallyMeJoseException
-                    .JoseFailure(
-                        ReallyMeJoseErrorBranch.PRIMITIVE,
-                        ReallyMeJoseErrorReason.JWT_INVALID_VERIFICATION_POLICY,
-                    )
+                    .JoseFailure(ReallyMeJoseErrorReason.JWT_INVALID_VERIFICATION_POLICY)
             }
             val options =
                 me.really.jose.v1.JoseJwtTemporalOptions

@@ -17,7 +17,7 @@ public enum class ReallyMeJoseErrorBranch {
             me.really.jose.v1.JoseErrorBranch.JOSE_ERROR_BRANCH_PRIMITIVE -> PRIMITIVE
             me.really.jose.v1.JoseErrorBranch.JOSE_ERROR_BRANCH_PROVIDER -> PROVIDER
             me.really.jose.v1.JoseErrorBranch.JOSE_ERROR_BRANCH_BACKEND -> BACKEND
-            else -> throw ReallyMeJoseException.JoseFailure(ReallyMeJoseErrorBranch.PROVIDER, ReallyMeJoseErrorReason.PROVIDER_UNSUPPORTED)
+            else -> throw ReallyMeJoseException.JoseFailure(ReallyMeJoseErrorReason.PROVIDER_UNSUPPORTED)
         }
     }
 }
@@ -69,7 +69,7 @@ public enum class ReallyMeJoseSignatureAlgorithm {
             me.really.jose.v1.JoseSignatureAlgorithm.JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_192F -> SLH_DSA_SHAKE_192F
             me.really.jose.v1.JoseSignatureAlgorithm.JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_256S -> SLH_DSA_SHAKE_256S
             me.really.jose.v1.JoseSignatureAlgorithm.JOSE_SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_256F -> SLH_DSA_SHAKE_256F
-            else -> throw ReallyMeJoseException.JoseFailure(ReallyMeJoseErrorBranch.PROVIDER, ReallyMeJoseErrorReason.PROVIDER_UNSUPPORTED)
+            else -> throw ReallyMeJoseException.JoseFailure(ReallyMeJoseErrorReason.PROVIDER_UNSUPPORTED)
         }
     }
 }
@@ -108,7 +108,7 @@ public enum class ReallyMeJoseJweKeyManagementAlgorithm {
             me.really.jose.v1.JoseJweKeyManagementAlgorithm.JOSE_JWE_KEY_MANAGEMENT_ALGORITHM_ECDH_ES_P256 -> ECDH_ES_P256
             me.really.jose.v1.JoseJweKeyManagementAlgorithm.JOSE_JWE_KEY_MANAGEMENT_ALGORITHM_ECDH_ES_P384 -> ECDH_ES_P384
             me.really.jose.v1.JoseJweKeyManagementAlgorithm.JOSE_JWE_KEY_MANAGEMENT_ALGORITHM_ECDH_ES_P521 -> ECDH_ES_P521
-            else -> throw ReallyMeJoseException.JoseFailure(ReallyMeJoseErrorBranch.PROVIDER, ReallyMeJoseErrorReason.PROVIDER_UNSUPPORTED)
+            else -> throw ReallyMeJoseException.JoseFailure(ReallyMeJoseErrorReason.PROVIDER_UNSUPPORTED)
         }
     }
 }
@@ -131,7 +131,7 @@ public enum class ReallyMeJoseJweContentEncryptionAlgorithm {
             me.really.jose.v1.JoseJweContentEncryptionAlgorithm.JOSE_JWE_CONTENT_ENCRYPTION_ALGORITHM_A128GCM -> A128_GCM
             me.really.jose.v1.JoseJweContentEncryptionAlgorithm.JOSE_JWE_CONTENT_ENCRYPTION_ALGORITHM_A192GCM -> A192_GCM
             me.really.jose.v1.JoseJweContentEncryptionAlgorithm.JOSE_JWE_CONTENT_ENCRYPTION_ALGORITHM_A256GCM -> A256_GCM
-            else -> throw ReallyMeJoseException.JoseFailure(ReallyMeJoseErrorBranch.PROVIDER, ReallyMeJoseErrorReason.PROVIDER_UNSUPPORTED)
+            else -> throw ReallyMeJoseException.JoseFailure(ReallyMeJoseErrorReason.PROVIDER_UNSUPPORTED)
         }
     }
 }
@@ -149,7 +149,7 @@ public enum class ReallyMeJoseJweCompressionAlgorithm {
         @JvmStatic
         public fun fromContract(value: me.really.jose.v1.JoseJweCompressionAlgorithm?): ReallyMeJoseJweCompressionAlgorithm = when (value) {
             me.really.jose.v1.JoseJweCompressionAlgorithm.JOSE_JWE_COMPRESSION_ALGORITHM_DEFLATE -> DEFLATE
-            else -> throw ReallyMeJoseException.JoseFailure(ReallyMeJoseErrorBranch.PROVIDER, ReallyMeJoseErrorReason.PROVIDER_UNSUPPORTED)
+            else -> throw ReallyMeJoseException.JoseFailure(ReallyMeJoseErrorReason.PROVIDER_UNSUPPORTED)
         }
     }
 }

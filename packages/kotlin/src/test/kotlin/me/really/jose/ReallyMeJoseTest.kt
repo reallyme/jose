@@ -20,6 +20,16 @@ private const val PRIVATE_KEY_HEX: String =
 
 class ReallyMeJoseTest {
     @Test
+    fun eachOperationFailureHasTheBranchDeclaredByItsReason() {
+        for (reason in ReallyMeJoseErrorReason.entries) {
+            val failure = ReallyMeJoseException.JoseFailure(reason)
+            assertEquals(JoseSdkErrorCode.JOSE_SDK_ERROR_CODE_JOSE_FAILURE, failure.code)
+            assertEquals(reason, failure.reason)
+            assertEquals(reason.branch, failure.branch)
+        }
+    }
+
+    @Test
     fun knownAnswerAndTypedFailure() {
         val publicKey = decodeHex(PUBLIC_KEY_HEX)
         ReallyMeJose.verifyJws(ReallyMeJoseSignatureAlgorithm.ED_DSA, KNOWN_COMPACT, publicKey)

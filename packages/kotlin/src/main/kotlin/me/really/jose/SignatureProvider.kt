@@ -97,10 +97,7 @@ public class ReallyMeJoseCryptoSignatureProvider private constructor(
 }
 
 internal fun providerFailure(): ReallyMeJoseException.JoseFailure =
-    ReallyMeJoseException.JoseFailure(
-        ReallyMeJoseErrorBranch.PROVIDER,
-        ReallyMeJoseErrorReason.PROVIDER_UNSUPPORTED,
-    )
+    ReallyMeJoseException.JoseFailure(ReallyMeJoseErrorReason.PROVIDER_UNSUPPORTED)
 
 private fun cryptoAlgorithm(algorithm: ReallyMeJoseSignatureAlgorithm): ReallyMeSignatureAlgorithm =
     when (algorithm) {

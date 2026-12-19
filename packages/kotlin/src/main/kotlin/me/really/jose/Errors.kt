@@ -12,13 +12,16 @@ import me.really.jose.v1.JoseSdkErrorCode
  */
 internal typealias ReallyMeJoseExceptionBase = RuntimeException
 
-public sealed class ReallyMeJoseException(
+public sealed class ReallyMeJoseException private constructor(
     message: String,
     /** Stable SDK error code defined in the protobuf contract. */
     public val code: JoseSdkErrorCode,
 ) : ReallyMeJoseExceptionBase(message) {
-    public class JoseFailure(public val branch: ReallyMeJoseErrorBranch, public val reason: ReallyMeJoseErrorReason) :
-        ReallyMeJoseException("JOSE operation failed", JoseSdkErrorCode.JOSE_SDK_ERROR_CODE_JOSE_FAILURE)
+    public class JoseFailure(public val reason: ReallyMeJoseErrorReason) :
+        ReallyMeJoseException("JOSE operation failed", JoseSdkErrorCode.JOSE_SDK_ERROR_CODE_JOSE_FAILURE) {
+        public val branch: ReallyMeJoseErrorBranch
+            get() = reason.branch
+    }
 
     public class InvalidInput :
         ReallyMeJoseException("invalid input", JoseSdkErrorCode.JOSE_SDK_ERROR_CODE_INVALID_INPUT)

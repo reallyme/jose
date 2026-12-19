@@ -27,7 +27,7 @@
     ],
     [
       "scripts/generate-contract-values.mjs",
-      "f0e61645b3dbafef2c3cb9a67f75a6c64e02be8cd558eb8c7c1ecae8f1c8d1e9"
+      "727af3c935de13ae4210de906da0d1c7553556f5632ac0cc6eda4ca1511bdcc9"
     ],
     [
       "scripts/generate-jose-proto.mjs",
@@ -193,7 +193,7 @@
     ],
     [
       "packages/kotlin/src/main/kotlin/me/really/jose/ContractAlgorithms.kt",
-      "103962147327bc2df05dccbbff708966c763016ed14e18e72aaee1fbca2c610b"
+      "ac15cd19033a1f887cda3757a56e6101145989611c8e5a724adb62912c704336"
     ],
     [
       "packages/kotlin/src/main/kotlin/me/really/jose/ContractValues.kt",
