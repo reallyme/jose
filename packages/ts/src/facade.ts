@@ -2,12 +2,15 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-import { JWS_ALGORITHMS } from "./proto/contract-values.js";
+import {
+  JWE_COMPRESSION_ALGORITHMS,
+  JWE_CONTENT_ENCRYPTION_ALGORITHMS,
+  JWE_KEY_MANAGEMENT_ALGORITHMS,
+  JWS_ALGORITHMS,
+} from "./proto/contract-values.js";
 import { create } from "@bufbuild/protobuf";
 import {
   JoseJweCompressionAlgorithm,
-  JoseJweContentEncryptionAlgorithm,
-  JoseJweKeyManagementAlgorithm,
   JoseOperationRequestSchema,
 } from "./proto/generated/reallyme/jose/v1/jose_pb.js";
 import {
@@ -200,19 +203,10 @@ export const ReallyMeJose = Object.freeze({
 
   encryptJwe(options: ReallyMeJoseEncryptJweOptions): string {
     ensureObjectFields(options, ENCRYPT_JWE_FIELDS);
-    validateAlgorithm(options.keyManagementAlgorithm, [
-      JoseJweKeyManagementAlgorithm.DIRECT,
-      JoseJweKeyManagementAlgorithm.ECDH_ES_P256,
-      JoseJweKeyManagementAlgorithm.ECDH_ES_P384,
-      JoseJweKeyManagementAlgorithm.ECDH_ES_P521,
-    ]);
-    validateAlgorithm(options.contentEncryptionAlgorithm, [
-      JoseJweContentEncryptionAlgorithm.A128GCM,
-      JoseJweContentEncryptionAlgorithm.A192GCM,
-      JoseJweContentEncryptionAlgorithm.A256GCM,
-    ]);
+    validateAlgorithm(options.keyManagementAlgorithm, JWE_KEY_MANAGEMENT_ALGORITHMS);
+    validateAlgorithm(options.contentEncryptionAlgorithm, JWE_CONTENT_ENCRYPTION_ALGORITHMS);
     if (options.compressionAlgorithm !== undefined) {
-      validateAlgorithm(options.compressionAlgorithm, [JoseJweCompressionAlgorithm.DEFLATE]);
+      validateAlgorithm(options.compressionAlgorithm, JWE_COMPRESSION_ALGORITHMS);
     }
     const owners: Uint8Array[] = [];
     try {
@@ -264,17 +258,8 @@ export const ReallyMeJose = Object.freeze({
     ensureObjectFields(options, DECRYPT_JWE_FIELDS);
     ensureString(options.compact);
     if (options.headerPolicy !== undefined) ensureObjectFields(options.headerPolicy, JWE_HEADER_POLICY_FIELDS);
-    validateAlgorithm(options.keyManagementAlgorithm, [
-      JoseJweKeyManagementAlgorithm.DIRECT,
-      JoseJweKeyManagementAlgorithm.ECDH_ES_P256,
-      JoseJweKeyManagementAlgorithm.ECDH_ES_P384,
-      JoseJweKeyManagementAlgorithm.ECDH_ES_P521,
-    ]);
-    validateAlgorithm(options.contentEncryptionAlgorithm, [
-      JoseJweContentEncryptionAlgorithm.A128GCM,
-      JoseJweContentEncryptionAlgorithm.A192GCM,
-      JoseJweContentEncryptionAlgorithm.A256GCM,
-    ]);
+    validateAlgorithm(options.keyManagementAlgorithm, JWE_KEY_MANAGEMENT_ALGORITHMS);
+    validateAlgorithm(options.contentEncryptionAlgorithm, JWE_CONTENT_ENCRYPTION_ALGORITHMS);
     const owners: Uint8Array[] = [];
     try {
       const key = ownedBytes(options.key, owners);
@@ -298,6 +283,9 @@ export const ReallyMeJose = Object.freeze({
         options.headerPolicy?.expectedContentType === undefined
           ? 0
           : utf8Length(options.headerPolicy.expectedContentType),
+        Array.isArray(options.headerPolicy?.allowedCompressionAlgorithms)
+          ? options.headerPolicy.allowedCompressionAlgorithms.length
+          : 0,
       );
       const request = create(JoseOperationRequestSchema, {
         operation: {

@@ -53,7 +53,14 @@ import {
   JWE_HEADER_POLICY_FIELDS,
 } from "./facade-shapes.js";
 
-import { ACCEPTED_TYPE_VALUES, COMPACT_BYTES, STRICT_TEMPORAL_DEFAULTS, errorBranch } from "./proto/contract-values.js";
+import {
+  ACCEPTED_TYPE_VALUES,
+  COMPACT_BYTES,
+  JWE_COMPRESSION_ALGORITHMS,
+  STRICT_TEMPORAL_DEFAULTS,
+  errorBranch,
+} from "./proto/contract-values.js";
+import { JWT_TEMPORAL_POLICY_FIELDS } from "./contract-verification.js";
 const MAX_JWT_ACCEPTED_TYPE_VALUES = ACCEPTED_TYPE_VALUES;
 const PROTOBUF_REPEATED_STRING_OVERHEAD_BYTES = 5;
 
@@ -112,8 +119,7 @@ export const jwtVerification = (value: import("./contract-verification.js").Real
     return create(JoseJwtVerificationPolicySchema, { mode: { case: "claims", value: claims } });
   }
   if (value.mode === "temporalOnly") {
-    ensureObjectFields(value.policy, { requireExpiration: true, requireNotBefore: true, requireIssuedAt: true,
-      clockSkewSeconds: true, maximumFutureIssuedAtSkewSeconds: true, verificationTimeUnixSeconds: true });
+    ensureObjectFields(value.policy, JWT_TEMPORAL_POLICY_FIELDS);
     ensureUint64(value.policy.verificationTimeUnixSeconds);
     if (value.policy.verificationTimeUnixSeconds === 0n) invalidInput();
     return create(JoseJwtVerificationPolicySchema, { mode: { case: "temporalOnly", value: {
@@ -320,14 +326,19 @@ export const jweHeaderPolicy = (
   ensureObjectFields(policy, JWE_HEADER_POLICY_FIELDS);
   const configuredCompressionAlgorithms = policy.allowedCompressionAlgorithms === undefined ? [] : policy.allowedCompressionAlgorithms;
   if (!Array.isArray(configuredCompressionAlgorithms)) invalidInput();
-  // Each packed enum needs at least one wire byte. Bound the list before
-  // copying it so a sparse attacker-controlled array cannot exhaust the host.
+  // Each packed enum needs at least one wire byte. Validate each dense index
+  // directly so a sparse attacker-controlled array fails immediately without
+  // allocating an expanded copy.
   if (configuredCompressionAlgorithms.length > COMPACT_BYTES) resourceLimit();
-  const allowedCompressionAlgorithms: JoseJweCompressionAlgorithm[] = [
-    ...configuredCompressionAlgorithms,
-  ];
-  for (const algorithm of allowedCompressionAlgorithms) {
-    validateAlgorithm(algorithm, [JoseJweCompressionAlgorithm.DEFLATE]);
+  const allowedCompressionAlgorithms: JoseJweCompressionAlgorithm[] = [];
+  for (let index = 0; index < configuredCompressionAlgorithms.length; index += 1) {
+    if (!Object.hasOwn(configuredCompressionAlgorithms, index)) return invalidInput();
+    const descriptor = Object.getOwnPropertyDescriptor(configuredCompressionAlgorithms, index);
+    if (descriptor === undefined || !Object.hasOwn(descriptor, "value")) return invalidInput();
+    const algorithm: unknown = descriptor.value;
+    const matched = JWE_COMPRESSION_ALGORITHMS.find((candidate) => candidate === algorithm);
+    if (matched === undefined) return invalidInput();
+    allowedCompressionAlgorithms.push(matched);
   }
   return {
     requireKid: optionalBoolean(policy.requireKeyIdentifier, false),

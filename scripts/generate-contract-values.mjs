@@ -245,11 +245,17 @@ use reallyme_jose_proto::generated::proto::reallyme::jose::v1::JoseErrorReason;
   const postQuantum = postQuantumSignatures(schema);
   const external = new Set(enumeration(schema, "JoseExternalJwsAlgorithm", "JOSE_EXTERNAL_JWS_ALGORITHM_").map(value => value.name));
   const shared = enumeration(schema, "JoseSignatureAlgorithm", "JOSE_SIGNATURE_ALGORITHM_").filter(value => external.has(value.name));
+  const jweKeyManagement = enumeration(schema, "JoseJweKeyManagementAlgorithm", "JOSE_JWE_KEY_MANAGEMENT_ALGORITHM_");
+  const jweContentEncryption = enumeration(schema, "JoseJweContentEncryptionAlgorithm", "JOSE_JWE_CONTENT_ENCRYPTION_ALGORITHM_");
+  const jweCompression = enumeration(schema, "JoseJweCompressionAlgorithm", "JOSE_JWE_COMPRESSION_ALGORITHM_");
   const typescript = header + 'import type { ReallyMeSignatureAlgorithm } from "@reallyme/crypto";\n' +
-    'import { JoseErrorReason, JoseExternalJwsAlgorithm, JoseSdkErrorCode, JoseSignatureAlgorithm } from "./generated/reallyme/jose/v1/jose_pb.js";\n\n' +
+    'import { JoseErrorReason, JoseExternalJwsAlgorithm, JoseJweCompressionAlgorithm, JoseJweContentEncryptionAlgorithm, JoseJweKeyManagementAlgorithm, JoseSdkErrorCode, JoseSignatureAlgorithm } from "./generated/reallyme/jose/v1/jose_pb.js";\n\n' +
     'const externalAlgorithms = new Map<JoseSignatureAlgorithm, JoseExternalJwsAlgorithm>([\n' +
     shared.map(({name}) => `  [JoseSignatureAlgorithm.${name}, JoseExternalJwsAlgorithm.${name}],`).join("\n") +
     '\n]);\nexport const JWS_ALGORITHMS = Object.freeze([...externalAlgorithms.keys()]);\n' +
+    `export const JWE_KEY_MANAGEMENT_ALGORITHMS = Object.freeze([${jweKeyManagement.map(({ name }) => `JoseJweKeyManagementAlgorithm.${name}`).join(", ")}]);\n` +
+    `export const JWE_CONTENT_ENCRYPTION_ALGORITHMS = Object.freeze([${jweContentEncryption.map(({ name }) => `JoseJweContentEncryptionAlgorithm.${name}`).join(", ")}]);\n` +
+    `export const JWE_COMPRESSION_ALGORITHMS = Object.freeze([${jweCompression.map(({ name }) => `JoseJweCompressionAlgorithm.${name}`).join(", ")}]);\n` +
     'export const externalJwsAlgorithm = (value: JoseSignatureAlgorithm): JoseExternalJwsAlgorithm | undefined => externalAlgorithms.get(value);\n\n' +
     'const postQuantumSignatures = new Map<JoseSignatureAlgorithm, Readonly<{ name: ReallyMeSignatureAlgorithm; slhSeedBytes: number | null }>>([\n' +
     postQuantum.map(({ name, label, slhSeedBytes }) => `  [JoseSignatureAlgorithm.${name}, { name: ${JSON.stringify(label)}, slhSeedBytes: ${slhSeedBytes} }],`).join("\n") +

@@ -42,7 +42,10 @@ export function sdkVerification(schema, header) {
     "\n}\n\npublic class ReallyMeJoseJwtTemporalPolicy(\n" + temporalFields.map(([name, , type]) => `    public val ${name}: ${type},`).join("\n") + "\n)\n";
   const typescript = header + 'import type { ReallyMeJoseJwtClaimsPolicy } from "./facade.js";\n\n' +
     "export type ReallyMeJoseJwtVerification =\n" + modes.map(({ mode, policy }) => `  | Readonly<{ mode: "${mode}"${policy === undefined ? "" : `; policy: ReallyMeJoseJwt${policy}`} }>`).join("\n") + ";\n\n" +
-    "export type ReallyMeJoseJwtTemporalPolicy = Readonly<{\n" + temporalFields.map(([name, , , type]) => `  ${name === "nowUnix" ? "verificationTimeUnixSeconds" : name}${name === "nowUnix" ? "" : "?"}: ${type};`).join("\n") + "\n}>;\n";
+    "export type ReallyMeJoseJwtTemporalPolicy = Readonly<{\n" + temporalFields.map(([name, , , type]) => `  ${name === "nowUnix" ? "verificationTimeUnixSeconds" : name}${name === "nowUnix" ? "" : "?"}: ${type};`).join("\n") + "\n}>;\n\n" +
+    "export const JWT_TEMPORAL_POLICY_FIELDS = Object.freeze({\n" +
+    temporalFields.map(([name]) => `  ${name === "nowUnix" ? "verificationTimeUnixSeconds" : name}: true,`).join("\n") +
+    "\n} satisfies Record<keyof ReallyMeJoseJwtTemporalPolicy, true>);\n";
   return new Map([
     ["packages/swift/Sources/ReallyMeJOSE/ContractVerification.swift", swift],
     ["packages/kotlin/src/main/kotlin/me/really/jose/ContractVerification.kt", kotlin],

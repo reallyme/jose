@@ -653,6 +653,11 @@ test("production WASM provider and TypeScript facade", async (suite) => {
         contentEncryptionAlgorithm: encryption.contentEncryptionAlgorithm,
         headerPolicy: { allowedCompressionAlgorithms: new Array(JoseContractLimit.COMPACT_BYTES + 1) },
       }), assertSdkError("jose-failure", JoseErrorReason.COMMON_RESOURCE_LIMIT_EXCEEDED));
+      assert.throws(() => ReallyMeJose.decryptJwe({ compact: "a..b.c.d", key: encryption.key,
+        keyManagementAlgorithm: encryption.keyManagementAlgorithm,
+        contentEncryptionAlgorithm: encryption.contentEncryptionAlgorithm,
+        headerPolicy: { allowedCompressionAlgorithms: new Array(JoseContractLimit.COMPACT_BYTES - 100) },
+      }), assertSdkError("invalid-input"));
       const inherited = Object.assign(Object.create({ verification: { mode: "signatureOnly" } }), verification);
       assert.throws(() => ReallyMeJose.verifyJwt(inherited), assertSdkError("invalid-input"));
       let getterCalls = 0;
@@ -705,5 +710,53 @@ test("production WASM provider and TypeScript facade", async (suite) => {
     const bytes = new Uint8Array([1, 2, 3]);
     bestEffortClear(bytes);
     assert.deepEqual(bytes, new Uint8Array(3));
+  });
+
+  await suite.test("WASM provider rejects inherited prototype exports and poisons after traps", () => {
+    const previousExecute = Object.getOwnPropertyDescriptor(Object.prototype, "executeOperation");
+    const previousJson = Object.getOwnPropertyDescriptor(Object.prototype, "executeOperationJson");
+    try {
+      Object.defineProperty(Object.prototype, "executeOperation", {
+        value: () => new Uint8Array([1]),
+        configurable: true,
+      });
+      Object.defineProperty(Object.prototype, "executeOperationJson", {
+        value: () => new Uint8Array([1]),
+        configurable: true,
+      });
+      assert.throws(
+        () => installReallyMeJoseWasmProvider({}),
+        assertSdkError("provider-failure"),
+      );
+    } finally {
+      if (previousExecute === undefined) Reflect.deleteProperty(Object.prototype, "executeOperation");
+      else Object.defineProperty(Object.prototype, "executeOperation", previousExecute);
+      if (previousJson === undefined) Reflect.deleteProperty(Object.prototype, "executeOperationJson");
+      else Object.defineProperty(Object.prototype, "executeOperationJson", previousJson);
+    }
+
+    let trapCalls = 0;
+    const trappingModule = {
+      executeOperation() {
+        trapCalls += 1;
+        throw new WebAssembly.RuntimeError("unreachable");
+      },
+      executeOperationJson() {
+        trapCalls += 1;
+        return new Uint8Array([1]);
+      },
+    };
+    const originalWasm = wasm;
+    try {
+      installReallyMeJoseWasmProvider(trappingModule);
+      assert.throws(() => executeOperation(new Uint8Array([1])), assertSdkError("provider-failure"));
+      assert.equal(trapCalls, 1);
+      // Poisoned module must fail closed without re-entering either export.
+      assert.throws(() => executeOperation(new Uint8Array([1])), assertSdkError("provider-failure"));
+      assert.throws(() => executeOperationJson(new Uint8Array([1])), assertSdkError("provider-failure"));
+      assert.equal(trapCalls, 1);
+    } finally {
+      installReallyMeJoseWasmProvider(originalWasm);
+    }
   });
 });

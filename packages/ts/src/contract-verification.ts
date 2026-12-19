@@ -19,3 +19,12 @@ export type ReallyMeJoseJwtTemporalPolicy = Readonly<{
   maximumFutureIssuedAtSkewSeconds?: bigint;
   verificationTimeUnixSeconds: bigint;
 }>;
+
+export const JWT_TEMPORAL_POLICY_FIELDS = Object.freeze({
+  requireExpiration: true,
+  requireNotBefore: true,
+  requireIssuedAt: true,
+  clockSkewSeconds: true,
+  maximumFutureIssuedAtSkewSeconds: true,
+  verificationTimeUnixSeconds: true,
+} satisfies Record<keyof ReallyMeJoseJwtTemporalPolicy, true>);

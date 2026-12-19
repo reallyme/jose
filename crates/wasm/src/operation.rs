@@ -57,17 +57,14 @@ fn bounded_request(request: &Uint8Array, maximum: usize) -> BoundedRequest {
     if request_length > maximum {
         return BoundedRequest::Oversized;
     }
-    let Ok(bounded_u32) = u32::try_from(request_length) else {
-        return BoundedRequest::Oversized;
-    };
-    // Slice to the already-validated length before copying so a hostile
-    // Uint8Array subclass or resizable buffer cannot exceed the checked bound.
-    let view = request.subarray(0, bounded_u32);
-    if view.length() != bounded_u32 {
+    // Allocate using the validated length rather than `to_vec()` so a hostile
+    // Uint8Array subclass cannot trigger an unbounded allocation on a second
+    // `.length()` read.
+    let mut bytes = Zeroizing::new(vec![0_u8; request_length]);
+    if usize::try_from(request.length()) != Ok(request_length) {
         return BoundedRequest::Oversized;
     }
-    let mut bytes = Zeroizing::new(vec![0_u8; request_length]);
-    view.copy_to(&mut bytes);
+    request.copy_to(&mut bytes);
     BoundedRequest::Bytes(bytes)
 }
 

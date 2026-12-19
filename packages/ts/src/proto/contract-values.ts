@@ -5,7 +5,7 @@
 // Derived from the protobuf contract. Change the schema and regenerate.
 
 import type { ReallyMeSignatureAlgorithm } from "@reallyme/crypto";
-import { JoseErrorReason, JoseExternalJwsAlgorithm, JoseSdkErrorCode, JoseSignatureAlgorithm } from "./generated/reallyme/jose/v1/jose_pb.js";
+import { JoseErrorReason, JoseExternalJwsAlgorithm, JoseJweCompressionAlgorithm, JoseJweContentEncryptionAlgorithm, JoseJweKeyManagementAlgorithm, JoseSdkErrorCode, JoseSignatureAlgorithm } from "./generated/reallyme/jose/v1/jose_pb.js";
 
 const externalAlgorithms = new Map<JoseSignatureAlgorithm, JoseExternalJwsAlgorithm>([
   [JoseSignatureAlgorithm.EDDSA, JoseExternalJwsAlgorithm.EDDSA],
@@ -16,6 +16,9 @@ const externalAlgorithms = new Map<JoseSignatureAlgorithm, JoseExternalJwsAlgori
   [JoseSignatureAlgorithm.ML_DSA_44, JoseExternalJwsAlgorithm.ML_DSA_44],
 ]);
 export const JWS_ALGORITHMS = Object.freeze([...externalAlgorithms.keys()]);
+export const JWE_KEY_MANAGEMENT_ALGORITHMS = Object.freeze([JoseJweKeyManagementAlgorithm.DIRECT, JoseJweKeyManagementAlgorithm.ECDH_ES_P256, JoseJweKeyManagementAlgorithm.ECDH_ES_P384, JoseJweKeyManagementAlgorithm.ECDH_ES_P521]);
+export const JWE_CONTENT_ENCRYPTION_ALGORITHMS = Object.freeze([JoseJweContentEncryptionAlgorithm.A128GCM, JoseJweContentEncryptionAlgorithm.A192GCM, JoseJweContentEncryptionAlgorithm.A256GCM]);
+export const JWE_COMPRESSION_ALGORITHMS = Object.freeze([JoseJweCompressionAlgorithm.DEFLATE]);
 export const externalJwsAlgorithm = (value: JoseSignatureAlgorithm): JoseExternalJwsAlgorithm | undefined => externalAlgorithms.get(value);
 
 const postQuantumSignatures = new Map<JoseSignatureAlgorithm, Readonly<{ name: ReallyMeSignatureAlgorithm; slhSeedBytes: number | null }>>([

@@ -39,7 +39,7 @@
     ],
     [
       "scripts/generate-contract-values.mjs",
-      "0c7ee266170419428487131a5c9c4d1799e349690cda994ec28acd74e54141c6"
+      "086d8ee5de1768e7b4f5dea038b32d8ecb3595cbfa6068d0f4e4d4411289c7bb"
     ],
     [
       "scripts/generate-jose-proto.mjs",
@@ -79,7 +79,7 @@
     ],
     [
       "scripts/generate-sdk-verification.mjs",
-      "3ea183313070265324d97ae73fb28f55085c2efd6d9a3097607b67a21cb09d49"
+      "dc590455e575986bd7e4c8507bb13b6bfcdad8a29b61ef83b4837820dc6cdb3d"
     ],
     [
       "scripts/generate-swift-cleanup.mjs",
@@ -457,7 +457,7 @@
     ],
     [
       "packages/ts/src/contract-verification.ts",
-      "49a7c39282c53f5f24dab9dba4baa374676916464455e9c7605b26ddaba3fc33"
+      "4e8db7817b914dd91a92c71f041bc379fd11098538f12c8ecf0154fb69487d54"
     ],
     [
       "packages/ts/src/facade-shapes.ts",
@@ -469,7 +469,7 @@
     ],
     [
       "packages/ts/src/proto/contract-values.ts",
-      "47f3204fe728b1a8386805c82842c68ad50852e71601a7b3a4f167dddd16a885"
+      "ba928de48c4389d77d3613cea2ea127b58c30d3210f7e4d2c30369dedb72123a"
     ],
     [
       "packages/ts/src/sdk-models.ts",

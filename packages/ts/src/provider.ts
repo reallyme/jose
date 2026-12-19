@@ -10,6 +10,7 @@ export type { ReallyMeJoseWasmProvider } from "./sdk-models.js";
 type OperationFunction = ReallyMeJoseWasmProvider["executeOperation"];
 
 let installedProvider: ReallyMeJoseWasmProvider | undefined;
+const poisonedModules = new WeakSet<object>();
 
 const requireObject = (value: unknown): object => {
   if (typeof value !== "object" || value === null) {
@@ -18,20 +19,40 @@ const requireObject = (value: unknown): object => {
   return value;
 };
 
+const isWasmRuntimeError = (error: unknown): boolean => {
+  if (!(error instanceof Error)) return false;
+  const wasm: unknown = Reflect.get(globalThis, "WebAssembly");
+  if (typeof wasm === "object" && wasm !== null) {
+    const runtimeError: unknown = Reflect.get(wasm, "RuntimeError");
+    if (typeof runtimeError === "function" && error instanceof runtimeError) return true;
+  }
+  return error.name === "RuntimeError";
+};
+
 const requireFunction = (module: object, name: string): OperationFunction => {
-  let value: unknown;
+  let descriptor: PropertyDescriptor | undefined;
   try {
-    value = Reflect.get(module, name);
+    descriptor = Object.getOwnPropertyDescriptor(module, name);
   } catch (_error: unknown) {
     throw new ReallyMeJoseError(ReallyMeJoseSdkErrorCode.PROVIDER_FAILURE);
   }
+  if (descriptor === undefined || !Object.hasOwn(descriptor, "value")) {
+    throw new ReallyMeJoseError(ReallyMeJoseSdkErrorCode.PROVIDER_FAILURE);
+  }
+  const value: unknown = descriptor.value;
   if (typeof value !== "function") {
     throw new ReallyMeJoseError(ReallyMeJoseSdkErrorCode.PROVIDER_FAILURE);
   }
   return (request: Uint8Array): unknown => {
+    if (poisonedModules.has(module)) {
+      throw new ReallyMeJoseError(ReallyMeJoseSdkErrorCode.PROVIDER_FAILURE);
+    }
     try {
       return Reflect.apply(value, undefined, [request]);
-    } catch (_error: unknown) {
+    } catch (error: unknown) {
+      if (isWasmRuntimeError(error)) {
+        poisonedModules.add(module);
+      }
       throw new ReallyMeJoseError(ReallyMeJoseSdkErrorCode.PROVIDER_FAILURE);
     }
   };
