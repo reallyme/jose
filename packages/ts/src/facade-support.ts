@@ -93,7 +93,7 @@ export const jwtHeaderOptions = (options: ReallyMeJoseJwtHeaderOptions | undefin
   ensureObjectFields(options, JWT_HEADER_OPTION_FIELDS);
   const typ = optionalHeaderString(options.type);
   if (typ === "") {
-    throw new ReallyMeJoseError(ReallyMeJoseSdkErrorCode.JOSE_FAILURE, "primitive", JoseErrorReason.JWT_INVALID_HEADER);
+    throw new ReallyMeJoseError(ReallyMeJoseSdkErrorCode.JOSE_FAILURE, JoseErrorReason.JWT_INVALID_HEADER);
   }
   return create(JoseJwtHeaderEncodeOptionsSchema, { typ });
 };
@@ -159,7 +159,7 @@ export const throwJoseError = (error: JoseError): never => {
     ) {
       malformedProviderResponse();
     }
-    throw new ReallyMeJoseError(ReallyMeJoseSdkErrorCode.JOSE_FAILURE, publicBranch, reason);
+    throw new ReallyMeJoseError(ReallyMeJoseSdkErrorCode.JOSE_FAILURE, reason);
   };
   switch (branch) {
     case "primitive":
@@ -285,7 +285,6 @@ const expectedClaimConstraint = (value: string | undefined): { value: string } |
   if (value.length === 0) {
     throw new ReallyMeJoseError(
       ReallyMeJoseSdkErrorCode.JOSE_FAILURE,
-      "primitive",
       JoseErrorReason.JWT_INVALID_VERIFICATION_POLICY,
     );
   }

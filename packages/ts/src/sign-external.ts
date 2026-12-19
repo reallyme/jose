@@ -21,7 +21,7 @@ const externalAlgorithm = (algorithm: JoseSignatureAlgorithm): JoseExternalJwsAl
     case JoseSignatureAlgorithm.ES256K: return JoseExternalJwsAlgorithm.ES256K;
     default:
       if (postQuantumSignature(algorithm) !== undefined) {
-        throw new ReallyMeJoseError(ReallyMeJoseSdkErrorCode.JOSE_FAILURE, "provider", JoseErrorReason.PROVIDER_UNSUPPORTED);
+        throw new ReallyMeJoseError(ReallyMeJoseSdkErrorCode.JOSE_FAILURE, JoseErrorReason.PROVIDER_UNSUPPORTED);
       }
       return invalidInput();
   }

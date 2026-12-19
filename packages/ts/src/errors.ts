@@ -16,23 +16,23 @@ export class ReallyMeJoseError extends Error {
   readonly branch: ReallyMeJoseErrorBranch | undefined;
   readonly reason: JoseErrorReason | undefined;
 
-  constructor(
-    code: ReallyMeJoseSdkErrorCode,
-    branch?: ReallyMeJoseErrorBranch,
-    reason?: JoseErrorReason,
-  ) {
+  constructor(code: Exclude<ReallyMeJoseSdkErrorCode, typeof ReallyMeJoseSdkErrorCode.JOSE_FAILURE>);
+  constructor(code: typeof ReallyMeJoseSdkErrorCode.JOSE_FAILURE, reason: JoseErrorReason);
+  constructor(code: ReallyMeJoseSdkErrorCode, reason?: JoseErrorReason) {
+    // JavaScript consumers can bypass the overloads. Only schema-recognized
+    // reasons may become public error metadata.
     const knownCode = typeof code === "string" && Object.hasOwn(sdkErrorSchemaCodes, code);
     const requestedCode = knownCode ? code : ReallyMeJoseSdkErrorCode.INVALID_INPUT;
-    const validReason = requestedCode === ReallyMeJoseSdkErrorCode.JOSE_FAILURE
-      && branch !== undefined && reason !== undefined && errorBranch(reason) === branch;
-    const safeCode = requestedCode === ReallyMeJoseSdkErrorCode.JOSE_FAILURE && !validReason
+    const operation = requestedCode === ReallyMeJoseSdkErrorCode.JOSE_FAILURE;
+    const branch = operation && reason !== undefined ? errorBranch(reason) : undefined;
+    const safeCode = operation && branch === undefined
       ? ReallyMeJoseSdkErrorCode.MALFORMED_PROVIDER_RESPONSE
       : requestedCode;
     super(safeCode === ReallyMeJoseSdkErrorCode.JOSE_FAILURE ? "JOSE operation failed" : safeCode);
     this.name = "ReallyMeJoseError";
     this.code = safeCode;
     this.schemaCode = sdkErrorSchemaCodes[safeCode];
-    this.branch = validReason ? branch : undefined;
-    this.reason = validReason ? reason : undefined;
+    this.branch = branch;
+    this.reason = branch === undefined ? undefined : reason;
   }
 }

@@ -14,7 +14,6 @@ export const invalidInput = (): never => {
 export const resourceLimit = (): never => {
   throw new ReallyMeJoseError(
     ReallyMeJoseSdkErrorCode.JOSE_FAILURE,
-    "primitive",
     JoseErrorReason.COMMON_RESOURCE_LIMIT_EXCEEDED,
   );
 };

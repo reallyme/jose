@@ -64,7 +64,7 @@ export const createReallyMeCryptoSignatureProvider = (
   } catch (error: unknown) {
     secret.fill(0);
     if (suite !== undefined && error instanceof ReallyMeCryptoError && error.code === "provider-failure") {
-      throw new ReallyMeJoseError(ReallyMeJoseSdkErrorCode.JOSE_FAILURE, "provider", JoseErrorReason.PROVIDER_UNSUPPORTED);
+      throw new ReallyMeJoseError(ReallyMeJoseSdkErrorCode.JOSE_FAILURE, JoseErrorReason.PROVIDER_UNSUPPORTED);
     }
     return invalidInput();
   }

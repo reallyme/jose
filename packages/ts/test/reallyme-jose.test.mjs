@@ -44,7 +44,9 @@ test("SDK errors preserve public labels and expose protobuf codes", () => {
     [ReallyMeJoseSdkErrorCode.JOSE_FAILURE, "jose-failure", JoseSdkErrorCode.JOSE_FAILURE],
   ];
   for (const [code, expectedLabel, schemaCode] of cases) {
-    const error = new ReallyMeJoseError(code, "primitive", JoseErrorReason.JWS_INVALID_SIGNATURE);
+    const error = code === ReallyMeJoseSdkErrorCode.JOSE_FAILURE
+      ? new ReallyMeJoseError(code, JoseErrorReason.JWS_INVALID_SIGNATURE)
+      : new ReallyMeJoseError(code);
     assert.equal(error.code, expectedLabel);
     assert.equal(error.schemaCode, schemaCode);
     const isOperationFailure = schemaCode === JoseSdkErrorCode.JOSE_FAILURE;
@@ -57,15 +59,18 @@ test("SDK errors preserve public labels and expose protobuf codes", () => {
   assert.equal(invalid.branch, undefined);
   assert.equal(invalid.reason, undefined);
   assert.doesNotMatch(invalid.message, /private-provider-error-detail/u);
-  for (const [branch, reason] of [
-    ["primitive", JoseErrorReason.UNSPECIFIED],
-    ["primitive", 9_999],
-    ["provider", JoseErrorReason.JWS_INVALID_SIGNATURE],
-    [undefined, undefined],
-  ]) {
-    const malformed = new ReallyMeJoseError(ReallyMeJoseSdkErrorCode.JOSE_FAILURE, branch, reason);
+  for (const reason of [JoseErrorReason.UNSPECIFIED, 9_999, "provider", undefined, null, { marker }]) {
+    const malformed = new ReallyMeJoseError(ReallyMeJoseSdkErrorCode.JOSE_FAILURE, reason);
     assert.equal(malformed.schemaCode, JoseSdkErrorCode.MALFORMED_PROVIDER_RESPONSE);
+    assert.equal(malformed.branch, undefined);
     assert.equal(malformed.reason, undefined);
+  }
+  for (const [name, reason] of Object.entries(JoseErrorReason)) {
+    if (typeof reason !== "number" || reason === JoseErrorReason.UNSPECIFIED) continue;
+    const error = new ReallyMeJoseError(ReallyMeJoseSdkErrorCode.JOSE_FAILURE, reason);
+    const expected = name.startsWith("PROVIDER_") ? "provider" : name.startsWith("BACKEND_") ? "backend" : "primitive";
+    assert.equal(error.branch, expected, name);
+    assert.equal(error.reason, reason, name);
   }
 });
 
