@@ -81,8 +81,10 @@ fn generated_derivation_matches_native_and_rejects_invalid_secrets(
     use contract::__buffa::oneof::jose_jwe_derive_key_response::Outcome;
     use reallyme_jose::api::contract;
     use reallyme_jose::jwe::{derive_ecdh_es_content_encryption_key, CompactJweProtectedHeader};
-    let native: CompactJweProtectedHeader =
+    let mut native: CompactJweProtectedHeader =
         serde_json::from_str(r#"{"alg":"dir","enc":"A256GCM"}"#)?;
+    native.apu = Some("AP8".into());
+    native.apv = Some("_wA".into());
     let expected = derive_ecdh_es_content_encryption_key(&[5; 32], &native)?;
     let mut request = contract::JoseJweDeriveKeyRequest::default();
     request.shared_secret = vec![5; 32].into();
@@ -90,6 +92,24 @@ fn generated_derivation_matches_native_and_rejects_invalid_secrets(
     header.algorithm = contract::JoseJweHeaderAlgorithm::Direct.into();
     header.content_encryption_algorithm =
         contract::JoseJweContentEncryptionAlgorithm::A256gcm.into();
+    header.apu = Some(vec![0, 255].into());
+    header.apv = Some(vec![255, 0].into());
+    for invalid in [br#"{"kty":"EC","\u006bty":"EC"}"#.as_slice(), b"{}{}", b"{"] {
+        header.epk_json = Some(invalid.to_vec().into());
+        request.header = header.clone().into();
+        let rejected = assert_canonical_route_parity(
+            &operation(RequestOperation::JweDeriveKey(Box::new(request.clone()))),
+            JoseOperationKind::JweDeriveKey,
+            [1; 12],
+        )?;
+        assert_response_error(
+            rejected,
+            Some(JoseOperationKind::JweDeriveKey),
+            JoseWireErrorBranch::Primitive,
+            JoseErrorReason::JweInvalidHeader,
+        );
+    }
+    header.epk_json = None;
     request.header = header.into();
     let response = assert_canonical_route_parity(
         &operation(RequestOperation::JweDeriveKey(Box::new(request.clone()))),

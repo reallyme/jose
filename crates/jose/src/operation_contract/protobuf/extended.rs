@@ -5,8 +5,6 @@
 //! Generated adapters for retained primitive and contract-inspection operations.
 
 use buffa::{EnumValue, Enumeration};
-use reallyme_codec::base64url::bytes_to_base64url;
-use zeroize::Zeroizing;
 
 use crate::api::contract::{
     JoseContractInfoRequest, JoseContractInfoResult, JoseContractLimit, JoseErrorBranch,
@@ -16,8 +14,8 @@ use crate::api::contract::{
     JoseTransportStatus, JoseValidationResult,
 };
 use crate::jwe::{
-    derive_ecdh_es_content_encryption_key, CompactJweProtectedHeader, JweCompressionAlgorithm,
-    JweContentEncryptionAlgorithm, JweKeyManagementAlgorithm,
+    derive_cek, JweCompressionAlgorithm, JweContentEncryptionAlgorithm, JweKeyManagementAlgorithm,
+    PartyInfo,
 };
 use crate::jws::suites::es256::{sign_p256_jose_prehash, verify_p256_jose_prehash};
 use crate::resolve_algorithm::JwtAlgorithm;
@@ -70,39 +68,25 @@ pub(crate) fn signature_suite_info(
 }
 
 pub(crate) fn derive_key(mut request: JoseJweDeriveKeyRequest) -> JoseWireResult<JoseSecretBytes> {
-    let secret = Zeroizing::new(core::mem::take(&mut request.shared_secret));
-    let mut header = request.header.take().ok_or_else(invalid_header)?;
-    let epk_json = Zeroizing::new(header.epk_json.take());
-    let apu = Zeroizing::new(header.apu.take());
-    let apv = Zeroizing::new(header.apv.take());
-    let native = CompactJweProtectedHeader {
-        alg: JweKeyManagementAlgorithm::try_from(header.algorithm)?,
-        enc: JweContentEncryptionAlgorithm::try_from(header.content_encryption_algorithm)?,
-        zip: header
-            .compression_algorithm
-            .map(JweCompressionAlgorithm::try_from)
-            .transpose()?,
-        kid: header
-            .kid
-            .take()
-            .map(|value| core::mem::take(&mut *value.into_zeroizing())),
-        apu: apu.as_ref().map(|value| bytes_to_base64url(value)),
-        apv: apv.as_ref().map(|value| bytes_to_base64url(value)),
-        epk: epk_json
-            .as_ref()
-            .map(|value| serde_json::from_slice(value).map_err(|_| invalid_header()))
-            .transpose()?,
-        typ: header
-            .typ
-            .take()
-            .map(|value| core::mem::take(&mut *value.into_zeroizing())),
-        cty: header
-            .cty
-            .take()
-            .map(|value| core::mem::take(&mut *value.into_zeroizing())),
-    };
-    let mut derived = derive_ecdh_es_content_encryption_key(&secret, &native)
-        .map_err(|error| crate::map_failure::jwe(&error))?;
+    let header = request.header.take().ok_or_else(invalid_header)?;
+    JweKeyManagementAlgorithm::try_from(header.algorithm)?;
+    let enc = JweContentEncryptionAlgorithm::try_from(header.content_encryption_algorithm)?;
+    if let Some(compression) = header.compression_algorithm {
+        JweCompressionAlgorithm::try_from(compression)?;
+    }
+    // Agreement has already taken place. Validate the JSON envelope without
+    // materializing a second copy of the caller's key or party identifiers.
+    if let Some(epk) = header.epk_json.as_deref() {
+        crate::reject_duplicate_json_members::reject_duplicate_json_members(epk)
+            .map_err(|_| invalid_header())?;
+    }
+    let mut derived = derive_cek(
+        &request.shared_secret,
+        enc,
+        PartyInfo::Raw(header.apu.as_deref()),
+        PartyInfo::Raw(header.apv.as_deref()),
+    )
+    .map_err(|error| crate::map_failure::jwe(&error))?;
     Ok(JoseSecretBytes {
         value: core::mem::take(&mut *derived).into(),
     })

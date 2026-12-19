@@ -20,6 +20,7 @@ pub use decrypt::{
     JweContentEncryptionKeyResolver,
 };
 pub use derive_key::derive_ecdh_es_content_encryption_key;
+pub(crate) use derive_key::{derive_cek, PartyInfo};
 pub use encrypt::{
     encrypt_compact_jwe_bytes, encrypt_compact_jwe_json, CompactJweEncryptRequest,
     DirectJweKeyEncryptor, JweContentEncryptionKeyEncryptor, P256EcdhEsJweKeyEncryptor,

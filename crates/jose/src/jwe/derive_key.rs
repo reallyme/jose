@@ -36,7 +36,7 @@ pub fn derive_ecdh_es_content_encryption_key(
     )
 }
 
-pub(super) enum PartyInfo<'a> {
+pub(crate) enum PartyInfo<'a> {
     Raw(Option<&'a [u8]>),
     Encoded(Option<&'a str>),
 }
@@ -58,7 +58,7 @@ impl PartyInfo<'_> {
     }
 }
 
-pub(super) fn derive_cek(
+pub(crate) fn derive_cek(
     shared_secret: &[u8],
     enc: JweContentEncryptionAlgorithm,
     apu: PartyInfo<'_>,
