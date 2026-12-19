@@ -51,7 +51,7 @@ fn read_bounded_request(
     maximum: usize,
 ) -> Result<Zeroizing<Vec<u8>>, JoseErrorReason> {
     let intrinsics = typed_array_intrinsics().ok_or(JoseErrorReason::CommonMalformedProtobuf)?;
-    if !is_genuine_uint8_array(request, &intrinsics.to_string_tag_getter) {
+    if !is_unshared_uint8_array(request, &intrinsics) {
         return Err(JoseErrorReason::CommonMalformedProtobuf);
     }
     let request_length = intrinsic_length(request, &intrinsics.length_getter)
@@ -61,9 +61,8 @@ fn read_bounded_request(
     if bounded_length > maximum {
         return Err(JoseErrorReason::CommonResourceLimitExceeded);
     }
-    if bounded_length == 0 {
-        return Ok(Zeroizing::new(Vec::new()));
-    }
+    // Detached and out-of-bounds views also report zero length. Even an
+    // empty request must pass the intrinsic set operation below.
     // Snapshot into a freshly allocated native Uint8Array of the validated
     // intrinsic length using the catching `Function::call2` binding to
     // `%TypedArray%.prototype.set`. This avoids both `js-sys`'s panicking
@@ -90,6 +89,8 @@ fn read_bounded_request(
 struct TypedArrayIntrinsics {
     to_string_tag_getter: Function,
     length_getter: Function,
+    buffer_getter: Function,
+    byte_length_getter: Function,
     set_method: Function,
 }
 
@@ -97,18 +98,12 @@ fn typed_array_intrinsics() -> Option<TypedArrayIntrinsics> {
     let empty = Uint8Array::new_with_length(0);
     let uint8_proto = Object::get_prototype_of(empty.as_ref());
     let typed_array_proto = Object::get_prototype_of(&uint8_proto);
-    let tag_descriptor =
-        Object::get_own_property_descriptor(&typed_array_proto, Symbol::to_string_tag().as_ref());
-    let to_string_tag_getter = Reflect::get(&tag_descriptor, &JsValue::from_str("get"))
-        .ok()?
-        .dyn_into::<Function>()
-        .ok()?;
-    let length_descriptor =
-        Object::get_own_property_descriptor(&typed_array_proto, &JsValue::from_str("length"));
-    let length_getter = Reflect::get(&length_descriptor, &JsValue::from_str("get"))
-        .ok()?
-        .dyn_into::<Function>()
-        .ok()?;
+    let to_string_tag_getter = getter(&typed_array_proto, Symbol::to_string_tag().as_ref())?;
+    let length_getter = getter(&typed_array_proto, &JsValue::from_str("length"))?;
+    let buffer_getter = getter(&typed_array_proto, &JsValue::from_str("buffer"))?;
+    let empty_buffer = buffer_getter.call0(empty.as_ref()).ok()?;
+    let buffer_proto = Object::get_prototype_of(&empty_buffer);
+    let byte_length_getter = getter(&buffer_proto, &JsValue::from_str("byteLength"))?;
     let set_method = Reflect::get(&typed_array_proto, &JsValue::from_str("set"))
         .ok()?
         .dyn_into::<Function>()
@@ -116,15 +111,33 @@ fn typed_array_intrinsics() -> Option<TypedArrayIntrinsics> {
     Some(TypedArrayIntrinsics {
         to_string_tag_getter,
         length_getter,
+        buffer_getter,
+        byte_length_getter,
         set_method,
     })
 }
 
-fn is_genuine_uint8_array(request: &Uint8Array, to_string_tag_getter: &Function) -> bool {
-    let Ok(tag) = to_string_tag_getter.call0(request.as_ref()) else {
+fn getter(prototype: &Object, key: &JsValue) -> Option<Function> {
+    let descriptor = Object::get_own_property_descriptor(prototype, key);
+    Reflect::get(&descriptor, &JsValue::from_str("get"))
+        .ok()?
+        .dyn_into::<Function>()
+        .ok()
+}
+
+fn is_unshared_uint8_array(request: &Uint8Array, intrinsics: &TypedArrayIntrinsics) -> bool {
+    let Ok(tag) = intrinsics.to_string_tag_getter.call0(request.as_ref()) else {
         return false;
     };
-    Object::is(&tag, &JsValue::from_str("Uint8Array"))
+    if !Object::is(&tag, &JsValue::from_str("Uint8Array")) {
+        return false;
+    }
+    let Ok(buffer) = intrinsics.buffer_getter.call0(request.as_ref()) else {
+        return false;
+    };
+    // ArrayBuffer's getter checks the backing store even if a shared buffer
+    // has a spoofed prototype. A concurrent writer could tear the snapshot.
+    intrinsics.byte_length_getter.call0(&buffer).is_ok()
 }
 
 fn intrinsic_length(request: &Uint8Array, length_getter: &Function) -> Option<u32> {

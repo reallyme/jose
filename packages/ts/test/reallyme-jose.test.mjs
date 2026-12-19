@@ -342,6 +342,37 @@ test("production WASM provider and TypeScript facade", async (suite) => {
     for (const value of [key, plaintext, decrypted, privateKey]) value.fill(0);
   });
 
+  await suite.test("raw WASM requires attached, non-shared request storage", () => {
+    const request = create(JoseOperationRequestSchema, {
+      operation: { case: "jwtDecodeUnsigned", value: { compact: "eyJhbGciOiJub25lIn0.e30." } },
+    });
+    for (const [invoke, input] of [
+      [wasm.executeOperation, toBinary(JoseOperationRequestSchema, request)],
+      [wasm.executeOperationJson, textEncoder.encode(toJsonString(JoseOperationRequestSchema, request))],
+    ]) {
+      const shared = new Uint8Array(new SharedArrayBuffer(input.length));
+      shared.set(input);
+      const detached = input.slice();
+      structuredClone(detached.buffer, { transfer: [detached.buffer] });
+      const resizable = new ArrayBuffer(input.length, { maxByteLength: input.length });
+      const outOfBounds = new Uint8Array(resizable, 0, input.length);
+      resizable.resize(0);
+      const reject = (view) => {
+        const { response } = fromBinary(JoseOperationResponseSchema, invoke(view));
+        assert.equal(response.case, "boundaryError");
+        assert.equal(response.value.error.value.reason, JoseErrorReason.COMMON_MALFORMED_PROTOBUF);
+      };
+      reject(shared);
+      Object.setPrototypeOf(shared.buffer, ArrayBuffer.prototype);
+      Object.defineProperty(shared, "buffer", { value: input.buffer });
+      reject(shared);
+      reject(detached);
+      reject(outOfBounds);
+      const { response } = fromBinary(JoseOperationResponseSchema, invoke(input));
+      assert.equal(response.case, "jwtDecodeUnsigned");
+    }
+  });
+
   await suite.test("binary and ProtoJSON routes produce the same canonical response", () => {
     const request = create(JoseOperationRequestSchema, {
       operation: {
