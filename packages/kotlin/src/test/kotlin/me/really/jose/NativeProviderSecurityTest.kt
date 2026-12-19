@@ -190,6 +190,7 @@ class NativeProviderSecurityTest {
 
     @Test
     fun windowsAncestorAclAllowsSiblingCreationButForbidsReplacement() {
+        val currentUser = UserPrincipal { "CurrentUser" }
         val untrusted = UserPrincipal { "OtherUser" }
 
         fun entry(permission: AclEntryPermission): AclEntry =
@@ -201,8 +202,8 @@ class NativeProviderSecurityTest {
                 .build()
 
         val addSibling = entry(AclEntryPermission.ADD_SUBDIRECTORY)
-        assertFalse(NativeExtractionPolicy.isUntrustedAclMutation(addSibling, "CurrentUser", false))
-        assertTrue(NativeExtractionPolicy.isUntrustedAclMutation(addSibling, "CurrentUser", true))
+        assertFalse(NativeExtractionPolicy.isUntrustedAclMutation(addSibling, currentUser, false))
+        assertTrue(NativeExtractionPolicy.isUntrustedAclMutation(addSibling, currentUser, true))
         for (permission in listOf(
             AclEntryPermission.ADD_FILE,
             AclEntryPermission.DELETE,
@@ -212,7 +213,7 @@ class NativeProviderSecurityTest {
             AclEntryPermission.WRITE_DATA,
             AclEntryPermission.WRITE_OWNER,
         )) {
-            assertTrue(NativeExtractionPolicy.isUntrustedAclMutation(entry(permission), "CurrentUser", false))
+            assertTrue(NativeExtractionPolicy.isUntrustedAclMutation(entry(permission), currentUser, false))
         }
         val inheritedOnly =
             AclEntry
@@ -222,12 +223,40 @@ class NativeProviderSecurityTest {
                 .setPermissions(AclEntryPermission.DELETE_CHILD)
                 .setFlags(AclEntryFlag.INHERIT_ONLY)
                 .build()
-        assertFalse(NativeExtractionPolicy.isUntrustedAclMutation(inheritedOnly, "CurrentUser", false))
-        assertTrue(
-            NativeExtractionPolicy.isTrustedAclPrincipal("NT SERVICE\\TrustedInstaller", "CurrentUser"),
-        )
-        assertFalse(
-            NativeExtractionPolicy.isTrustedAclPrincipal("OtherUser\\TrustedInstaller", "CurrentUser"),
-        )
+        assertFalse(NativeExtractionPolicy.isUntrustedAclMutation(inheritedOnly, currentUser, false))
+    }
+
+    @Test
+    fun windowsAclTrustRequiresTheResolvedIdentityOrAnExactSystemPrincipal() {
+        val currentUser = UserPrincipal { "DOMAIN\\CurrentUser" }
+        assertTrue(NativeExtractionPolicy.isTrustedAclPrincipal(currentUser, currentUser))
+        val trusted =
+            listOf(
+                "NT SERVICE\\TrustedInstaller",
+                "NT AUTHORITY\\SYSTEM",
+                "BUILTIN\\Administrators",
+                "S-1-5-18",
+                "S-1-5-32-544",
+            )
+        for (accountName in trusted) {
+            assertTrue(NativeExtractionPolicy.isTrustedAclPrincipal(UserPrincipal { accountName }, currentUser))
+        }
+        val untrusted =
+            listOf(
+                "OtherUser\\TrustedInstaller",
+                "OTHER\\CurrentUser",
+                "CurrentUser",
+                "S-1-5-18-1",
+                "other S-1-5-18",
+            )
+        for (accountName in untrusted) {
+            val other =
+                object : UserPrincipal {
+                    override fun getName(): String = accountName
+
+                    override fun toString(): String = "S-1-5-18"
+                }
+            assertFalse(NativeExtractionPolicy.isTrustedAclPrincipal(other, currentUser))
+        }
     }
 }

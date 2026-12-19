@@ -217,17 +217,6 @@ public object ReallyMeJoseRustNativeProvider {
     internal fun isTrustedPosixTempOwner(owner: String, currentUser: String): Boolean =
         NativeExtractionPolicy.isTrustedPosixTempOwner(owner, currentUser)
 
-    internal fun isTrustedAclPrincipal(
-        principal: String,
-        currentUser: String,
-        description: String = principal,
-    ): Boolean =
-        NativeExtractionPolicy.isTrustedAclPrincipal(
-            principal,
-            currentUser,
-            description,
-        )
-
     private fun makeExtractedLibraryReadOnly(path: Path): Boolean =
         try {
             val posixView =

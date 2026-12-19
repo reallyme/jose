@@ -15,6 +15,7 @@ import java.nio.file.attribute.AclEntryType
 import java.nio.file.attribute.AclFileAttributeView
 import java.nio.file.attribute.PosixFileAttributeView
 import java.nio.file.attribute.PosixFilePermissions
+import java.nio.file.attribute.UserPrincipal
 import java.util.EnumSet
 import java.util.Locale
 
@@ -22,8 +23,6 @@ internal object NativeExtractionPolicy {
     private const val POSIX_GROUP_WRITE: Int = 0x10
     private const val POSIX_OTHER_WRITE: Int = 0x02
     private const val POSIX_STICKY: Int = 0x200
-    private val trustedWindowsSidPattern: Regex =
-        Regex("(?:^|[^0-9])(?:s-1-5-18|s-1-5-32-544)(?:$|[^0-9])")
     private val aclRootMutationPermissions: Set<AclEntryPermission> =
         EnumSet.of(
             AclEntryPermission.ADD_FILE,
@@ -80,13 +79,8 @@ internal object NativeExtractionPolicy {
                     ),
                 )
             } else {
-                val aclView =
-                    Files.getFileAttributeView(
-                        root,
-                        AclFileAttributeView::class.java,
-                        LinkOption.NOFOLLOW_LINKS,
-                    ) ?: return null
-                val currentUser = System.getProperty("user.name") ?: return null
+                val account = System.getProperty("user.name")?.takeIf { it.isNotBlank() } ?: return null
+                val currentUser = root.fileSystem.userPrincipalLookupService.lookupPrincipalByName(account)
                 if (!hasSecureAclAncestors(root, currentUser)) {
                     return null
                 }
@@ -98,6 +92,8 @@ internal object NativeExtractionPolicy {
                 directory
             }
         } catch (_: IOException) {
+            null
+        } catch (_: UnsupportedOperationException) {
             null
         } catch (_: SecurityException) {
             null
@@ -139,7 +135,7 @@ internal object NativeExtractionPolicy {
         return true
     }
 
-    private fun hasSecureAclAncestors(root: Path, currentUser: String): Boolean {
+    private fun hasSecureAclAncestors(root: Path, currentUser: UserPrincipal): Boolean {
         var ancestor: Path? = root
         var isExtractionRoot = true
         while (ancestor != null) {
@@ -162,11 +158,11 @@ internal object NativeExtractionPolicy {
 
     private fun isSecureAclDirectory(
         view: AclFileAttributeView,
-        currentUser: String,
+        currentUser: UserPrincipal,
         isExtractionRoot: Boolean,
     ): Boolean {
         val owner = view.owner
-        if (!isTrustedAclPrincipal(owner.name, currentUser, owner.toString())) {
+        if (!isTrustedAclPrincipal(owner, currentUser)) {
             return false
         }
         // Windows commonly permits users to create siblings under a profile
@@ -178,11 +174,15 @@ internal object NativeExtractionPolicy {
         }
     }
 
-    internal fun isUntrustedAclMutation(entry: AclEntry, currentUser: String, isExtractionRoot: Boolean): Boolean {
+    internal fun isUntrustedAclMutation(
+        entry: AclEntry,
+        currentUser: UserPrincipal,
+        isExtractionRoot: Boolean,
+    ): Boolean {
         if (entry.type() != AclEntryType.ALLOW || AclEntryFlag.INHERIT_ONLY in entry.flags()) {
             return false
         }
-        if (isTrustedAclPrincipal(entry.principal().name, currentUser, entry.principal().toString())) {
+        if (isTrustedAclPrincipal(entry.principal(), currentUser)) {
             return false
         }
         val mutatingPermissions =
@@ -194,20 +194,17 @@ internal object NativeExtractionPolicy {
         return entry.permissions().any { it in mutatingPermissions }
     }
 
-    internal fun isTrustedAclPrincipal(
-        principal: String,
-        currentUser: String,
-        description: String = principal,
-    ): Boolean {
-        val normalizedPrincipal = principal.lowercase(Locale.ROOT)
-        val normalizedUser = currentUser.lowercase(Locale.ROOT)
-        val normalizedDescription = description.lowercase(Locale.ROOT)
-        return normalizedPrincipal == normalizedUser ||
-            normalizedPrincipal.endsWith("\\$normalizedUser") ||
-            normalizedPrincipal == "builtin\\administrators" ||
-            normalizedPrincipal == "nt authority\\system" ||
-            normalizedPrincipal == "nt service\\trustedinstaller" ||
-            trustedWindowsSidPattern.containsMatchIn(normalizedDescription)
+    // A short account name can occur in several domains. Compare filesystem
+    // principals directly and never infer trust from a display description.
+    internal fun isTrustedAclPrincipal(principal: UserPrincipal, currentUser: UserPrincipal): Boolean {
+        if (principal == currentUser) return true
+        return when (principal.name.lowercase(Locale.ROOT)) {
+            "builtin\\administrators", "s-1-5-32-544",
+            "nt authority\\system", "s-1-5-18",
+            "nt service\\trustedinstaller",
+            -> true
+            else -> false
+        }
     }
 
     internal fun restrictAclToOwner(path: Path, writable: Boolean): Boolean {
