@@ -43,19 +43,19 @@ fn prepare_ecdh_es_cek(
     let shared_secret = derive_shared_secret(&ephemeral_private, recipient_public_key)
         .map_err(|_| JweError::InvalidKeyAgreementKey)?;
     drop(ephemeral_private);
-    let epk = encode_epk(&ephemeral_public)?;
     let cek = derive_cek(
         &shared_secret,
         request.enc(),
         PartyInfo::Raw(request.apu()),
         PartyInfo::Raw(request.apv()),
     )?;
-    Ok(PreparedJweEncryptionKey {
-        alg: JweKeyManagementAlgorithm::EcdhEs,
+    drop(shared_secret);
+    PreparedJweEncryptionKey::new(
+        JweKeyManagementAlgorithm::EcdhEs,
         cek,
-        encrypted_key: Vec::new(),
-        epk: Some(epk),
-    })
+        Vec::new(),
+        Some(encode_epk(&ephemeral_public)?),
+    )
 }
 
 fn resolve_ecdh_es_cek(
@@ -85,9 +85,19 @@ mod key_management_tests;
 pub struct PreparedJweEncryptionKey {
     pub(super) alg: JweKeyManagementAlgorithm,
     pub(super) cek: Zeroizing<Vec<u8>>,
-    pub(super) encrypted_key: Vec<u8>,
+    pub(super) encrypted_key: Zeroizing<Vec<u8>>,
     pub(super) epk: Option<JsonValue>,
 }
+
+impl Drop for PreparedJweEncryptionKey {
+    fn drop(&mut self) {
+        if let Some(epk) = self.epk.take() {
+            crate::zeroize_json::zeroize_json_value(epk);
+        }
+    }
+}
+
+impl zeroize::ZeroizeOnDrop for PreparedJweEncryptionKey {}
 
 impl PreparedJweEncryptionKey {
     pub(crate) const fn algorithm(&self) -> JweKeyManagementAlgorithm {
@@ -112,17 +122,20 @@ impl PreparedJweEncryptionKey {
         encrypted_key: Vec<u8>,
         epk: Option<JsonValue>,
     ) -> Result<Self, JweError> {
-        validate_encrypted_key_segment(alg, encrypted_key.len())?;
-        validate_jwe_header_structure(alg, epk.is_some(), false, false)?;
-        if let Some(epk) = epk.as_ref() {
-            PublicEphemeralJwk::try_from(epk)?;
-        }
-        Ok(Self {
+        // A provider can accidentally supply private JWK members. Take
+        // ownership before any validation can reject the key or its metadata.
+        let prepared = Self {
             alg,
             cek,
-            encrypted_key,
+            encrypted_key: Zeroizing::new(encrypted_key),
             epk,
-        })
+        };
+        validate_encrypted_key_segment(alg, prepared.encrypted_key.len())?;
+        validate_jwe_header_structure(alg, prepared.epk.is_some(), false, false)?;
+        if let Some(epk) = prepared.epk.as_ref() {
+            PublicEphemeralJwk::try_from(epk)?;
+        }
+        Ok(prepared)
     }
 }
 
@@ -159,12 +172,12 @@ impl JweContentEncryptionKeyEncryptor for DirectJweKeyEncryptor<'_> {
         request: &CompactJweEncryptRequest<'_>,
     ) -> Result<PreparedJweEncryptionKey, JweError> {
         validate_content_encryption_key_length(request.enc(), self.key.len())?;
-        Ok(PreparedJweEncryptionKey {
-            alg: JweKeyManagementAlgorithm::Direct,
-            cek: Zeroizing::new(self.key.to_vec()),
-            encrypted_key: Vec::new(),
-            epk: None,
-        })
+        PreparedJweEncryptionKey::new(
+            JweKeyManagementAlgorithm::Direct,
+            Zeroizing::new(self.key.to_vec()),
+            Vec::new(),
+            None,
+        )
     }
 }
 

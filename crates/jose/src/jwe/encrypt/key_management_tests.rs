@@ -40,3 +40,21 @@ fn rejects_failed_agreement_before_encoding_ephemeral_key() {
     assert!(matches!(result, Err(JweError::InvalidKeyAgreementKey)));
     assert!(!encoded);
 }
+
+#[test]
+fn protects_provider_output_even_when_rejected_before_jwk_validation() {
+    fn requires_cleanup<T: zeroize::ZeroizeOnDrop>() {}
+    requires_cleanup::<super::PreparedJweEncryptionKey>();
+
+    let mut nested = crate::JsonValue::String("private".into());
+    for _ in 0..10_000 {
+        nested = crate::JsonValue::Array(vec![nested]);
+    }
+    let result = super::PreparedJweEncryptionKey::new(
+        super::JweKeyManagementAlgorithm::EcdhEs,
+        crate::Zeroizing::new(vec![0; 16]),
+        vec![1],
+        Some(nested),
+    );
+    assert!(matches!(result, Err(JweError::InvalidEncryptedKey)));
+}
