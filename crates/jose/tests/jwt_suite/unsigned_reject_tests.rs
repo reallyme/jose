@@ -15,7 +15,13 @@ fn reject_unsigned_jwt_with_invalid_registered_claim_shapes() {
         serde_json::json!({"iat": 0}),
         serde_json::json!({"aud": []}),
         serde_json::json!({"aud": ["valid", 5]}),
+        serde_json::json!({"aud": ["valid", ""]}),
+        serde_json::json!({"aud": ""}),
+        serde_json::json!({"aud": {"value": "valid"}}),
         serde_json::json!({"iss": null}),
+        serde_json::json!({"sub": ""}),
+        serde_json::json!({"jti": false}),
+        serde_json::json!({"nbf": 0}),
     ] {
         assert!(matches!(
             encode_unsigned_jwt(&claims),

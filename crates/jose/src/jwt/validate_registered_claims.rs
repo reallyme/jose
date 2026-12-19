@@ -4,7 +4,7 @@
 
 use serde_json::{Map as JsonMap, Value as JsonValue};
 
-use super::{JwtError, JwtRegisteredClaim, JwtTemporalValidationPolicy};
+use super::{JwtError, JwtRegisteredClaim, JwtTemporalClaim, JwtTemporalValidationPolicy};
 
 /// Registered-claims policy for verifier-grade signed JWT processing.
 ///
@@ -95,32 +95,32 @@ pub(super) fn validate_claims_set(
 /// the bytes. Issuers must not create tokens that this crate would reject.
 pub(super) fn validate_claims_for_encoding(payload: &JsonValue) -> Result<(), JwtError> {
     let claims = validate_claims_set(payload)?;
-    for name in ["exp", "nbf", "iat"] {
+    for claim in [
+        JwtTemporalClaim::Exp,
+        JwtTemporalClaim::Nbf,
+        JwtTemporalClaim::Iat,
+    ] {
         if claims
-            .get(name)
+            .get(claim.as_str())
             .is_some_and(|value| value.as_u64().is_none_or(|time| time == 0))
         {
             return Err(JwtError::InvalidClaims);
         }
     }
-    for name in ["iss", "sub", "jti"] {
+    for name in [
+        JwtRegisteredClaim::Issuer.as_str(),
+        JwtRegisteredClaim::Subject.as_str(),
+        "jti",
+    ] {
         if claims
             .get(name)
-            .is_some_and(|value| value.as_str().is_none_or(str::is_empty))
+            .is_some_and(|value| nonempty_string(value).is_none())
         {
             return Err(JwtError::InvalidClaims);
         }
     }
     if let Some(audience) = claims.get(JwtRegisteredClaim::Audience.as_str()) {
-        match audience {
-            JsonValue::String(value) if !value.is_empty() => {}
-            JsonValue::Array(values)
-                if !values.is_empty()
-                    && values
-                        .iter()
-                        .all(|value| value.as_str().is_some_and(|s| !s.is_empty())) => {}
-            _ => return Err(JwtError::InvalidClaims),
-        }
+        validate_audience(audience, None).map_err(|_| JwtError::InvalidClaims)?;
     }
     Ok(())
 }
@@ -135,94 +135,68 @@ pub(super) fn validate_registered_claims(
     let audience = claims.get(JwtRegisteredClaim::Audience.as_str()).ok_or(
         JwtError::MissingRequiredRegisteredClaim(JwtRegisteredClaim::Audience),
     )?;
-    validate_audience(audience, policy.expected_audience)?;
+    validate_audience(audience, Some(policy.expected_audience))?;
     validate_string_claim(
         claims,
-        JwtRegisteredClaim::Issuer.as_str(),
         JwtRegisteredClaim::Issuer,
         policy.expected_issuer,
         JwtError::IssuerMismatch,
     )?;
     validate_string_claim(
         claims,
-        JwtRegisteredClaim::Subject.as_str(),
         JwtRegisteredClaim::Subject,
         policy.expected_subject,
         JwtError::SubjectMismatch,
     )
 }
 
-fn validate_audience(value: &JsonValue, expected_audience: &str) -> Result<(), JwtError> {
-    match value {
-        JsonValue::String(audience) => {
-            validate_nonempty_claim_value(audience, JwtRegisteredClaim::Audience)?;
-            if audience == expected_audience {
-                Ok(())
-            } else {
-                Err(JwtError::AudienceMismatch)
-            }
-        }
-        JsonValue::Array(audiences) => {
-            if audiences.is_empty() {
-                return Err(JwtError::InvalidRegisteredClaimValue(
-                    JwtRegisteredClaim::Audience,
-                ));
-            }
+fn nonempty_string(value: &JsonValue) -> Option<&str> {
+    value.as_str().filter(|text| !text.is_empty())
+}
 
-            let mut matched = false;
-            for audience in audiences {
-                let audience = audience
-                    .as_str()
-                    .ok_or(JwtError::InvalidRegisteredClaimValue(
-                        JwtRegisteredClaim::Audience,
-                    ))?;
-                validate_nonempty_claim_value(audience, JwtRegisteredClaim::Audience)?;
-                matched |= audience == expected_audience;
-            }
+fn validate_audience(value: &JsonValue, expected: Option<&str>) -> Result<(), JwtError> {
+    let entries = match value {
+        JsonValue::Array(entries) => entries.as_slice(),
+        _ => core::slice::from_ref(value),
+    };
+    if entries.is_empty() {
+        return Err(JwtError::InvalidRegisteredClaimValue(
+            JwtRegisteredClaim::Audience,
+        ));
+    }
 
-            if matched {
-                Ok(())
-            } else {
-                Err(JwtError::AudienceMismatch)
-            }
-        }
-        JsonValue::Null | JsonValue::Bool(_) | JsonValue::Number(_) | JsonValue::Object(_) => Err(
-            JwtError::InvalidRegisteredClaimValue(JwtRegisteredClaim::Audience),
-        ),
+    // Issuers check shape only. Verifiers must still inspect every element
+    // after a match so a malformed trailing audience cannot be ignored.
+    let mut matched = expected.is_none();
+    for entry in entries {
+        let audience = nonempty_string(entry).ok_or(JwtError::InvalidRegisteredClaimValue(
+            JwtRegisteredClaim::Audience,
+        ))?;
+        matched |= Some(audience) == expected;
+    }
+    if matched {
+        Ok(())
+    } else {
+        Err(JwtError::AudienceMismatch)
     }
 }
 
 fn validate_string_claim(
     claims: &JsonMap<String, JsonValue>,
-    name: &str,
     claim: JwtRegisteredClaim,
     expected: Option<&str>,
     mismatch: JwtError,
 ) -> Result<(), JwtError> {
-    let Some(value) = claims.get(name) else {
+    let Some(value) = claims.get(claim.as_str()) else {
         return if expected.is_some() {
             Err(JwtError::MissingRequiredRegisteredClaim(claim))
         } else {
             Ok(())
         };
     };
-    let actual = value
-        .as_str()
-        .ok_or(JwtError::InvalidRegisteredClaimValue(claim))?;
-    validate_nonempty_claim_value(actual, claim)?;
-
+    let actual = nonempty_string(value).ok_or(JwtError::InvalidRegisteredClaimValue(claim))?;
     if expected.is_some_and(|expected_value| actual != expected_value) {
         return Err(mismatch);
-    }
-    Ok(())
-}
-
-const fn validate_nonempty_claim_value(
-    value: &str,
-    claim: JwtRegisteredClaim,
-) -> Result<(), JwtError> {
-    if value.is_empty() {
-        return Err(JwtError::InvalidRegisteredClaimValue(claim));
     }
     Ok(())
 }
