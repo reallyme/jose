@@ -25,6 +25,14 @@ pub(crate) const fn construction(error: &JoseWireErrorConstructionError) -> Jose
     }
 }
 
+impl JoseWireErrorConstructionError {
+    /// Returns the JOSE stack reason without exposing caller data.
+    #[must_use]
+    pub const fn reason(&self) -> JoseErrorReason {
+        construction(self)
+    }
+}
+
 pub(crate) const fn jwe(error: &JweError) -> JoseWireError {
     match error {
         JweError::InvalidHeader => {
@@ -111,6 +119,14 @@ pub(crate) const fn jwe(error: &JweError) -> JoseWireError {
         JweError::KeyDerivation => JoseWireError::backend_internal(
             JoseErrorReason::JOSE_ERROR_REASON_BACKEND_KEY_DERIVATION_FAILED,
         ),
+    }
+}
+
+impl JweError {
+    /// Returns the JOSE stack reason without exposing caller data.
+    #[must_use]
+    pub const fn reason(&self) -> JoseErrorReason {
+        jwe(self).reason()
     }
 }
 
@@ -212,6 +228,14 @@ pub(crate) const fn jwt(error: &JwtError) -> JoseWireError {
     }
 }
 
+impl JwtError {
+    /// Returns the JOSE stack reason without exposing caller data.
+    #[must_use]
+    pub const fn reason(&self) -> JoseErrorReason {
+        jwt(self).reason()
+    }
+}
+
 pub(crate) const fn jwk_thumbprint(error: &JwkThumbprintErrorReason) -> JoseWireError {
     match error {
         JwkThumbprintErrorReason::MissingMember => JoseWireError::primitive_internal(
@@ -238,6 +262,14 @@ pub(crate) const fn jwk_thumbprint(error: &JwkThumbprintErrorReason) -> JoseWire
         JwkThumbprintErrorReason::Allocation => JoseWireError::backend_internal(
             JoseErrorReason::JOSE_ERROR_REASON_BACKEND_JWK_THUMBPRINT_ALLOCATION,
         ),
+    }
+}
+
+impl JwkThumbprintErrorReason {
+    /// Returns the JOSE stack reason without exposing caller data.
+    #[must_use]
+    pub const fn reason(&self) -> JoseErrorReason {
+        jwk_thumbprint(self).reason()
     }
 }
 
@@ -276,6 +308,14 @@ pub(crate) const fn jws_transport(error: &JwsTransportErrorReason) -> JoseWireEr
         JwsTransportErrorReason::Allocation => JoseWireError::backend_internal(
             JoseErrorReason::JOSE_ERROR_REASON_BACKEND_JWS_TRANSPORT_ALLOCATION,
         ),
+    }
+}
+
+impl JwsTransportErrorReason {
+    /// Returns the JOSE stack reason without exposing caller data.
+    #[must_use]
+    pub const fn stack_reason(&self) -> JoseErrorReason {
+        jws_transport(self).reason()
     }
 }
 
@@ -363,6 +403,14 @@ pub(crate) const fn eddsa(error: &JwsEddsaError) -> JoseWireError {
     }
 }
 
+impl JwsEddsaError {
+    /// Returns the JOSE stack reason without exposing caller data.
+    #[must_use]
+    pub const fn reason(&self) -> JoseErrorReason {
+        eddsa(self).reason()
+    }
+}
+
 pub(crate) const fn es256(error: &JwsEs256Error) -> JoseWireError {
     match error {
         JwsEs256Error::BadPayloadBase64 => JoseWireError::primitive_internal(
@@ -404,5 +452,13 @@ pub(crate) const fn es256(error: &JwsEs256Error) -> JoseWireError {
         JwsEs256Error::InvalidCompactEncoding => JoseWireError::primitive_internal(
             JoseErrorReason::JOSE_ERROR_REASON_COMMON_INVALID_COMPACT,
         ),
+    }
+}
+
+impl JwsEs256Error {
+    /// Returns the JOSE stack reason without exposing caller data.
+    #[must_use]
+    pub const fn reason(&self) -> JoseErrorReason {
+        es256(self).reason()
     }
 }

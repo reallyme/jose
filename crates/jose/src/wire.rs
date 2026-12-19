@@ -67,14 +67,6 @@ pub enum JoseWireErrorConstructionError {
     BranchReasonMismatch,
 }
 
-impl JoseWireErrorConstructionError {
-    /// Returns the schema reason for an invalid boundary-error construction.
-    #[must_use]
-    pub const fn reason(&self) -> JoseErrorReason {
-        crate::map_failure::construction(self)
-    }
-}
-
 impl JoseWireError {
     /// Returns the stable error branch.
     #[must_use]

@@ -161,11 +161,3 @@ impl From<serde_json::Error> for JwtError {
         JwtError::Serialization
     }
 }
-
-impl JwtError {
-    /// Returns the exact generated reason for this native failure.
-    #[must_use]
-    pub const fn reason(&self) -> crate::wire::proto::proto::reallyme::jose::v1::JoseErrorReason {
-        crate::map_failure::jwt(self).reason()
-    }
-}

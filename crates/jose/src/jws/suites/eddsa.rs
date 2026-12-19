@@ -154,11 +154,3 @@ impl From<JwsSigningInputError> for JwsEddsaError {
         }
     }
 }
-
-impl JwsEddsaError {
-    /// Returns the exact generated reason for this native failure.
-    #[must_use]
-    pub const fn reason(&self) -> crate::wire::proto::proto::reallyme::jose::v1::JoseErrorReason {
-        crate::map_failure::eddsa(self).reason()
-    }
-}

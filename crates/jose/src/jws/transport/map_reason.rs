@@ -7,40 +7,44 @@
 use super::JwsTransportErrorReason;
 use crate::api::contract::JoseJwsTransportErrorReason;
 
-pub(super) const fn reason(error: &JwsTransportErrorReason) -> JoseJwsTransportErrorReason {
-    match error {
-        JwsTransportErrorReason::MissingPolicy => {
-            JoseJwsTransportErrorReason::JOSE_JWS_TRANSPORT_ERROR_REASON_MISSING_POLICY
-        }
-        JwsTransportErrorReason::InvalidCharacterPolicy => {
-            JoseJwsTransportErrorReason::JOSE_JWS_TRANSPORT_ERROR_REASON_INVALID_CHARACTER_POLICY
-        }
-        JwsTransportErrorReason::MissingBudget => {
-            JoseJwsTransportErrorReason::JOSE_JWS_TRANSPORT_ERROR_REASON_MISSING_BUDGET
-        }
-        JwsTransportErrorReason::MissingMember => {
-            JoseJwsTransportErrorReason::JOSE_JWS_TRANSPORT_ERROR_REASON_MISSING_MEMBER
-        }
-        JwsTransportErrorReason::InputTooLarge => {
-            JoseJwsTransportErrorReason::JOSE_JWS_TRANSPORT_ERROR_REASON_INPUT_TOO_LARGE
-        }
-        JwsTransportErrorReason::OutputTooLarge => {
-            JoseJwsTransportErrorReason::JOSE_JWS_TRANSPORT_ERROR_REASON_OUTPUT_TOO_LARGE
-        }
-        JwsTransportErrorReason::InvalidFraming => {
-            JoseJwsTransportErrorReason::JOSE_JWS_TRANSPORT_ERROR_REASON_INVALID_FRAMING
-        }
-        JwsTransportErrorReason::EmptyMember => {
-            JoseJwsTransportErrorReason::JOSE_JWS_TRANSPORT_ERROR_REASON_EMPTY_MEMBER
-        }
-        JwsTransportErrorReason::InvalidCharacters => {
-            JoseJwsTransportErrorReason::JOSE_JWS_TRANSPORT_ERROR_REASON_INVALID_CHARACTERS
-        }
-        JwsTransportErrorReason::LengthOverflow => {
-            JoseJwsTransportErrorReason::JOSE_JWS_TRANSPORT_ERROR_REASON_LENGTH_OVERFLOW
-        }
-        JwsTransportErrorReason::Allocation => {
-            JoseJwsTransportErrorReason::JOSE_JWS_TRANSPORT_ERROR_REASON_ALLOCATION
+impl JwsTransportErrorReason {
+    /// Returns the operation-local transport code, distinct from the JOSE stack reason.
+    #[must_use]
+    pub const fn reason(&self) -> JoseJwsTransportErrorReason {
+        match self {
+            JwsTransportErrorReason::MissingPolicy => {
+                JoseJwsTransportErrorReason::JOSE_JWS_TRANSPORT_ERROR_REASON_MISSING_POLICY
+            }
+            JwsTransportErrorReason::InvalidCharacterPolicy => {
+                JoseJwsTransportErrorReason::JOSE_JWS_TRANSPORT_ERROR_REASON_INVALID_CHARACTER_POLICY
+            }
+            JwsTransportErrorReason::MissingBudget => {
+                JoseJwsTransportErrorReason::JOSE_JWS_TRANSPORT_ERROR_REASON_MISSING_BUDGET
+            }
+            JwsTransportErrorReason::MissingMember => {
+                JoseJwsTransportErrorReason::JOSE_JWS_TRANSPORT_ERROR_REASON_MISSING_MEMBER
+            }
+            JwsTransportErrorReason::InputTooLarge => {
+                JoseJwsTransportErrorReason::JOSE_JWS_TRANSPORT_ERROR_REASON_INPUT_TOO_LARGE
+            }
+            JwsTransportErrorReason::OutputTooLarge => {
+                JoseJwsTransportErrorReason::JOSE_JWS_TRANSPORT_ERROR_REASON_OUTPUT_TOO_LARGE
+            }
+            JwsTransportErrorReason::InvalidFraming => {
+                JoseJwsTransportErrorReason::JOSE_JWS_TRANSPORT_ERROR_REASON_INVALID_FRAMING
+            }
+            JwsTransportErrorReason::EmptyMember => {
+                JoseJwsTransportErrorReason::JOSE_JWS_TRANSPORT_ERROR_REASON_EMPTY_MEMBER
+            }
+            JwsTransportErrorReason::InvalidCharacters => {
+                JoseJwsTransportErrorReason::JOSE_JWS_TRANSPORT_ERROR_REASON_INVALID_CHARACTERS
+            }
+            JwsTransportErrorReason::LengthOverflow => {
+                JoseJwsTransportErrorReason::JOSE_JWS_TRANSPORT_ERROR_REASON_LENGTH_OVERFLOW
+            }
+            JwsTransportErrorReason::Allocation => {
+                JoseJwsTransportErrorReason::JOSE_JWS_TRANSPORT_ERROR_REASON_ALLOCATION
+            }
         }
     }
 }

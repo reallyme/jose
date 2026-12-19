@@ -115,9 +115,14 @@ export function generateContractValues({ check = false } = {}) {
   }
   const transportReasons = header +
     "use super::JwsTransportErrorReason;\nuse crate::api::contract::JoseJwsTransportErrorReason;\n\n" +
-    "pub(super) const fn reason(error: &JwsTransportErrorReason) -> JoseJwsTransportErrorReason {\n    match error {\n" +
-    transportBindings.map(([, native, reason]) => `        ${native} => JoseJwsTransportErrorReason::${reason},`).join("\n") +
-    "\n    }\n}\n\n" +
+    `impl JwsTransportErrorReason {
+    /// Returns the operation-local transport code, distinct from the JOSE stack reason.
+    #[must_use]
+    pub const fn reason(&self) -> JoseJwsTransportErrorReason {
+        match self {
+` +
+    transportBindings.map(([, native, reason]) => `            ${native} => {\n                JoseJwsTransportErrorReason::${reason}\n            }`).join("\n") +
+    "\n        }\n    }\n}\n\n" +
     "pub(crate) const fn stack_reason(reason: JoseJwsTransportErrorReason) -> Option<crate::api::contract::JoseErrorReason> {\n    match reason {\n" +
     transportBindings.map(([, native, reason]) => {
       const stack = failureBindings.get(native);
@@ -151,6 +156,19 @@ use reallyme_jose_proto::generated::proto::reallyme::jose::v1::JoseErrorReason;
     failureSource += `pub(crate) const fn ${name}(error: &${input}) -> ${direct ? "JoseErrorReason" : "JoseWireError"} {\n    match ${input === matched ? "error" : "error.reason()"} {\n`;
     failureSource += bindings.map(([identity, reason]) => `        ${identity} => ${direct ? `JoseErrorReason::${reason}` : `JoseWireError::${branch(reason.slice("JOSE_ERROR_REASON_".length))}_internal(JoseErrorReason::${reason})`},`).join("\n");
     failureSource += "\n    }\n}\n\n";
+    // Internal sign/verify wrappers already expose their operation-local reasons.
+    if (input === matched) {
+      const method = name === "jws_transport" ? "stack_reason" : "reason";
+      failureSource += `impl ${input} {
+    /// Returns the JOSE stack reason without exposing caller data.
+    #[must_use]
+    pub const fn ${method}(&self) -> JoseErrorReason {
+        ${name}(self)${direct ? "" : ".reason()"}
+    }
+}
+
+`;
+    }
   }
   const messageNames = schemaMessages(schema).map(message => message.name);
   if (!messageNames.includes("JoseOperationRequest") || !messageNames.includes("JoseOperationResponse") ||

@@ -42,18 +42,3 @@ pub enum JwsTransportErrorReason {
     #[error("JWS transport allocation failed")]
     Allocation,
 }
-
-impl JwsTransportErrorReason {
-    /// Returns the corresponding protobuf transport reason without input data.
-    #[must_use]
-    pub const fn reason(&self) -> crate::api::contract::JoseJwsTransportErrorReason {
-        super::map_reason::reason(self)
-    }
-
-    /// Returns the distinct JOSE-domain stack code for this transport failure.
-    /// Operation-local transport numbers must not be forwarded as stack codes.
-    #[must_use]
-    pub const fn stack_reason(&self) -> crate::api::contract::JoseErrorReason {
-        crate::map_failure::jws_transport(self).reason()
-    }
-}

@@ -33,11 +33,3 @@ pub enum JwkThumbprintErrorReason {
     #[error("JWK thumbprint serialization failed")]
     Serialization,
 }
-
-impl JwkThumbprintErrorReason {
-    /// Returns the schema-defined reason without exposing caller data.
-    #[must_use]
-    pub const fn reason(&self) -> crate::api::contract::JoseErrorReason {
-        crate::map_failure::jwk_thumbprint(self).reason()
-    }
-}

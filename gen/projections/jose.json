@@ -27,7 +27,7 @@
     ],
     [
       "scripts/generate-contract-values.mjs",
-      "66e2b58d76a2d5c34784091feb62cfd96e4812ffda1240094bb1a20b11b818c8"
+      "16a1aa1fb2de00818161dc02be76b558f50283c5b491bed468df018e54b2e223"
     ],
     [
       "scripts/generate-jose-proto.mjs",
@@ -173,11 +173,11 @@
     ],
     [
       "crates/jose/src/jws/transport/map_reason.rs",
-      "21a3ace54f6daef236fe936b1f4871e95cbdcd49195c9cc623afda70ba37dcd7"
+      "cf2c1b3dde0cd317ed10a7bba7ab1ebc60e4830827798a252a2447af192cc429"
     ],
     [
       "crates/jose/src/map_failure.rs",
-      "18848c5df8b8155a99c4b9ffa417ffd2c1acf14f4ecbc4d1df4459fbf1cec8bf"
+      "3f9363037f4839f912d7d50b6f50791715d9021cd7c7a9830e6a76a43825c63a"
     ],
     [
       "crates/proto/src/generated/contract_values.rs",
