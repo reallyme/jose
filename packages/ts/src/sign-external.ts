@@ -9,7 +9,7 @@ import { compactOutcome, jwtHeaderOptions, malformedProviderResponse, optionalBo
 import type { ReallyMeJoseSignJwtOptions } from "./facade.js";
 import type { ReallyMeJoseSignatureProvider } from "./signature-provider.js";
 import { postQuantumSignature } from "./proto/contract-values.js";
-import { ensureAggregateLength, ensureObjectFields, invalidInput, utf8Length } from "./validate.js";
+import { borrowBytes, ensureAggregateLength, ensureObjectFields, invalidInput, utf8Length } from "./validate.js";
 import { JoseErrorReason, JoseExternalJwsAlgorithm, JoseExternalSignatureInputSchema, JoseOperationRequestSchema,
   JoseSignatureAlgorithm, JoseSignatureEncoding } from "./proto/generated/reallyme/jose/v1/jose_pb.js";
 import type { JoseExternalSignatureInput } from "./proto/generated/reallyme/jose/v1/jose_pb.js";
@@ -98,23 +98,27 @@ const signExternal = async (
   let result: unknown;
   try { result = await provider.sign(message); }
   catch (_error: unknown) { throw new ReallyMeJoseError(ReallyMeJoseSdkErrorCode.PROVIDER_FAILURE); }
-  let transferredSignature: Uint8Array | undefined;
   try {
-    // Capture only an own data property. Malformed metadata must not prevent
-    // cleanup of a signature whose ownership has already been transferred.
-    if (typeof result === "object" && result !== null) {
-      const descriptor = Object.getOwnPropertyDescriptor(result, "signature");
-      if (descriptor !== undefined && Object.hasOwn(descriptor, "value") && descriptor.value instanceof Uint8Array) {
-        transferredSignature = descriptor.value;
-      }
+    if (typeof result !== "object" || result === null) return invalidInput();
+    // Take one snapshot and clear the transferred storage before inspecting
+    // metadata. Proxy traps can return different values on subsequent reads.
+    const descriptor = Object.getOwnPropertyDescriptor(result, "signature");
+    if (descriptor === undefined || !Object.hasOwn(descriptor, "value")) return invalidInput();
+    const transferred = borrowBytes(descriptor.value);
+    let signature: Uint8Array;
+    try {
+      signature = ownedBytes(transferred, owners);
+    } finally {
+      transferred.fill(0);
     }
     ensureObjectFields(result, { signature: true, encoding: true });
-    if (typeof result !== "object" || result === null || !("signature" in result) || !("encoding" in result)) return invalidInput();
-    if (!(result.signature instanceof Uint8Array) || typeof result.encoding !== "number") return invalidInput();
-    validateAlgorithm(result.encoding, [JoseSignatureEncoding.FIXED_WIDTH, JoseSignatureEncoding.DER]);
-    const signature = ownedBytes(result.signature, owners);
+    const metadata = Object.getOwnPropertyDescriptor(result, "encoding");
+    if (metadata === undefined || !Object.hasOwn(metadata, "value")) return invalidInput();
+    const encoding: unknown = metadata.value;
+    if (typeof encoding !== "number") return invalidInput();
+    validateAlgorithm(encoding, [JoseSignatureEncoding.FIXED_WIDTH, JoseSignatureEncoding.DER]);
     return withResponse(create(JoseOperationRequestSchema, { operation: {
-      case: "externalSignatureComplete", value: { input, signature, encoding: result.encoding },
+      case: "externalSignatureComplete", value: { input, signature, encoding },
     } }), (response) => {
       if (response.response.case !== "externalSignatureComplete") return malformedProviderResponse();
       return compactOutcome(response.response.value.outcome);
@@ -122,5 +126,5 @@ const signExternal = async (
   } catch (error: unknown) {
     if (error instanceof ReallyMeJoseError) throw error;
     throw new ReallyMeJoseError(ReallyMeJoseSdkErrorCode.PROVIDER_FAILURE);
-  } finally { transferredSignature?.fill(0); }
+  }
 };

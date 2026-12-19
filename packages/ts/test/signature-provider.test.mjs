@@ -231,3 +231,34 @@ test("malformed provider metadata still clears transferred signatures", async ()
     });
   } finally { software.dispose(); }
 });
+
+test("signature transfer uses the actual byte range and never invokes provider accessors", async () => {
+  const software = createReallyMeCryptoSignatureProvider(JoseSignatureAlgorithm.ES256, secret());
+  class MisleadingSignature extends Uint8Array {
+    get length() { return 0; }
+    fill() { assert.fail("provider fill was called"); }
+  }
+  try {
+    const storage = new Uint8Array(66).fill(1);
+    const signature = new MisleadingSignature(storage.buffer, 1, 64);
+    let reads = 0;
+    const provider = {
+      algorithm: software.algorithm,
+      publicKey: software.publicKey,
+      sign() {
+        return new Proxy({ signature, encoding: 999 }, {
+          get(target, key) {
+            if (key === "signature" || key === "encoding") reads++;
+            return Reflect.get(target, key);
+          },
+        });
+      },
+    };
+    await assert.rejects(signJwtWithProvider({ claimsJson: claims(), jwkJson: jwkFor("P-256", software) }, provider),
+      (error) => error instanceof ReallyMeJoseError && error.code === ReallyMeJoseSdkErrorCode.INVALID_INPUT);
+    assert.equal(reads, 0);
+    assert.deepEqual(storage.slice(1, 65), new Uint8Array(64));
+    assert.equal(storage[0], 1);
+    assert.equal(storage[65], 1);
+  } finally { software.dispose(); }
+});
