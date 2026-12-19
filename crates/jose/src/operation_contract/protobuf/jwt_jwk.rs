@@ -9,7 +9,6 @@ use reallyme_jose_proto::generated::proto::reallyme::jose::v1::JoseErrorReason;
 use serde_json::Value as JsonValue;
 use zeroize::Zeroize;
 
-use crate::jwt::reject_duplicate_object_members;
 use crate::jwt::strict_json::parse_sensitive_json;
 use crate::wire::{JoseWireError, JoseWireResult};
 use crate::Jwk;
@@ -37,7 +36,6 @@ impl Drop for SensitiveJwk {
 }
 
 pub(super) fn jwk_from_json(bytes: &[u8], operation: JwkOperation) -> JoseWireResult<SensitiveJwk> {
-    reject_duplicate_object_members(bytes).map_err(|_| invalid_jwk_error())?;
     let mut value = parse_sensitive_json(bytes).map_err(|_| invalid_jwk_error())?;
     validate_jwk_operation(&value, operation)?;
     let object = value.as_object_mut().ok_or_else(invalid_jwk_error)?;

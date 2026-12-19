@@ -19,7 +19,7 @@ use super::super::{
     JwtClaimsValidationPolicy, JwtError, JwtHeaderValidationOptions, JwtTemporalValidationPolicy,
     Zeroizing,
 };
-use crate::jwt::strict_json::SensitiveJsonValue;
+use crate::jwt::strict_json::{SensitiveJsonValue, UniqueJson};
 use crate::resolve_algorithm::JwtAlgorithm;
 
 static CALLER_PUBLIC_KEY: [u8; 1] = [0xa7];
@@ -159,7 +159,8 @@ fn check_unique_claims(bytes: &[u8]) -> Result<(), JwtError> {
     Ok(())
 }
 
-fn parse_claims(bytes: &[u8]) -> Result<SensitiveJsonValue, JwtError> {
+fn parse_claims(input: UniqueJson<'_>) -> Result<SensitiveJsonValue, JwtError> {
+    let bytes = input.bytes();
     require_stage(Stage::ClaimsUnique);
     kani::assert(
         bytes == CLAIMS_BYTES,
@@ -296,8 +297,11 @@ fn check_result(result: &Result<Zeroizing<Vec<u8>>, JwtError>, expected: Option<
 #[kani::stub(super::super::authorize_jwt_header, authorize_header)]
 #[kani::stub(super::super::base64url_bytes_to_bytes, decode_segment)]
 #[kani::stub(super::super::verify_jwt_signature, verify_signature)]
-#[kani::stub(super::super::reject_duplicate_object_members, check_unique_claims)]
-#[kani::stub(super::super::parse_sensitive_json, parse_claims)]
+#[kani::stub(
+    crate::jwt::strict_json::reject_duplicate_object_members,
+    check_unique_claims
+)]
+#[kani::stub(crate::jwt::strict_json::deserialize_unique_json, parse_claims)]
 #[kani::stub(super::super::validate_temporal_claims, accept_temporal_policy)]
 #[kani::stub(super::super::validate_registered_claims, accept_registered_policy)]
 #[kani::stub(crate::jwt::strict_json::zeroize_json_value, omit_json_fixture_cleanup)]
@@ -362,8 +366,11 @@ fn the_claims_entry_point_requires_authentication_and_decoding_before_policy() {
 #[kani::stub(zeroize::optimization_barrier, crate::model_compiler_barrier::observe)]
 #[kani::unwind(8)]
 #[kani::stub(super::super::decode_verify_jwt_payload_bytes, authenticated_payload)]
-#[kani::stub(super::super::reject_duplicate_object_members, check_unique_claims)]
-#[kani::stub(super::super::parse_sensitive_json, parse_claims)]
+#[kani::stub(
+    crate::jwt::strict_json::reject_duplicate_object_members,
+    check_unique_claims
+)]
+#[kani::stub(crate::jwt::strict_json::deserialize_unique_json, parse_claims)]
 #[kani::stub(serde_json::Map::get, lookup_claim)]
 #[kani::stub(crate::jwt::strict_json::zeroize_json_value, omit_json_fixture_cleanup)]
 fn the_claims_entry_point_rejects_each_failed_claim_check() {

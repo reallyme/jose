@@ -115,7 +115,6 @@ pub(crate) fn encode_unsigned_jwt_claims_json_core(claims_json: &[u8]) -> Result
     if claims_json.len() > MAX_COMPACT_JWT_BYTES {
         return Err(JwtError::InputTooLarge);
     }
-    reject_duplicate_object_members(claims_json)?;
     let claims = parse_sensitive_json(claims_json).map_err(|_| JwtError::InvalidClaims)?;
     validate_claims_for_encoding(&claims)?;
     let header = UnsignedJwtHeader::default();

@@ -15,7 +15,7 @@ use reallyme_crypto::dispatch::verify;
 
 use super::{
     parse_compact::parse_compact_jwt,
-    strict_json::{parse_sensitive_json, reject_duplicate_object_members},
+    strict_json::parse_sensitive_json,
     validate_header::{
         select_jwk_algorithm, select_jwk_key_id, validate_signed_header, JwtHeader,
         JwtHeaderValidationOptions,
@@ -109,7 +109,6 @@ pub(crate) fn decode_verify_jwt_claims_json_signature_only_core(
     header_validation: &JwtHeaderValidationOptions<'_>,
 ) -> Result<Zeroizing<Vec<u8>>, JwtError> {
     let payload = decode_verify_jwt_payload_bytes(jwt, jwk, public_key, header_validation)?;
-    reject_duplicate_object_members(&payload)?;
     let payload_value = parse_sensitive_json(&payload)?;
     let _claims = validate_claims_set(&payload_value)?;
     Ok(payload)
@@ -303,7 +302,6 @@ pub(crate) fn decode_verify_jwt_claims_json_with_temporal_policy_core(
     header_validation: &JwtHeaderValidationOptions<'_>,
 ) -> Result<Zeroizing<Vec<u8>>, JwtError> {
     let payload = decode_verify_jwt_payload_bytes(jwt, jwk, public_key, header_validation)?;
-    reject_duplicate_object_members(&payload)?;
     let payload_value = parse_sensitive_json(&payload)?;
     validate_temporal_claims(&payload_value, now_unix, temporal_policy)?;
     Ok(payload)
@@ -318,7 +316,6 @@ pub(crate) fn decode_verify_jwt_claims_json_with_claims_policy_core(
     header_validation: &JwtHeaderValidationOptions<'_>,
 ) -> Result<Zeroizing<Vec<u8>>, JwtError> {
     let payload = decode_verify_jwt_payload_bytes(jwt, jwk, public_key, header_validation)?;
-    reject_duplicate_object_members(&payload)?;
     let payload_value = parse_sensitive_json(&payload)?;
     validate_temporal_claims(&payload_value, now_unix, claims_policy.temporal_policy())?;
     validate_registered_claims(&payload_value, claims_policy)?;

@@ -200,8 +200,6 @@ fn validate_header(
     allow_embedded_jwk: bool,
 ) -> JoseWireResult<ExternalJwsAlgorithm> {
     let mismatch = || primitive(Reason::JwsHeaderMismatch);
-    crate::reject_duplicate_json_members::reject_duplicate_json_members(header)
-        .map_err(|_| mismatch())?;
     let parsed = crate::jwt::strict_json::parse_sensitive_json(header).map_err(|_| mismatch())?;
     let fields = parsed.as_object().ok_or_else(mismatch)?;
     if fields

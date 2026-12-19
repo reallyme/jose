@@ -16,7 +16,7 @@ use crate::{
     Jwk, Signer,
 };
 
-use super::strict_json::{parse_sensitive_json, reject_duplicate_object_members};
+use super::strict_json::parse_sensitive_json;
 use super::{
     parse_compact::MAX_COMPACT_JWT_BYTES,
     validate_header::{select_jwk_algorithm, select_jwk_key_id, JwtHeader, JwtHeaderEncodeOptions},
@@ -151,7 +151,6 @@ pub(crate) fn prepare_external_jwt(
     if claims_json.len() > MAX_COMPACT_JWT_BYTES {
         return Err(JwtError::InputTooLarge);
     }
-    reject_duplicate_object_members(claims_json)?;
     let claims = parse_sensitive_json(claims_json).map_err(|_| JwtError::InvalidClaims)?;
     validate_claims_for_encoding(&claims)?;
 
