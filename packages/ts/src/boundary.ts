@@ -8,11 +8,11 @@ import type { ReallyMeJoseWasmProvider } from "./provider.js";
 import {
   ensureBytes,
   ensureIndependentBytes,
-  MAX_JOSE_BINARY_REQUEST_BYTES,
-  MAX_JOSE_JSON_REQUEST_BYTES,
-  MAX_JOSE_RESPONSE_BYTES,
   resourceLimit,
 } from "./validate.js";
+import { COMPACT_BYTES, PROTO_JSON_BYTES, RESPONSE_OVERHEAD_BYTES } from "./proto/contract-values.js";
+
+const MAX_JOSE_RESPONSE_BYTES = COMPACT_BYTES + RESPONSE_OVERHEAD_BYTES;
 
 const execute = (
   provider: ReallyMeJoseWasmProvider,
@@ -42,7 +42,7 @@ export const executeOperation = (request: Uint8Array): Uint8Array =>
   execute(
     requireReallyMeJoseWasmProvider(),
     request,
-    MAX_JOSE_BINARY_REQUEST_BYTES,
+    COMPACT_BYTES,
     false,
   );
 
@@ -50,6 +50,6 @@ export const executeOperationJson = (request: Uint8Array): Uint8Array =>
   execute(
     requireReallyMeJoseWasmProvider(),
     request,
-    MAX_JOSE_JSON_REQUEST_BYTES,
+    PROTO_JSON_BYTES,
     true,
   );

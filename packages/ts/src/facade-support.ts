@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 import { create, fromBinary, toBinary } from "@bufbuild/protobuf";
-import type { Message } from "@bufbuild/protobuf";
+import type { Message, MessageInitShape } from "@bufbuild/protobuf";
 import { executeOperation } from "./boundary.js";
 import { ReallyMeJoseError, ReallyMeJoseSdkErrorCode } from "./errors.js";
 import type { ReallyMeJoseErrorBranch } from "./errors.js";
@@ -11,6 +11,7 @@ import {
   JoseErrorReason,
   JoseJweCompressionAlgorithm,
   JoseJwtHeaderEncodeOptionsSchema,
+  JoseJwtHeaderValidationPolicySchema,
   JoseJwtVerificationPolicySchema,
   JoseOperationContractVersion,
   JoseOperationRequestSchema,
@@ -19,6 +20,11 @@ import {
 import type {
   JoseError,
   JoseJweDecryptResponse,
+  JoseJweHeaderValidationPolicySchema,
+  JoseJwtHeaderEncodeOptions,
+  JoseJwtHeaderValidationPolicy,
+  JoseJwtTemporalValidationPolicySchema,
+  JoseJwtVerificationPolicy,
   JoseJwsSignResponse,
   JoseJwsVerifyResponse,
   JoseJwtDecodeUnsignedResponse,
@@ -40,7 +46,6 @@ import {
   ensureUint64,
   invalidInput,
   resourceLimit,
-  MAX_JOSE_BINARY_REQUEST_BYTES,
   utf8Length,
 } from "./validate.js";
 import {
@@ -48,7 +53,7 @@ import {
   JWE_HEADER_POLICY_FIELDS,
 } from "./facade-shapes.js";
 
-import { ACCEPTED_TYPE_VALUES, STRICT_TEMPORAL_DEFAULTS, errorBranch } from "./proto/contract-values.js";
+import { ACCEPTED_TYPE_VALUES, COMPACT_BYTES, STRICT_TEMPORAL_DEFAULTS, errorBranch } from "./proto/contract-values.js";
 const MAX_JWT_ACCEPTED_TYPE_VALUES = ACCEPTED_TYPE_VALUES;
 const PROTOBUF_REPEATED_STRING_OVERHEAD_BYTES = 5;
 
@@ -83,7 +88,7 @@ export const optionalHeaderString = (value: string | undefined): string | undefi
   return value;
 };
 
-export const jwtHeaderOptions = (options: ReallyMeJoseJwtHeaderOptions | undefined) => {
+export const jwtHeaderOptions = (options: ReallyMeJoseJwtHeaderOptions | undefined): JoseJwtHeaderEncodeOptions | undefined => {
   if (options === undefined) return undefined;
   ensureObjectFields(options, JWT_HEADER_OPTION_FIELDS);
   const typ = optionalHeaderString(options.type);
@@ -93,7 +98,7 @@ export const jwtHeaderOptions = (options: ReallyMeJoseJwtHeaderOptions | undefin
   return create(JoseJwtHeaderEncodeOptionsSchema, { typ });
 };
 
-export const jwtVerification = (value: import("./contract-verification.js").ReallyMeJoseJwtVerification) => {
+export const jwtVerification = (value: import("./contract-verification.js").ReallyMeJoseJwtVerification): JoseJwtVerificationPolicy => {
   // Validate the discriminated view before reading its policy. The generated
   // mode vocabulary is exactly the schema oneof, including temporal-only.
   ensureObjectFields(value, { mode: true, policy: true });
@@ -245,7 +250,7 @@ export const plaintextOutcome = (outcome: JoseJweDecryptResponse["outcome"]): Ui
   return malformedProviderResponse();
 };
 
-export const jwtHeaderPolicy = (policy: ReallyMeJoseJwtHeaderPolicy | undefined) => {
+export const jwtHeaderPolicy = (policy: ReallyMeJoseJwtHeaderPolicy | undefined): JoseJwtHeaderValidationPolicy | undefined => {
   if (policy === undefined) return undefined;
   ensureObjectFields(policy, JWT_HEADER_POLICY_FIELDS);
   if (policy.acceptedTypes !== undefined && !Array.isArray(policy.acceptedTypes)) invalidInput();
@@ -257,11 +262,11 @@ export const jwtHeaderPolicy = (policy: ReallyMeJoseJwtHeaderPolicy | undefined)
   }
   const acceptedTypes = policy.acceptedTypes === undefined ? [] : [...policy.acceptedTypes];
   for (const value of acceptedTypes) ensureString(value);
-  return {
+  return create(JoseJwtHeaderValidationPolicySchema, {
     allowMissingTyp: optionalBoolean(policy.allowMissingType, false),
     allowEmbeddedKeyHeader: optionalBoolean(policy.allowEmbeddedKeyHeaders, false),
     acceptedTypValues: acceptedTypes,
-  };
+  });
 };
 
 export const jwtHeaderPolicyLength = (
@@ -287,7 +292,7 @@ const expectedClaimConstraint = (value: string | undefined): { value: string } |
   return { value };
 };
 
-export const jwtClaimsPolicy = (policy: ReallyMeJoseJwtClaimsPolicy | undefined) => {
+export const jwtClaimsPolicy = (policy: ReallyMeJoseJwtClaimsPolicy | undefined): MessageInitShape<typeof JoseJwtTemporalValidationPolicySchema> | undefined => {
   if (policy === undefined) return undefined;
   ensureObjectFields(policy, JWT_CLAIMS_POLICY_FIELDS);
   ensureUint64(policy.verificationTimeUnixSeconds);
@@ -311,14 +316,14 @@ export const jweHeaderPolicy = (
   policy: ReallyMeJoseJweHeaderPolicy | undefined,
   ownedApu: Uint8Array | undefined,
   ownedApv: Uint8Array | undefined,
-) => {
+): MessageInitShape<typeof JoseJweHeaderValidationPolicySchema> | undefined => {
   if (policy === undefined) return undefined;
   ensureObjectFields(policy, JWE_HEADER_POLICY_FIELDS);
   const configuredCompressionAlgorithms = policy.allowedCompressionAlgorithms === undefined ? [] : policy.allowedCompressionAlgorithms;
   if (!Array.isArray(configuredCompressionAlgorithms)) invalidInput();
   // Each packed enum needs at least one wire byte. Bound the list before
   // copying it so a sparse attacker-controlled array cannot exhaust the host.
-  if (configuredCompressionAlgorithms.length > MAX_JOSE_BINARY_REQUEST_BYTES) resourceLimit();
+  if (configuredCompressionAlgorithms.length > COMPACT_BYTES) resourceLimit();
   const allowedCompressionAlgorithms: JoseJweCompressionAlgorithm[] = [
     ...configuredCompressionAlgorithms,
   ];

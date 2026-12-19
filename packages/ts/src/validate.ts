@@ -5,11 +5,7 @@
 import { ReallyMeJoseError, ReallyMeJoseSdkErrorCode } from "./errors.js";
 import { JoseErrorReason } from "./proto/generated/reallyme/jose/v1/jose_pb.js";
 
-import { COMPACT_BYTES, PROTO_JSON_BYTES, RESPONSE_OVERHEAD_BYTES } from "./proto/contract-values.js";
-
-export const MAX_JOSE_BINARY_REQUEST_BYTES = COMPACT_BYTES;
-export const MAX_JOSE_JSON_REQUEST_BYTES = PROTO_JSON_BYTES;
-export const MAX_JOSE_RESPONSE_BYTES = COMPACT_BYTES + RESPONSE_OVERHEAD_BYTES;
+import { COMPACT_BYTES } from "./proto/contract-values.js";
 
 export const invalidInput = (): never => {
   throw new ReallyMeJoseError(ReallyMeJoseSdkErrorCode.INVALID_INPUT);
@@ -95,7 +91,7 @@ export const ensureAggregateLength = (...lengths: ReadonlyArray<number>): number
   let aggregate = 0;
   for (const length of lengths) {
     if (!Number.isSafeInteger(length) || length < 0) invalidInput();
-    if (aggregate > MAX_JOSE_BINARY_REQUEST_BYTES - length) resourceLimit();
+    if (aggregate > COMPACT_BYTES - length) resourceLimit();
     aggregate += length;
   }
   return aggregate;
