@@ -137,20 +137,5 @@ impl<'de> Visitor<'de> for DuplicateRejectingJson {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::decode_unique_json;
-    use serde::de::IgnoredAny;
-
-    #[test]
-    fn typed_reader_cannot_ignore_ambiguous_nested_members() {
-        assert!(decode_unique_json::<IgnoredAny>(br#"[{"a":1},{"a":2}]"#).is_ok());
-        for invalid in [
-            br#"{"extra":[{"a":1,"\u0061":2}]}"#.as_slice(),
-            b"{}{}",
-            b"{",
-        ] {
-            assert!(decode_unique_json::<IgnoredAny>(invalid).is_err());
-        }
-        assert!(decode_unique_json::<u32>(b"false").is_err());
-    }
-}
+#[path = "reject_duplicate_json_members_tests.rs"]
+mod tests;
