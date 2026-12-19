@@ -8,7 +8,7 @@ use reallyme_crypto::core::Algorithm as CryptoAlgorithm;
 use reallyme_crypto::dispatch::verify as dispatch_verify;
 use thiserror::Error;
 
-use crate::jws::parse_compact::{build_sig_structure, parse_compact_jws};
+use crate::jws::parse_compact::parse_compact_jws;
 use crate::jws::parse_header::JwsAlgorithm;
 use crate::jws::verify::{decode_and_validate_header, decode_payload, decode_signature};
 use crate::jws::verify_p256::{verify_p256_jose_signature, P256JoseVerifyErrorReason};
@@ -96,12 +96,13 @@ pub(crate) fn verify_jws(
     let parts = parse_compact_jws(
         input.compact,
         JwsVerifyError::new(JwsVerifyErrorReason::InvalidCompact),
+        JwsVerifyError::new(JwsVerifyErrorReason::LengthOverflow),
     )?;
     verify_signed_payload(
         input.public_key,
         |_| {
             decode_and_validate_header(
-                parts.protected_header,
+                parts.protected_header(),
                 input.algorithm,
                 JwsVerifyError::new(JwsVerifyErrorReason::BadHeaderBase64),
                 JwsVerifyError::new(JwsVerifyErrorReason::BadHeaderUtf8),
@@ -109,23 +110,19 @@ pub(crate) fn verify_jws(
             )
         },
         |caller_key, _| {
-            let signing_input = build_sig_structure(
-                parts.protected_header,
-                parts.payload,
-                JwsVerifyError::new(JwsVerifyErrorReason::LengthOverflow),
-            )?;
+            let signing_input = parts.signing_input().as_bytes();
             let signature = decode_signature(
-                parts.signature,
+                parts.signature(),
                 JwsVerifyError::new(JwsVerifyErrorReason::BadSignatureBase64),
             )?;
             match input.algorithm {
-                JwsAlgorithm::Es256 => verify_es256(&signature, &signing_input, caller_key),
-                JwsAlgorithm::Eddsa => verify_eddsa(&signature, &signing_input, caller_key),
+                JwsAlgorithm::Es256 => verify_es256(&signature, signing_input, caller_key),
+                JwsAlgorithm::Eddsa => verify_eddsa(&signature, signing_input, caller_key),
             }
         },
         |protected_header| {
             let payload = decode_payload(
-                parts.payload,
+                parts.payload(),
                 JwsVerifyError::new(JwsVerifyErrorReason::BadPayloadBase64),
             )?;
             Ok(AuthenticatedCompactJws::new(protected_header, payload))

@@ -4,7 +4,7 @@
 
 use serde::de::DeserializeOwned;
 
-use crate::jws::{parse_compact::build_sig_structure, suites::es256::verify_p256_jose_prehash};
+use crate::jws::suites::es256::verify_p256_jose_prehash;
 use crate::reject_duplicate_json_members::reject_duplicate_json_members;
 use crate::resolve_algorithm::JwtAlgorithm;
 use crate::verify_signed_payload::verify_signed_payload;
@@ -335,19 +335,15 @@ fn decode_verify_jwt_payload_bytes(
     verify_signed_payload(
         public_key,
         |caller_key| {
-            authorize_jwt_header(parts.protected_header, jwk, caller_key, header_validation)
+            authorize_jwt_header(parts.protected_header(), jwk, caller_key, header_validation)
         },
         |caller_key, algorithm| {
-            let signing_input = build_sig_structure(
-                parts.protected_header,
-                parts.payload,
-                JwtError::LengthOverflow,
-            )?;
-            let raw = Zeroizing::new(base64url_bytes_to_bytes(parts.signature.as_bytes())?);
-            verify_jwt_signature(*algorithm, caller_key, &signing_input, raw)
+            let signing_input = parts.signing_input().as_bytes();
+            let raw = Zeroizing::new(base64url_bytes_to_bytes(parts.signature().as_bytes())?);
+            verify_jwt_signature(*algorithm, caller_key, signing_input, raw)
         },
         |_| {
-            base64url_bytes_to_bytes(parts.payload.as_bytes())
+            base64url_bytes_to_bytes(parts.payload().as_bytes())
                 .map(Zeroizing::new)
                 .map_err(JwtError::from)
         },

@@ -17,9 +17,7 @@ use crate::wire::{JoseWireError, JoseWireResult};
 const HS256_TAG_BYTES: usize = 32;
 
 use super::{
-    parse_compact::{
-        build_sig_structure, parse_compact_jws, CompactJwsParts, MAX_COMPACT_JWS_BYTES,
-    },
+    parse_compact::{build_sig_structure, parse_compact_jws, MAX_COMPACT_JWS_BYTES},
     parse_header::forbidden_protected_member,
 };
 
@@ -127,13 +125,14 @@ pub(crate) fn prepare_compact_jws(
 /// # Errors
 /// Rejects invalid compact framing or a compact token above the JOSE limit.
 pub fn compact_jws_signing_parts(compact: &str) -> JoseWireResult<[&str; 2]> {
-    let parts = parse_compact_jws(compact, invalid_compact())?;
-    if parts.protected_header.is_empty() || parts.payload.is_empty() || parts.signature.is_empty() {
+    let parts = parse_compact_jws(compact, invalid_compact(), length_overflow())?;
+    if parts.protected_header().is_empty()
+        || parts.payload().is_empty()
+        || parts.signature().is_empty()
+    {
         return Err(invalid_compact());
     }
-    let end = signing_input_end(&parts)?;
-    let signing_input = compact.get(..end).ok_or_else(invalid_compact)?;
-    Ok([signing_input, parts.signature])
+    Ok([parts.signing_input(), parts.signature()])
 }
 
 /// Inspects an attached compact JWS without authenticating the data.
@@ -148,16 +147,16 @@ pub fn inspect_compact_jws(
     if compact.len() > compact_limit(request.max_compact_bytes)? {
         return Err(limit_exceeded());
     }
-    let parts = parse_compact_jws(compact, invalid_compact())?;
-    let mut header = decode_segment(parts.protected_header, Reason::JwsBadHeaderBase64)?;
-    let mut payload = decode_segment(parts.payload, Reason::JwsBadPayloadBase64)?;
-    let mut signature = decode_segment(parts.signature, Reason::JwsBadSignatureBase64)?;
+    let parts = parse_compact_jws(compact, invalid_compact(), length_overflow())?;
+    let mut header = decode_segment(parts.protected_header(), Reason::JwsBadHeaderBase64)?;
+    let mut payload = decode_segment(parts.payload(), Reason::JwsBadPayloadBase64)?;
+    let mut signature = decode_segment(parts.signature(), Reason::JwsBadSignatureBase64)?;
     Ok(JoseInspectedCompactJws::default()
         .with_protected_header_json(core::mem::take(&mut *header))
         .with_payload(core::mem::take(&mut *payload))
         .with_signature(core::mem::take(&mut *signature))
         .with_signing_input_len(
-            u32::try_from(signing_input_end(&parts)?).map_err(|_| length_overflow())?,
+            u32::try_from(parts.signing_input().len()).map_err(|_| length_overflow())?,
         ))
 }
 
@@ -194,15 +193,6 @@ pub fn verify_compact_jws_with_provider<E: From<JoseWireError>, T>(
         .with_protected_header_json(core::mem::take(&mut parsed.protected_header_json))
         .with_payload(core::mem::take(&mut parsed.payload));
     Ok((authenticated, outcome))
-}
-
-fn signing_input_end(parts: &CompactJwsParts<'_>) -> JoseWireResult<usize> {
-    parts
-        .protected_header
-        .len()
-        .checked_add(1)
-        .and_then(|prefix| prefix.checked_add(parts.payload.len()))
-        .ok_or_else(length_overflow)
 }
 
 fn validate_header(

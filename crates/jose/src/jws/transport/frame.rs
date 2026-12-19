@@ -43,6 +43,32 @@ pub struct UnauthenticatedCompactJwsView<'a> {
 }
 
 impl<'a> UnauthenticatedCompactJwsView<'a> {
+    // Callers enforce their own byte limit before scanning and their own
+    // member policy afterwards. In particular an unsigned JWT ends in a dot.
+    pub(crate) fn split<E>(compact: &'a str, invalid: E, overflow: E) -> Result<Self, E> {
+        let Some((protected_header, remainder)) = compact.split_once('.') else {
+            return Err(invalid);
+        };
+        let Some((payload, signature)) = remainder.split_once('.') else {
+            return Err(invalid);
+        };
+        if signature.contains('.') {
+            return Err(invalid);
+        }
+        let payload_end = protected_header
+            .len()
+            .checked_add(1)
+            .and_then(|start| start.checked_add(payload.len()))
+            .ok_or(overflow)?;
+        let signing_input = compact.get(..payload_end).ok_or(invalid)?;
+        Ok(Self {
+            protected_header,
+            payload,
+            signature,
+            signing_input,
+        })
+    }
+
     /// Borrows the original encoded protected-header slice.
     #[must_use]
     pub const fn protected_header(&self) -> &'a str {
@@ -91,22 +117,16 @@ pub fn frame_compact_jws_unauthenticated<'a>(
     if compact.len() > admit::budget(request.budgets.max_input_bytes)? {
         return Err(Error::InputTooLarge);
     }
-    let (protected_header, remainder) = compact.split_once('.').ok_or(Error::InvalidFraming)?;
-    let (payload, signature) = remainder.split_once('.').ok_or(Error::InvalidFraming)?;
-    if signature.contains('.') {
-        return Err(Error::InvalidFraming);
-    }
-    admit::members(protected_header, payload, signature, request.policy)?;
-    let payload_end = protected_header
-        .len()
-        .checked_add(1)
-        .and_then(|start| start.checked_add(payload.len()))
-        .ok_or(Error::LengthOverflow)?;
-    let signing_input = compact.get(..payload_end).ok_or(Error::InvalidFraming)?;
-    Ok(UnauthenticatedCompactJwsView {
-        protected_header,
-        payload,
-        signature,
-        signing_input,
-    })
+    let view = UnauthenticatedCompactJwsView::split(
+        compact,
+        Error::InvalidFraming,
+        Error::LengthOverflow,
+    )?;
+    admit::members(
+        view.protected_header,
+        view.payload,
+        view.signature,
+        request.policy,
+    )?;
+    Ok(view)
 }

@@ -302,3 +302,33 @@ fn hs256_rejects_embedded_public_keys_before_provider_selection() {
     assert!(!invoked.get());
     assert!(matches!(failure, Err(error) if error.reason() == JoseErrorReason::JwsHeaderMismatch));
 }
+
+#[test]
+fn signing_parts_borrow_the_original_bytes_at_the_compact_limit() -> JoseWireResult<()> {
+    use reallyme_jose::jws::{compact_jws_signing_parts, MAX_COMPACT_JWS_BYTES};
+
+    let suffix = ".p.s";
+    let mut compact = String::with_capacity(MAX_COMPACT_JWS_BYTES);
+    compact.extend((suffix.len()..MAX_COMPACT_JWS_BYTES).map(|_| 'h'));
+    compact.push_str(suffix);
+    assert_eq!(compact.len(), MAX_COMPACT_JWS_BYTES);
+    let [input, signature] = compact_jws_signing_parts(&compact)?;
+    assert_eq!(input.as_ptr(), compact.as_ptr());
+    assert_eq!(Some(input), compact.strip_suffix(".s"));
+    assert_eq!(signature, "s");
+
+    compact.push('s');
+    assert!(matches!(compact_jws_signing_parts(&compact),
+        Err(error) if error.reason() == JoseErrorReason::CommonInvalidCompact));
+    Ok(())
+}
+
+#[test]
+fn attached_signing_parts_require_exactly_three_nonempty_members() {
+    for compact in ["", "h.p", ".p.s", "h..s", "h.p.", "h.p.s.", "h.p.s.x"] {
+        assert!(
+            matches!(reallyme_jose::jws::compact_jws_signing_parts(compact),
+            Err(error) if error.reason() == JoseErrorReason::CommonInvalidCompact)
+        );
+    }
+}

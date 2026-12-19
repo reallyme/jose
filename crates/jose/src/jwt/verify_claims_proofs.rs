@@ -19,7 +19,7 @@ use super::super::{
     JwtClaimsValidationPolicy, JwtError, JwtHeaderValidationOptions, JwtTemporalValidationPolicy,
     Zeroizing,
 };
-use crate::jwt::{parse_compact::CompactJwtParts, strict_json::SensitiveJsonValue};
+use crate::jwt::strict_json::SensitiveJsonValue;
 use crate::resolve_algorithm::JwtAlgorithm;
 
 static CALLER_PUBLIC_KEY: [u8; 1] = [0xa7];
@@ -72,22 +72,6 @@ fn rejected_at(case: u8) -> bool {
     REJECTION.load(Ordering::Relaxed) == case
 }
 
-fn parse_compact(compact: &str) -> Result<CompactJwtParts<'_>, JwtError> {
-    require_stage(Stage::Start);
-    if compact == "b" {
-        return Err(JwtError::InvalidJwtFormat);
-    }
-    kani::assert(
-        compact == "a",
-        "the verifier parses the original compact token",
-    );
-    Ok(CompactJwtParts {
-        protected_header: "h",
-        payload: "p",
-        signature: "s",
-    })
-}
-
 fn authorize_header(
     header: &str,
     jwk: &Jwk,
@@ -112,15 +96,6 @@ fn authorize_header(
     }
     advance_to(Stage::HeaderAuthorized);
     Ok(JwtAlgorithm::Eddsa)
-}
-
-fn build_signing_input<E>(header: &str, payload: &str, _: E) -> Result<Zeroizing<Vec<u8>>, E> {
-    require_stage(Stage::HeaderAuthorized);
-    kani::assert(
-        header == "h" && payload == "p",
-        "the original compact segments are bound",
-    );
-    Ok(Zeroizing::new(vec![4]))
 }
 
 fn decode_segment(segment: &[u8]) -> Result<Vec<u8>, Base64UrlError> {
@@ -157,7 +132,7 @@ fn verify_signature(
         "verification receives the caller's key",
     );
     kani::assert(
-        signing_input == [4],
+        signing_input == b"h.p",
         "verification binds the header and payload",
     );
     kani::assert(
@@ -318,11 +293,9 @@ fn check_result(result: &Result<Zeroizing<Vec<u8>>, JwtError>, expected: Option<
 #[kani::proof]
 #[kani::stub(zeroize::optimization_barrier, crate::model_compiler_barrier::observe)]
 #[kani::unwind(5)]
-#[kani::stub(super::super::parse_compact_jwt, parse_compact)]
 #[kani::stub(super::super::authorize_jwt_header, authorize_header)]
 #[kani::stub(super::super::base64url_bytes_to_bytes, decode_segment)]
 #[kani::stub(super::super::verify_jwt_signature, verify_signature)]
-#[kani::stub(super::super::build_sig_structure, build_signing_input)]
 #[kani::stub(super::super::reject_duplicate_object_members, check_unique_claims)]
 #[kani::stub(super::super::parse_sensitive_json, parse_claims)]
 #[kani::stub(super::super::validate_temporal_claims, accept_temporal_policy)]
@@ -335,7 +308,7 @@ fn the_claims_entry_point_requires_authentication_and_decoding_before_policy() {
     let compact = if rejection == MALFORMED_COMPACT {
         "b"
     } else {
-        "a"
+        "h.p.s"
     };
     let result = verify_with_policy(
         compact,

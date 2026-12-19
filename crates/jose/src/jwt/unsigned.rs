@@ -178,15 +178,15 @@ pub(crate) fn decode_unsigned_jwt_claims_json_core(
     let parts = parse_compact_jwt(jwt)?;
 
     let header_bytes = Zeroizing::new(
-        base64url_bytes_to_bytes(parts.protected_header.as_bytes())
+        base64url_bytes_to_bytes(parts.protected_header().as_bytes())
             .map_err(|_| JwtError::InvalidJwtFormat)?,
     );
     let payload_bytes = Zeroizing::new(
-        base64url_bytes_to_bytes(parts.payload.as_bytes())
+        base64url_bytes_to_bytes(parts.payload().as_bytes())
             .map_err(|_| JwtError::InvalidJwtFormat)?,
     );
 
-    if !parts.signature.is_empty() {
+    if !parts.signature().is_empty() {
         return Err(JwtError::InvalidJwtFormat);
     }
 

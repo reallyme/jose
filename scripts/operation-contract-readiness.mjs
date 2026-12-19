@@ -120,14 +120,14 @@ export function assertOperationContractArchitecture({ readText, listFiles, fail 
   const jwsVerifySemantic = readText("crates/jose/src/operation_contract/jws/verify.rs");
   assertForbiddenTokens({
     source: jwsVerifySemantic,
-    tokens: ["jws::suites", "JwsEs256Error", "JwsEddsaError"],
+    tokens: ["jws::suites", "JwsEs256Error", "JwsEddsaError", "build_sig_structure"],
     label: "crates/jose/src/operation_contract/jws/verify.rs",
     fail,
   });
   for (const semanticCall of [
     "parse_compact_jws",
     "decode_and_validate_header",
-    "build_sig_structure",
+    "signing_input",
     "decode_signature",
   ]) {
     assertExactCallCount({
@@ -306,12 +306,13 @@ export function assertOperationContractArchitecture({ readText, listFiles, fail 
     {
       file: "crates/jose/src/jwt/verify.rs",
       calls: new Map([
+        ["signing_input", 1],
         ["operation_contract::jwt::verify_jwt_signature_only", 1],
         ["operation_contract::jwt::verify_jwt_with_temporal_policy", 3],
         ["operation_contract::jwt::verify_jwt_with_claims_policy", 1],
       ]),
       required: [],
-      forbidden: [],
+      forbidden: ["build_sig_structure"],
     },
     {
       file: "crates/jose/src/jwe/encrypt.rs",

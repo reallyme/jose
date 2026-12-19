@@ -206,3 +206,21 @@ test("complete policy rejects a provider dependency in the canonical response pa
     PolicyFailure,
   );
 });
+
+for (const verifier of [
+  "crates/jose/src/operation_contract/jws/verify.rs",
+  "crates/jose/src/jwt/verify.rs",
+]) {
+  test(`${verifier} must use the original compact signing input`, () => {
+    for (const replacement of ["reconstructed()", "build_sig_structure(header, payload, error)?"]) {
+      const readText = (path) => {
+        const source = readRepositoryText(path);
+        return path === verifier ? source.replace("parts.signing_input()", replacement) : source;
+      };
+      assert.throws(
+        () => assertOperationContractArchitecture({ readText, listFiles: listRepositoryFiles, fail }),
+        PolicyFailure,
+      );
+    }
+  });
+}
