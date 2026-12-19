@@ -22,16 +22,13 @@ use crate::pointer::{
 use crate::status::JoseFfiStatus;
 
 /// Exact C ABI version required by every operational call.
-pub const JOSE_ABI_VERSION: u32 =
-    reallyme_jose_proto::generated::contract_values::NATIVE_ABI_VERSION;
+pub use reallyme_jose_proto::generated::contract_values::NATIVE_ABI_VERSION as JOSE_ABI_VERSION;
 
 pub(super) const MAX_JOSE_FFI_RESPONSE_BYTES: usize =
     match MAX_JOSE_PROTO_MESSAGE_BYTES.checked_add(MAX_JOSE_PROTO_RESPONSE_OVERHEAD_BYTES) {
         Some(value) => value,
         None => 0,
     };
-
-type ExecuteRequest = fn(&[u8], &mut reallyme_crypto::csprng::OsSecureRandom) -> Zeroizing<Vec<u8>>;
 
 struct BoundaryCall {
     abi_version: u32,
@@ -189,7 +186,10 @@ pub(super) fn execute_json_operation(
 fn execute_operation_boundary(
     call: BoundaryCall,
     maximum_request_bytes: usize,
-    execute_request: ExecuteRequest,
+    execute_request: impl FnOnce(
+        &[u8],
+        &mut reallyme_crypto::csprng::OsSecureRandom,
+    ) -> Zeroizing<Vec<u8>>,
 ) -> JoseFfiStatus {
     if validate_operation_ranges(
         call.request_ptr,

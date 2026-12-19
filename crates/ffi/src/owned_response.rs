@@ -7,11 +7,11 @@
 // The raw ownership transfer is confined to these C ABI adapters.
 #![allow(unsafe_code)]
 
-use core::mem::{size_of, take};
+use core::mem::size_of;
 use core::ptr::{self, NonNull};
 
 use reallyme_crypto::csprng::OsSecureRandom;
-use zeroize::{Zeroize, ZeroizeOnDrop, Zeroizing};
+use zeroize::{ZeroizeOnDrop, Zeroizing};
 
 use crate::guard::ffi_guard;
 use crate::operation::{
@@ -26,38 +26,24 @@ use crate::status::JoseFfiStatus;
 /// Opaque owner for a canonical protobuf response. Release it with
 /// [`rm_jose_owned_response_release_v1`].
 pub struct JoseOwnedResponse {
-    bytes: Vec<u8>,
+    bytes: Zeroizing<Vec<u8>>,
 }
 
 impl JoseOwnedResponse {
-    fn new(mut bytes: Zeroizing<Vec<u8>>) -> Result<Self, JoseFfiStatus> {
+    fn new(bytes: Zeroizing<Vec<u8>>) -> Result<Self, JoseFfiStatus> {
         if bytes.is_empty() || bytes.len() > MAX_JOSE_FFI_RESPONSE_BYTES {
             return Err(JoseFfiStatus::BackendError);
         }
-        // Transfer the allocation without copying any plaintext or claims.
-        Ok(Self {
-            bytes: take(&mut *bytes),
-        })
+        Ok(Self { bytes })
     }
 
-    const fn as_bytes(&self) -> &[u8] {
+    fn as_bytes(&self) -> &[u8] {
         self.bytes.as_slice()
     }
-
-    fn wipe_bytes(&mut self) {
-        // Vec::zeroize clears initialized bytes and spare capacity. The field
-        // remains allocated until Rust drops it after this destructor returns.
-        self.bytes.zeroize();
-    }
 }
 
+// The field retains its zeroizing owner from dispatch through deallocation.
 impl ZeroizeOnDrop for JoseOwnedResponse {}
-
-impl Drop for JoseOwnedResponse {
-    fn drop(&mut self) {
-        self.wipe_bytes();
-    }
-}
 
 /// Executes a binary protobuf request exactly once and transfers the response
 /// into an initialized null owner slot on transport success.

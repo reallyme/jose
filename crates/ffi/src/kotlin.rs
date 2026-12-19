@@ -171,23 +171,35 @@ fn bounded_request<'local>(
     }
 }
 
-// Retain the C owner through the JVM copy. Dropping it on every return or
-// unwind cleans the native allocation, including when the VM rejects a copy.
-struct NativeResponse {
+// The slot is initialized before calling C, so even a failed transport that
+// returned a live owner is cleaned up. Never cache a view beside its owner.
+struct NativeOwnerSlot {
     owner: *mut JoseOwnedResponse,
-    data: *const u8,
-    len: usize,
 }
 
-impl NativeResponse {
+impl NativeOwnerSlot {
     fn as_bytes(&self) -> Result<&[u8], NativeProviderFailure> {
-        // SAFETY: transfer_c_response obtained this view from self.owner.
-        // Its allocation is immutable and the borrow cannot outlive self.
-        unsafe { read_slice(self.data, self.len) }.map_err(|_| NativeProviderFailure)
+        let mut data = ptr::null();
+        let mut len = 0;
+        // SAFETY: The live owner is immutable and the initialized output
+        // slots are disjoint from each other and from the allocation.
+        let status = unsafe {
+            rm_jose_owned_response_view_v1(JOSE_ABI_VERSION, self.owner, &mut data, &mut len)
+        };
+        if status != JoseFfiStatus::Success.code()
+            || data.is_null()
+            || len == 0
+            || len > rm_jose_max_response_bytes()
+        {
+            return Err(NativeProviderFailure);
+        }
+        // SAFETY: The C view covers len initialized bytes of this owner.
+        // The returned borrow prevents release until the JVM copy ends.
+        unsafe { read_slice(data, len) }.map_err(|_| NativeProviderFailure)
     }
 }
 
-impl Drop for NativeResponse {
+impl Drop for NativeOwnerSlot {
     fn drop(&mut self) {
         // SAFETY: self owns the unique slot. All byte borrows ended before
         // this drop, and the slot remains valid through the release.
@@ -198,11 +210,9 @@ impl Drop for NativeResponse {
 fn transfer_c_response(
     request: &[u8],
     execute: ExecuteFunction,
-) -> Result<NativeResponse, NativeProviderFailure> {
-    let mut response = NativeResponse {
+) -> Result<NativeOwnerSlot, NativeProviderFailure> {
+    let mut response = NativeOwnerSlot {
         owner: ptr::null_mut(),
-        data: ptr::null(),
-        len: 0,
     };
     // SAFETY: The request and initialized null slot are live and disjoint.
     let status = unsafe {
@@ -214,22 +224,6 @@ fn transfer_c_response(
         )
     };
     if status != JoseFfiStatus::Success.code() || response.owner.is_null() {
-        return Err(NativeProviderFailure);
-    }
-    // SAFETY: The unique owner is live and both output slots are disjoint.
-    let status = unsafe {
-        rm_jose_owned_response_view_v1(
-            JOSE_ABI_VERSION,
-            response.owner,
-            &mut response.data,
-            &mut response.len,
-        )
-    };
-    if status != JoseFfiStatus::Success.code()
-        || response.data.is_null()
-        || response.len == 0
-        || response.len > rm_jose_max_response_bytes()
-    {
         return Err(NativeProviderFailure);
     }
     Ok(response)

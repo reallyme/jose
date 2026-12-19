@@ -50,3 +50,39 @@ fn jni_transfers_one_complete_response() {
     }
     assert_eq!(EXECUTIONS.get(), 1);
 }
+
+#[test]
+fn jni_rejects_success_without_an_owner() {
+    unsafe extern "C" fn missing_owner(
+        _: u32,
+        _: *const u8,
+        _: usize,
+        _: *mut *mut JoseOwnedResponse,
+    ) -> i32 {
+        JoseFfiStatus::Success.code()
+    }
+
+    assert!(transfer_c_response(b"{}", missing_owner).is_err());
+}
+
+#[test]
+fn jni_rejects_a_failed_transport_even_if_it_returned_an_owner() {
+    unsafe extern "C" fn failed_transfer(
+        version: u32,
+        request: *const u8,
+        len: usize,
+        slot: *mut *mut JoseOwnedResponse,
+    ) -> i32 {
+        // SAFETY: The adapter supplied a live request and an exclusive null
+        // slot disjoint from the request for the duration of this call.
+        let status =
+            unsafe { rm_jose_execute_owned_operation_json_v1(version, request, len, slot) };
+        if status == JoseFfiStatus::Success.code() {
+            JoseFfiStatus::BackendError.code()
+        } else {
+            status
+        }
+    }
+
+    assert!(transfer_c_response(b"{}", failed_transfer).is_err());
+}

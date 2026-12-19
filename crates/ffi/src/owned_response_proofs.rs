@@ -6,7 +6,7 @@ use core::cell::Cell;
 use core::mem::ManuallyDrop;
 use core::ptr;
 
-use zeroize::Zeroizing;
+use zeroize::{Zeroize, Zeroizing};
 
 use super::{execute_into_slot, take_owner, view_response, JoseFfiStatus, JOSE_ABI_VERSION};
 
@@ -26,8 +26,10 @@ fn the_destructor_wipe_clears_initialized_and_spare_response_bytes() {
 
     // Keep the destructor's intermediate state observable after wiping.
     // The lifecycle harness separately runs the full ordinary destruction.
-    let mut owner = ManuallyDrop::new(super::JoseOwnedResponse { bytes });
-    owner.wipe_bytes();
+    let mut owner = ManuallyDrop::new(super::JoseOwnedResponse {
+        bytes: Zeroizing::new(bytes),
+    });
+    owner.bytes.zeroize();
 
     kani::assert(
         owner.bytes.as_ptr() == original,
@@ -133,7 +135,9 @@ fn a_rejected_execution_never_publishes_or_overwrites_an_owner() {
     let choice = kani::any::<u8>();
     kani::assume(choice <= 5);
     let request = [0x9d];
-    let mut occupied = super::JoseOwnedResponse { bytes: Vec::new() };
+    let mut occupied = super::JoseOwnedResponse {
+        bytes: Zeroizing::new(Vec::new()),
+    };
     let original = if choice == 0 {
         &raw mut occupied
     } else {
