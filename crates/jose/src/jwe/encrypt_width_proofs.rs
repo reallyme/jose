@@ -85,7 +85,16 @@ fn ephemeral_coordinates_have_the_curve_width_for_all_point_bytes() {
         kani::assert(false, "the array can hold every supported curve");
         return;
     };
-    match ephemeral_coordinates(point, curve) {
+    let coordinates = ephemeral_coordinates(point, curve);
+    if point.first() != Some(&0x04) {
+        kani::assert(
+            matches!(coordinates, Err(JweError::InvalidKeyAgreementKey)),
+            "reject non-uncompressed tags",
+        );
+        kani::cover!(coordinates.is_err(), "invalid tag");
+        return;
+    }
+    match coordinates {
         Ok((x, y)) => {
             kani::assert(
                 x.len() == expected && y.len() == expected,
