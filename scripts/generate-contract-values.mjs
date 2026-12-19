@@ -3,7 +3,8 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { globSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
 import { sdkVerification } from "./generate-sdk-verification.mjs";
@@ -59,6 +60,21 @@ function typescriptSdkErrorCodes(schema) {
     `export const sdkErrorSchemaCodes: Readonly<Record<ReallyMeJoseSdkErrorCode, JoseSdkErrorCode>> = Object.freeze({\n` +
     entries.map(([, , name]) => `  [ReallyMeJoseSdkErrorCode.${name}]: JoseSdkErrorCode.${name},`).join("\n") +
     "\n});\n\n";
+}
+
+// Bind each distributed projection to its inputs. The independent freshness
+// check recomputes this list from generator output, never from destination files.
+function projectionInventory(files) {
+  const inputs = [
+    "buf.yaml", "buf.gen.yaml", "scripts/read-proto-schema.mjs",
+    "packages/ts/src/proto/generated/reallyme/jose/v1/jose_pb.ts",
+    ...globSync(["crates/proto/proto/**/*.proto", "contracts/**/*.proto", "scripts/generate-*.mjs"],
+      { cwd: root, exclude: ["**/*.test.mjs"] }),
+  ];
+  const digest = (value) => createHash("sha256").update(value).digest("hex");
+  const entries = inputs.sort().map(path => [path, digest(readFileSync(new URL(path, root)))]);
+  const outputs = [...files.keys()].sort().map(path => [path, digest(files.get(path))]);
+  return JSON.stringify({ version: 1, inputs: entries, outputs }, null, 2) + "\n";
 }
 
 export function generateContractValues({ check = false } = {}) {
@@ -230,6 +246,7 @@ use reallyme_jose_proto::generated::proto::reallyme::jose::v1::JoseErrorReason;
     ["packages/ts/src/proto.ts", exports],
     ...swiftCleanup(schema, header),
   ]);
+  files.set("gen/projections/jose.json", projectionInventory(files));
   for (const [relative, content] of files) {
     const path = fileURLToPath(new URL(relative, root));
     if (check) {
