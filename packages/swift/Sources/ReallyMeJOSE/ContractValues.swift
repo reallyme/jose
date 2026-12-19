@@ -111,7 +111,8 @@ public enum ReallyMeJOSEErrorReason: Int, Sendable, Equatable {
   case backendJwkThumbprintAllocation = 941
   case backendJwsTransportAllocation = 950
 
-  var branch: ReallyMeJOSEErrorBranch {
+  /// The schema branch that owns this reason.
+  public var branch: ReallyMeJOSEErrorBranch {
     switch self {
     case .jwsInvalidPayloadUtf8: .primitive
     case .jwsBadPayloadBase64: .primitive

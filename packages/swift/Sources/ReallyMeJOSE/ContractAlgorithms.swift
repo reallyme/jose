@@ -16,7 +16,7 @@ public enum ReallyMeJOSEErrorBranch: Sendable, Equatable, CaseIterable {
     case .primitive: self = .primitive
     case .provider: self = .provider
     case .backend: self = .backend
-    default: throw .jose(branch: .provider, reason: .providerUnsupported)
+    default: throw .jose(reason: .providerUnsupported)
     }
   }
 }
@@ -71,7 +71,7 @@ public enum ReallyMeJOSESignatureAlgorithm: Sendable, Equatable, CaseIterable {
     case .slhDsaShake192F: self = .slhDsaShake192f
     case .slhDsaShake256S: self = .slhDsaShake256s
     case .slhDsaShake256F: self = .slhDsaShake256f
-    default: throw .jose(branch: .provider, reason: .providerUnsupported)
+    default: throw .jose(reason: .providerUnsupported)
     }
   }
 }
@@ -113,7 +113,7 @@ public enum ReallyMeJOSEJWEKeyManagementAlgorithm: Sendable, Equatable, CaseIter
     case .ecdhEsP256: self = .ecdhESP256
     case .ecdhEsP384: self = .ecdhESP384
     case .ecdhEsP521: self = .ecdhESP521
-    default: throw .jose(branch: .provider, reason: .providerUnsupported)
+    default: throw .jose(reason: .providerUnsupported)
     }
   }
 }
@@ -139,7 +139,7 @@ public enum ReallyMeJOSEJWEContentEncryptionAlgorithm: Sendable, Equatable, Case
     case .a128Gcm: self = .a128GCM
     case .a192Gcm: self = .a192GCM
     case .a256Gcm: self = .a256GCM
-    default: throw .jose(branch: .provider, reason: .providerUnsupported)
+    default: throw .jose(reason: .providerUnsupported)
     }
   }
 }
@@ -160,7 +160,7 @@ public enum ReallyMeJOSEJWECompressionAlgorithm: Sendable, Equatable, CaseIterab
   public init(contract: ReallyMeProtoJoseJweCompressionAlgorithm) throws(ReallyMeJOSEError) {
     switch contract {
     case .deflate: self = .deflate
-    default: throw .jose(branch: .provider, reason: .providerUnsupported)
+    default: throw .jose(reason: .providerUnsupported)
     }
   }
 }

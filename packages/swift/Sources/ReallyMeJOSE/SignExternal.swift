@@ -41,7 +41,7 @@ extension ReallyMeJOSE {
     jwt.jwkJson = ReallyMeJOSEMemory.ownedData(jwkJSON)
     if let headerOptions {
       guard headerOptions.type != "" else {
-        throw .jose(branch: .primitive, reason: .jwtInvalidHeader)
+        throw .jose(reason: .jwtInvalidHeader)
       }
       var options = ReallyMeProtoJoseJwtHeaderEncodeOptions()
       if let type = headerOptions.type { options.typ = type }
@@ -117,6 +117,6 @@ private func externalAlgorithm(_ value: ReallyMeJOSESignatureAlgorithm)
   case .edDSA: .eddsa
   case .es256: .es256
   case .es256k: .es256K
-  default: throw .jose(branch: .provider, reason: .providerUnsupported)
+  default: throw .jose(reason: .providerUnsupported)
   }
 }

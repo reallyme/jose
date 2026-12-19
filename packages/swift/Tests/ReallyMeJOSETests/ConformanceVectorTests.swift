@@ -311,7 +311,8 @@ private func expectVectorFailure(
     try operation()
     Issue.record("expected typed JOSE vector failure")
   } catch let failure as ReallyMeJOSEError {
-    #expect(failure == .jose(branch: .primitive, reason: reason))
+    #expect(reason.branch == .primitive)
+    #expect(failure == .jose(reason: reason))
   } catch {
     Issue.record("unexpected vector failure type")
   }

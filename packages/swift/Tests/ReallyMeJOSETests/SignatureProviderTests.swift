@@ -77,7 +77,7 @@ private func publicJWK(
       verification: .signatureOnly)
     #expect(result == claims)
     let header = Array("{\"alg\":\"\(jwkAlgorithm.rawValue)\"}".utf8)
-    #expect(throws: ReallyMeJOSEError.jose(branch: .provider, reason: .providerUnsupported)) {
+    #expect(throws: ReallyMeJOSEError.jose(reason: .providerUnsupported)) {
       _ = try jose.signJWS(protectedHeaderJSON: header, payload: claims, provider: provider)
     }
   }
@@ -143,7 +143,7 @@ private final class CountingSignatureProvider: ReallyMeJOSESignatureProvider {
   defer { software.close() }
   let provider = CountingSignatureProvider(software)
   let claims = Array("{\"sub\":\"synthetic\"}".utf8)
-  #expect(throws: ReallyMeJOSEError.jose(branch: .primitive, reason: .jwsHeaderMismatch)) {
+  #expect(throws: ReallyMeJOSEError.jose(reason: .jwsHeaderMismatch)) {
     _ = try jose.signJWS(
       protectedHeaderJSON: Array("{\"alg\":\"none\"}".utf8), payload: claims, provider: provider)
   }
@@ -152,13 +152,13 @@ private final class CountingSignatureProvider: ReallyMeJOSESignatureProvider {
     algorithm: .es256, privateKey: [UInt8](repeating: 24, count: 32))
   defer { other.close() }
   let mismatched = try publicJWK(other, .p256)
-  #expect(throws: ReallyMeJOSEError.jose(branch: .primitive, reason: .jwtSigningKeyMismatch)) {
+  #expect(throws: ReallyMeJOSEError.jose(reason: .jwtSigningKeyMismatch)) {
     _ = try jose.signJWT(claimsJSON: claims, jwkJSON: mismatched, provider: provider)
   }
   #expect(provider.calls == 0)
   provider.forge = true
   let jwk = try publicJWK(software, .p256)
-  #expect(throws: ReallyMeJOSEError.jose(branch: .primitive, reason: .jwtSigningKeyMismatch)) {
+  #expect(throws: ReallyMeJOSEError.jose(reason: .jwtSigningKeyMismatch)) {
     _ = try jose.signJWT(claimsJSON: claims, jwkJSON: jwk, provider: provider)
   }
   #expect(provider.calls == 1)
@@ -171,14 +171,14 @@ private final class CountingSignatureProvider: ReallyMeJOSESignatureProvider {
   #expect(Mirror(reflecting: provider).children.isEmpty)
   provider.close()
   provider.close()
-  #expect(throws: ReallyMeJOSEError.jose(branch: .provider, reason: .providerUnsupported)) {
+  #expect(throws: ReallyMeJOSEError.jose(reason: .providerUnsupported)) {
     _ = try provider.sign(message: [1])
   }
   #expect(secret == [UInt8](repeating: 23, count: 32))
 }
 
 @Test func malformedSecureEnclaveHandleHasNoSoftwareFallback() {
-  #expect(throws: ReallyMeJOSEError.jose(branch: .provider, reason: .providerUnsupported)) {
+  #expect(throws: ReallyMeJOSEError.jose(reason: .providerUnsupported)) {
     _ = try ReallyMeJOSECryptoSignatureProvider(secureEnclaveHandle: [])
   }
 }

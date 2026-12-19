@@ -98,7 +98,7 @@ private func encryptionResponses() throws -> (success: [UInt8], failure: [UInt8]
     return
   }
   #expect(
-    try sdkError(error) == .jose(branch: .provider, reason: .providerRandomnessUnavailable))
+    try sdkError(error) == .jose(reason: .providerRandomnessUnavailable))
   #expect(sequence.capacityChecks == [0, frames.success.count])
   #expect(sequence.writeAddress != nil)
   #expect(sequence.clearedAddress == sequence.writeAddress)

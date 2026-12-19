@@ -6,7 +6,7 @@ import ReallyMeJOSEProto
 
 /// Audit-safe Swift errors. No case contains secrets, PII, raw buffers, paths, or backend text.
 public enum ReallyMeJOSEError: Error, Sendable, Equatable {
-  case jose(branch: ReallyMeJOSEErrorBranch, reason: ReallyMeJOSEErrorReason)
+  case jose(reason: ReallyMeJOSEErrorReason)
   case unsupportedPlatform
   case nativeLibraryNotFound
   case nativeLibraryLoadFailed

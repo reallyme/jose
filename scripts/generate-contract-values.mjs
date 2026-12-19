@@ -197,7 +197,7 @@ use reallyme_jose_proto::generated::proto::reallyme::jose::v1::JoseErrorReason;
     limits.map(({ name, number }) => `  static let ${camel(name)}: ${name.endsWith("SECONDS") ? "UInt64" : "Int"} = ${swiftNumber(number)}`).join("\n") +
     "\n}\n\n/// Schema-derived stable reason codes without caller data.\npublic enum ReallyMeJOSEErrorReason: Int, Sendable, Equatable {\n" +
     reasons.map(({ name, number }) => `  case ${swift(name)} = ${number}`).join("\n") +
-    "\n\n  var branch: ReallyMeJOSEErrorBranch {\n    switch self {\n" +
+    "\n\n  /// The schema branch that owns this reason.\n  public var branch: ReallyMeJOSEErrorBranch {\n    switch self {\n" +
     reasons.map(({ name }) => `    case .${swift(name)}: .${branch(name)}`).join("\n") +
     "\n    }\n  }\n\n  func validate(branch: ReallyMeJOSEErrorBranch) throws(ReallyMeJOSEError) {\n    guard self.branch == branch else { throw .malformedProviderResponse }\n  }\n}\n";
   const kotlin = header + "package me.really.jose\n\ninternal object JoseContractValues {\n" +
@@ -226,7 +226,7 @@ use reallyme_jose_proto::generated::proto::reallyme::jose::v1::JoseErrorReason;
     swiftAlgorithms += `public enum ${sdkSwift}: Sendable, Equatable, CaseIterable {\n` + values.map(({ name }) => `  case ${swiftCase(name)}`).join("\n") +
       `\n\n  public init(contract: ReallyMeProto${schemaName}) throws(ReallyMeJOSEError) {\n    switch contract {\n` +
       values.map(({ name }) => `    case .${protoSwiftCase(name)}: self = .${swiftCase(name)}`).join("\n") +
-      "\n    default: throw .jose(branch: .provider, reason: .providerUnsupported)\n    }\n  }\n}\n\n" +
+      "\n    default: throw .jose(reason: .providerUnsupported)\n    }\n  }\n}\n\n" +
       `func proto${converter}(\n  _ value: ${sdkSwift}\n) -> ReallyMeProto${schemaName} {\n  switch value {\n` +
       values.map(({ name }) => `  case .${swiftCase(name)}: .${protoSwiftCase(name)}`).join("\n") + "\n  }\n}\n\n";
     kotlinAlgorithms += `public enum class ${sdkKotlin} {\n` + values.map(({ name }) => `    ${kotlinCase(name)},`).join("\n") +

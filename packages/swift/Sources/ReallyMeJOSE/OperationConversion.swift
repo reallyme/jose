@@ -9,7 +9,7 @@ func protoJWTHeaderPolicy(
   _ value: ReallyMeJOSEJWTHeaderPolicy
 ) throws(ReallyMeJOSEError) -> ReallyMeProtoJoseJwtHeaderValidationPolicy {
   guard value.acceptedTypValues.count <= JoseContractValues.acceptedTypeValues else {
-    throw .jose(branch: .primitive, reason: .commonResourceLimitExceeded)
+    throw .jose(reason: .commonResourceLimitExceeded)
   }
   var result = ReallyMeProtoJoseJwtHeaderValidationPolicy()
   result.allowMissingTyp = value.allowMissingTyp
@@ -22,7 +22,7 @@ func protoJWTClaimsPolicy(
   _ value: ReallyMeJOSEJWTClaimsPolicy
 ) throws(ReallyMeJOSEError) -> ReallyMeProtoJoseJwtTemporalValidationPolicy {
   if value.expectedIssuer == "" || value.expectedSubject == "" {
-    throw .jose(branch: .primitive, reason: .jwtInvalidVerificationPolicy)
+    throw .jose(reason: .jwtInvalidVerificationPolicy)
   }
   var result = ReallyMeProtoJoseJwtTemporalValidationPolicy()
   result.requireExp = value.requireExpiration

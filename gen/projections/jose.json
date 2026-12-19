@@ -27,7 +27,7 @@
     ],
     [
       "scripts/generate-contract-values.mjs",
-      "727af3c935de13ae4210de906da0d1c7553556f5632ac0cc6eda4ca1511bdcc9"
+      "66e2b58d76a2d5c34784091feb62cfd96e4812ffda1240094bb1a20b11b818c8"
     ],
     [
       "scripts/generate-jose-proto.mjs",
@@ -221,7 +221,7 @@
     ],
     [
       "packages/swift/Sources/ReallyMeJOSE/ContractAlgorithms.swift",
-      "8626a6d0d5fe2bef6ab93dd539c4a84758229c50ca6119f4d80db1143842d7e0"
+      "625a9b9d960d682004f13ad62b65627e0cf5b012cc39823476574a01da4aa4dc"
     ],
     [
       "packages/swift/Sources/ReallyMeJOSE/ContractMemory.swift",
@@ -229,7 +229,7 @@
     ],
     [
       "packages/swift/Sources/ReallyMeJOSE/ContractValues.swift",
-      "f4a092aa9338f23daf4bf45f4e3568c9c45f78a807681c92cd76966f50552e8f"
+      "437dd8ca60c5788586ddaeffce283ab11f1a11595420e7df40e433aa46f263c9"
     ],
     [
       "packages/swift/Sources/ReallyMeJOSE/ContractVerification.swift",

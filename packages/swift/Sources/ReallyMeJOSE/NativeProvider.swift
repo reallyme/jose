@@ -339,7 +339,7 @@ func executeOwnedNativeRequest(
 
 private func requireNativeRequestLimit(_ count: Int, limit: Int) throws(ReallyMeJOSEError) {
   guard count <= limit else {
-    throw ReallyMeJOSEError.jose(branch: .primitive, reason: .commonResourceLimitExceeded)
+    throw ReallyMeJOSEError.jose(reason: .commonResourceLimitExceeded)
   }
 }
 
@@ -416,7 +416,7 @@ private func throwTransportStatus(_ status: Int32) throws(ReallyMeJOSEError) {
   case NativeStatus.success:
     return
   case NativeStatus.providerError:
-    throw ReallyMeJOSEError.jose(branch: .provider, reason: .providerUnavailable)
+    throw ReallyMeJOSEError.jose(reason: .providerUnavailable)
   case NativeStatus.unsupportedABI:
     throw ReallyMeJOSEError.incompatibleABI
   case NativeStatus.callerError,

@@ -1506,7 +1506,8 @@ assertRawContains(
 );
 assertContains("packages/swift/Sources/ReallyMeJOSE/NativeProvider.swift", "rm_jose_zeroize_buffer");
 assertContains("packages/swift/Sources/ReallyMeJOSE/ContractValues.swift", "public enum ReallyMeJOSEErrorReason: Int");
-assertContains("packages/swift/Sources/ReallyMeJOSE/Errors.swift", "case jose(branch:");
+assertContains("packages/swift/Sources/ReallyMeJOSE/Errors.swift", "case jose(reason: ReallyMeJOSEErrorReason)");
+assertContains("packages/swift/Sources/ReallyMeJOSE/ContractValues.swift", "public var branch: ReallyMeJOSEErrorBranch");
 assertNotContains("packages/swift/Sources/ReallyMeJOSE/Errors.swift", "String");
 for (const file of listFiles("packages/swift/Sources/ReallyMeJOSE").filter((path) => path.endsWith(".swift"))) {
   const source = readText(file);

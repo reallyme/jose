@@ -43,7 +43,7 @@ public final class ReallyMeJOSECryptoSignatureProvider: ReallyMeJOSESignaturePro
     let slhSeedBytes = postQuantumSignature(algorithm)?.slhSeedBytes
     let secretKeyBytes = slhSeedBytes.map { $0 * 4 } ?? 32
     guard privateKey.count == secretKeyBytes else {
-      throw .jose(branch: .primitive, reason: .jwtInvalidJwk)
+      throw .jose(reason: .jwtInvalidJwk)
     }
     do {
       let suite = try cryptoAlgorithm(algorithm)
@@ -58,7 +58,7 @@ public final class ReallyMeJOSECryptoSignatureProvider: ReallyMeJOSESignaturePro
       ReallyMeJOSEMemory.clearOwned(&returnedSecret)
       self.boundPublicKey = publicKey
     } catch {
-      throw .jose(branch: .provider, reason: .providerUnsupported)
+      throw .jose(reason: .providerUnsupported)
     }
     self.algorithm = algorithm
     self.crypto = crypto
@@ -69,13 +69,13 @@ public final class ReallyMeJOSECryptoSignatureProvider: ReallyMeJOSESignaturePro
   /// Adopts an existing Secure Enclave signing handle; private material remains in the keychain.
   public init(secureEnclaveHandle: [UInt8]) throws(ReallyMeJOSEError) {
     guard secureEnclaveHandle.count <= JoseContractValues.compactBytes else {
-      throw .jose(branch: .primitive, reason: .commonResourceLimitExceeded)
+      throw .jose(reason: .commonResourceLimitExceeded)
     }
     do {
       boundPublicKey = try ReallyMeP256SecureEnclaveEcdsa.derivePublicKey(
         privateKeyHandle: secureEnclaveHandle)
     } catch {
-      throw .jose(branch: .provider, reason: .providerUnsupported)
+      throw .jose(reason: .providerUnsupported)
     }
     algorithm = .es256
     crypto = ReallyMeCrypto()
@@ -86,7 +86,7 @@ public final class ReallyMeJOSECryptoSignatureProvider: ReallyMeJOSESignaturePro
   public func sign(message: [UInt8]) throws(ReallyMeJOSEError) -> [UInt8] {
     lock.lock()
     defer { lock.unlock() }
-    guard !closed else { throw .jose(branch: .provider, reason: .providerUnsupported) }
+    guard !closed else { throw .jose(reason: .providerUnsupported) }
     var keyBytes = Array(key)
     defer { ReallyMeJOSEMemory.clearOwned(&keyBytes) }
     do {
@@ -95,7 +95,7 @@ public final class ReallyMeJOSECryptoSignatureProvider: ReallyMeJOSESignaturePro
       }
       return try crypto.sign(cryptoAlgorithm(algorithm), message: message, secretKey: keyBytes)
     } catch {
-      throw .jose(branch: .provider, reason: .providerUnsupported)
+      throw .jose(reason: .providerUnsupported)
     }
   }
 
@@ -121,7 +121,7 @@ private func cryptoAlgorithm(_ algorithm: ReallyMeJOSESignatureAlgorithm)
   default:
     guard let suite = postQuantumSignature(algorithm),
       let selected = ReallyMeSignatureAlgorithm(rawValue: suite.name)
-    else { throw .jose(branch: .provider, reason: .providerUnsupported) }
+    else { throw .jose(reason: .providerUnsupported) }
     return selected
   }
 }

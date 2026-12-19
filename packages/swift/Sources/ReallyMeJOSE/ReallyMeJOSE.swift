@@ -160,7 +160,7 @@ public struct ReallyMeJOSE: Sendable {
     try requireAggregateInput([
       claimsJSON.count, jwkJSON.count, privateKey.count, headerOptions?.type?.utf8.count ?? 0,
     ])
-    if headerOptions?.type == "" { throw .jose(branch: .primitive, reason: .jwtInvalidHeader) }
+    if headerOptions?.type == "" { throw .jose(reason: .jwtInvalidHeader) }
     var operation = ReallyMeProtoJoseJwtSignRequest()
     operation.claimsJson = ReallyMeJOSEMemory.ownedData(claimsJSON)
     operation.jwkJson = ReallyMeJOSEMemory.ownedData(jwkJSON)
@@ -386,7 +386,6 @@ public struct ReallyMeJOSE: Sendable {
       let (sum, overflow) = aggregate.addingReportingOverflow(length)
       guard overflow == false, sum <= provider.maximumBinaryRequestBytes else {
         throw ReallyMeJOSEError.jose(
-          branch: .primitive,
           reason: .commonResourceLimitExceeded
         )
       }

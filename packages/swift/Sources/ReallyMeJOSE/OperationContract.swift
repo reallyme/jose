@@ -37,5 +37,5 @@ func sdkError(_ error: ReallyMeProtoJoseError) throws(ReallyMeJOSEError) -> Real
     throw ReallyMeJOSEError.malformedProviderResponse
   }
   try reason.validate(branch: branch)
-  return .jose(branch: branch, reason: reason)
+  return .jose(reason: reason)
 }

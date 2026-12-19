@@ -10,7 +10,7 @@ import Testing
 
 @Test func sdkErrorsExposeSchemaCodes() {
   let cases: [(ReallyMeJOSEError, ReallyMeProtoJoseSdkErrorCode)] = [
-    (.jose(branch: .primitive, reason: .jwsInvalidSignature), .joseFailure),
+    (.jose(reason: .jwsInvalidSignature), .joseFailure),
     (.unsupportedPlatform, .unsupportedPlatform),
     (.nativeLibraryNotFound, .nativeLibraryNotFound),
     (.nativeLibraryLoadFailed, .nativeLibraryLoadFailed),
@@ -215,7 +215,7 @@ private final class WipeObservation: @unchecked Sendable {
     "eyJhbGciOiJFZERTQSJ9.cmVhbGx5bWUtY29uZm9ybWFuY2UtY2lk.V-aqJPOjWYJ7P8hK-oyiqUsjO1kjXPsUp7YbXcTu2oXEJtElJoidqgSomnnsVBdING1fzza_rZwkdaE1RRYGDg"
   try jose.verifyJWS(algorithm: .edDSA, compact: compact, publicKey: publicKey)
 
-  #expect(throws: ReallyMeJOSEError.jose(branch: .primitive, reason: .jwsInvalidSignature)) {
+  #expect(throws: ReallyMeJOSEError.jose(reason: .jwsInvalidSignature)) {
     try jose.verifyJWS(
       algorithm: .edDSA,
       compact: compact.replacingOccurrences(of: "V-aq", with: "A-aq"),
@@ -344,12 +344,12 @@ private final class WipeObservation: @unchecked Sendable {
     verification: .temporalOnly(temporal(1_720_000_000)))
   defer { ReallyMeJOSEMemory.clearOwned(&timeOnly) }
   #expect(timeOnly == claims)
-  #expect(throws: ReallyMeJOSEError.jose(branch: .primitive, reason: .jwtExpired)) {
+  #expect(throws: ReallyMeJOSEError.jose(reason: .jwtExpired)) {
     try jose.verifyJWT(
       compact: compact, jwkJSON: jwk, publicKey: publicKey,
       verification: .temporalOnly(temporal(1_720_000_200)))
   }
-  #expect(throws: ReallyMeJOSEError.jose(branch: .primitive, reason: .jwtInvalidVerificationTime)) {
+  #expect(throws: ReallyMeJOSEError.jose(reason: .jwtInvalidVerificationTime)) {
     try jose.verifyJWT(
       compact: compact, jwkJSON: jwk, publicKey: publicKey,
       verification: .temporalOnly(temporal(0)))
@@ -357,7 +357,7 @@ private final class WipeObservation: @unchecked Sendable {
   for (issuer, subject) in [("", nil), (nil, "")] {
     #expect(
       throws: ReallyMeJOSEError.jose(
-        branch: .primitive, reason: .jwtInvalidVerificationPolicy
+        reason: .jwtInvalidVerificationPolicy
       )
     ) {
       try jose.verifyJWT(
@@ -368,7 +368,7 @@ private final class WipeObservation: @unchecked Sendable {
   }
   #expect(
     throws: ReallyMeJOSEError.jose(
-      branch: .primitive, reason: .jwtSubjectMismatch
+      reason: .jwtSubjectMismatch
     )
   ) {
     try jose.verifyJWT(
@@ -383,7 +383,6 @@ private final class WipeObservation: @unchecked Sendable {
   let oversized = String(repeating: "a", count: 1_398_104)
   #expect(
     throws: ReallyMeJOSEError.jose(
-      branch: .primitive,
       reason: .commonResourceLimitExceeded
     )
   ) {
@@ -407,6 +406,7 @@ private final class WipeObservation: @unchecked Sendable {
     (.backend, .backendInternal, .backendInternal),
   ]
   for (expectedBranch, protoReason, reason) in cases {
+    #expect(reason.branch == expectedBranch)
     for branch in [ReallyMeJOSEErrorBranch.primitive, .provider, .backend] {
       var error = ReallyMeProtoJoseError()
       switch branch {
@@ -425,7 +425,7 @@ private final class WipeObservation: @unchecked Sendable {
       }
       let expected: ReallyMeJOSEError =
         branch == expectedBranch
-        ? .jose(branch: branch, reason: reason) : .malformedProviderResponse
+        ? .jose(reason: reason) : .malformedProviderResponse
       #expect(throws: expected) {
         throw try sdkError(error)
       }
@@ -452,20 +452,20 @@ private final class WipeObservation: @unchecked Sendable {
       try ReallyMeJOSEJWECompressionAlgorithm(contract: protoCompressionAlgorithm(value)) == value)
   }
   for raw in [0, -1, Int(Int32.max)] {
-    #expect(throws: ReallyMeJOSEError.jose(branch: .provider, reason: .providerUnsupported)) {
+    #expect(throws: ReallyMeJOSEError.jose(reason: .providerUnsupported)) {
       _ = try ReallyMeJOSESignatureAlgorithm(
         contract: ReallyMeProtoJoseSignatureAlgorithm(rawValue: raw) ?? .UNRECOGNIZED(raw))
     }
-    #expect(throws: ReallyMeJOSEError.jose(branch: .provider, reason: .providerUnsupported)) {
+    #expect(throws: ReallyMeJOSEError.jose(reason: .providerUnsupported)) {
       _ = try ReallyMeJOSEJWEKeyManagementAlgorithm(
         contract: ReallyMeProtoJoseJweKeyManagementAlgorithm(rawValue: raw) ?? .UNRECOGNIZED(raw))
     }
-    #expect(throws: ReallyMeJOSEError.jose(branch: .provider, reason: .providerUnsupported)) {
+    #expect(throws: ReallyMeJOSEError.jose(reason: .providerUnsupported)) {
       _ = try ReallyMeJOSEJWEContentEncryptionAlgorithm(
         contract: ReallyMeProtoJoseJweContentEncryptionAlgorithm(rawValue: raw)
           ?? .UNRECOGNIZED(raw))
     }
-    #expect(throws: ReallyMeJOSEError.jose(branch: .provider, reason: .providerUnsupported)) {
+    #expect(throws: ReallyMeJOSEError.jose(reason: .providerUnsupported)) {
       _ = try ReallyMeJOSEJWECompressionAlgorithm(
         contract: ReallyMeProtoJoseJweCompressionAlgorithm(rawValue: raw) ?? .UNRECOGNIZED(raw))
     }
@@ -487,8 +487,7 @@ private final class WipeObservation: @unchecked Sendable {
     ReallyMeJOSEJWTHeaderPolicy(
       allowMissingTyp: false, allowEmbeddedKeyHeader: false,
       acceptedTypValues: Array(repeating: "JWT", count: limit)))
-  #expect(throws: ReallyMeJOSEError.jose(branch: .primitive, reason: .commonResourceLimitExceeded))
-  {
+  #expect(throws: ReallyMeJOSEError.jose(reason: .commonResourceLimitExceeded)) {
     _ = try protoJWTHeaderPolicy(
       ReallyMeJOSEJWTHeaderPolicy(
         allowMissingTyp: false, allowEmbeddedKeyHeader: false,
