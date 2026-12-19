@@ -241,6 +241,28 @@ class NativeProviderSecurityTest {
                 .setFlags(AclEntryFlag.INHERIT_ONLY)
                 .build()
         assertFalse(NativeExtractionPolicy.isUntrustedAclMutation(inheritedOnly, currentUser, false))
+        assertFalse(NativeExtractionPolicy.isUntrustedAclMutation(inheritedOnly, currentUser, true))
+
+        val inheritableOnRoot =
+            AclEntry
+                .newBuilder()
+                .setType(AclEntryType.ALLOW)
+                .setPrincipal(untrusted)
+                .setPermissions(AclEntryPermission.WRITE_DATA)
+                .setFlags(AclEntryFlag.INHERIT_ONLY, AclEntryFlag.DIRECTORY_INHERIT)
+                .build()
+        assertFalse(NativeExtractionPolicy.isUntrustedAclMutation(inheritableOnRoot, currentUser, false))
+        assertTrue(NativeExtractionPolicy.isUntrustedAclMutation(inheritableOnRoot, currentUser, true))
+
+        val fileInheritableOnRoot =
+            AclEntry
+                .newBuilder()
+                .setType(AclEntryType.ALLOW)
+                .setPrincipal(untrusted)
+                .setPermissions(AclEntryPermission.WRITE_DATA)
+                .setFlags(AclEntryFlag.INHERIT_ONLY, AclEntryFlag.FILE_INHERIT)
+                .build()
+        assertTrue(NativeExtractionPolicy.isUntrustedAclMutation(fileInheritableOnRoot, currentUser, true))
     }
 
     @Test
@@ -275,5 +297,14 @@ class NativeProviderSecurityTest {
                 }
             assertFalse(NativeExtractionPolicy.isTrustedAclPrincipal(other, currentUser))
         }
+        val localizedAdmins = UserPrincipal { "VORDEFINIERT\\Administratoren" }
+        assertFalse(NativeExtractionPolicy.isTrustedAclPrincipal(localizedAdmins, currentUser))
+        assertTrue(
+            NativeExtractionPolicy.isTrustedAclPrincipal(
+                localizedAdmins,
+                currentUser,
+                setOf(localizedAdmins),
+            ),
+        )
     }
 }

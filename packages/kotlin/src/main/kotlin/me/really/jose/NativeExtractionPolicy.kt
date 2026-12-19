@@ -136,6 +136,7 @@ internal object NativeExtractionPolicy {
     }
 
     private fun hasSecureAclAncestors(root: Path, currentUser: UserPrincipal): Boolean {
+        val trustedPrincipals = resolveTrustedWindowsPrincipals(root)
         var ancestor: Path? = root
         var isExtractionRoot = true
         while (ancestor != null) {
@@ -146,7 +147,7 @@ internal object NativeExtractionPolicy {
                     LinkOption.NOFOLLOW_LINKS,
                 ) ?: return false
             if (!Files.isDirectory(ancestor, LinkOption.NOFOLLOW_LINKS) ||
-                !isSecureAclDirectory(view, currentUser, isExtractionRoot)
+                !isSecureAclDirectory(view, currentUser, isExtractionRoot, trustedPrincipals)
             ) {
                 return false
             }
@@ -156,13 +157,35 @@ internal object NativeExtractionPolicy {
         return true
     }
 
+    private fun resolveTrustedWindowsPrincipals(root: Path): Set<UserPrincipal> {
+        val lookup = root.fileSystem.userPrincipalLookupService
+        val wellKnownSids =
+            listOf(
+                "S-1-5-32-544",
+                "S-1-5-18",
+                "S-1-5-80-956008885-3418522649-1831038044-1853292631-2271478464",
+            )
+        val resolved = LinkedHashSet<UserPrincipal>(wellKnownSids.size)
+        for (sid in wellKnownSids) {
+            try {
+                resolved.add(lookup.lookupPrincipalByName(sid))
+            } catch (_: IOException) {
+                // Skip unavailable SIDs; name/SID fallback remains active below.
+            } catch (_: UnsupportedOperationException) {
+                break
+            }
+        }
+        return resolved
+    }
+
     private fun isSecureAclDirectory(
         view: AclFileAttributeView,
         currentUser: UserPrincipal,
         isExtractionRoot: Boolean,
+        trustedPrincipals: Set<UserPrincipal>,
     ): Boolean {
         val owner = view.owner
-        if (!isTrustedAclPrincipal(owner, currentUser)) {
+        if (!isTrustedAclPrincipal(owner, currentUser, trustedPrincipals)) {
             return false
         }
         // Windows commonly permits users to create siblings under a profile
@@ -170,7 +193,7 @@ internal object NativeExtractionPolicy {
         // The extraction root itself must forbid all untrusted creation because
         // its new child briefly inherits that root's ACL before restriction.
         return view.acl.none { entry ->
-            isUntrustedAclMutation(entry, currentUser, isExtractionRoot)
+            isUntrustedAclMutation(entry, currentUser, isExtractionRoot, trustedPrincipals)
         }
     }
 
@@ -178,11 +201,24 @@ internal object NativeExtractionPolicy {
         entry: AclEntry,
         currentUser: UserPrincipal,
         isExtractionRoot: Boolean,
+        trustedPrincipals: Set<UserPrincipal> = emptySet(),
     ): Boolean {
-        if (entry.type() != AclEntryType.ALLOW || AclEntryFlag.INHERIT_ONLY in entry.flags()) {
+        if (entry.type() != AclEntryType.ALLOW) {
             return false
         }
-        if (isTrustedAclPrincipal(entry.principal(), currentUser)) {
+        val flags = entry.flags()
+        if (AclEntryFlag.INHERIT_ONLY in flags) {
+            // An INHERIT_ONLY ACE on an ancestor does not grant permissions on
+            // the ancestor itself. On the extraction root, however, an inheritable
+            // ACE propagates onto our newly created child directory before we
+            // restrict its ACL.
+            val propagatesToChild =
+                AclEntryFlag.DIRECTORY_INHERIT in flags || AclEntryFlag.FILE_INHERIT in flags
+            if (!isExtractionRoot || !propagatesToChild) {
+                return false
+            }
+        }
+        if (isTrustedAclPrincipal(entry.principal(), currentUser, trustedPrincipals)) {
             return false
         }
         val mutatingPermissions =
@@ -196,12 +232,17 @@ internal object NativeExtractionPolicy {
 
     // A short account name can occur in several domains. Compare filesystem
     // principals directly and never infer trust from a display description.
-    internal fun isTrustedAclPrincipal(principal: UserPrincipal, currentUser: UserPrincipal): Boolean {
-        if (principal == currentUser) return true
+    internal fun isTrustedAclPrincipal(
+        principal: UserPrincipal,
+        currentUser: UserPrincipal,
+        trustedPrincipals: Set<UserPrincipal> = emptySet(),
+    ): Boolean {
+        if (principal == currentUser || principal in trustedPrincipals) return true
         return when (principal.name.lowercase(Locale.ROOT)) {
             "builtin\\administrators", "s-1-5-32-544",
             "nt authority\\system", "s-1-5-18",
             "nt service\\trustedinstaller",
+            "s-1-5-80-956008885-3418522649-1831038044-1853292631-2271478464",
             -> true
             else -> false
         }

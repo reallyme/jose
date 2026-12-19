@@ -20,56 +20,70 @@ internal fun signExternalJws(
     payload: ByteArray,
     provider: ReallyMeJoseSignatureProvider,
     embedded: Boolean,
-): String =
-    withOwned(header, payload, providerValue { provider.publicKey }) { owned ->
-        val algorithm = providerValue { provider.algorithm }
-        val jws =
-            JoseJwsSignWithProviderRequest
-                .newBuilder()
-                .setProtectedHeaderJson(wrap(owned[0]))
-                .setPayload(wrap(owned[1]))
-                .setAllowEmbeddedJwk(embedded)
-                .setAlgorithm(externalAlgorithm(algorithm))
-                .build()
-        val input =
-            JoseExternalSignatureInput
-                .newBuilder()
-                .setJws(jws)
-                .setPublicKey(wrap(owned[2]))
-                .build()
-        signExternal(input, algorithm, provider)
+): String {
+    val publicKey = providerValue { provider.publicKey }
+    return try {
+        withOwned(header, payload, publicKey) { owned ->
+            val algorithm = providerValue { provider.algorithm }
+            val jws =
+                JoseJwsSignWithProviderRequest
+                    .newBuilder()
+                    .setProtectedHeaderJson(wrap(owned[0]))
+                    .setPayload(wrap(owned[1]))
+                    .setAllowEmbeddedJwk(embedded)
+                    .setAlgorithm(externalAlgorithm(algorithm))
+                    .build()
+            val input =
+                JoseExternalSignatureInput
+                    .newBuilder()
+                    .setJws(jws)
+                    .setPublicKey(wrap(owned[2]))
+                    .build()
+            signExternal(input, algorithm, provider)
+        }
+    } finally {
+        publicKey.fill(0)
     }
+}
 
 internal fun signExternalJwt(
     claims: ByteArray,
     jwk: ByteArray,
     provider: ReallyMeJoseSignatureProvider,
     header: ReallyMeJoseJwtHeaderOptions?,
-): String =
-    withOwned(claims, jwk, providerValue { provider.publicKey }) { owned ->
-        val algorithm = providerValue { provider.algorithm }
-        val jwt =
-            JoseJwtSignWithProviderRequest
-                .newBuilder()
-                .setClaimsJson(wrap(owned[0]))
-                .setJwkJson(wrap(owned[1]))
-        if (header != null) {
-            if (header.type == "") throw ReallyMeJoseException.InvalidInput()
-            val options = JoseJwtHeaderEncodeOptions.newBuilder()
-            header.type?.let {
-                utf8Length(it)
-                options.setTyp(it)
+): String {
+    val publicKey = providerValue { provider.publicKey }
+    return try {
+        withOwned(claims, jwk, publicKey) { owned ->
+            val algorithm = providerValue { provider.algorithm }
+            val jwt =
+                JoseJwtSignWithProviderRequest
+                    .newBuilder()
+                    .setClaimsJson(wrap(owned[0]))
+                    .setJwkJson(wrap(owned[1]))
+            if (header != null) {
+                if (header.type == "") {
+                    throw ReallyMeJoseException.JoseFailure(ReallyMeJoseErrorReason.JWT_INVALID_HEADER)
+                }
+                val options = JoseJwtHeaderEncodeOptions.newBuilder()
+                header.type?.let {
+                    utf8Length(it)
+                    options.setTyp(it)
+                }
+                jwt.setHeaderOptions(options)
             }
-            jwt.setHeaderOptions(options)
+            val input =
+                JoseExternalSignatureInput
+                    .newBuilder()
+                    .setJwt(jwt)
+                    .setPublicKey(wrap(owned[2]))
+                    .build()
+            signExternal(input, algorithm, provider)
         }
-        val input =
-            JoseExternalSignatureInput
-                .newBuilder()
-                .setJwt(jwt)
-                .setPublicKey(wrap(owned[2]))
-                .build()
-        signExternal(input, algorithm, provider)
+    } finally {
+        publicKey.fill(0)
     }
+}
 
 private fun signExternal(
     input: JoseExternalSignatureInput,
@@ -102,6 +116,9 @@ private fun signExternal(
     try {
         val signature = providerValue { provider.sign(message) }
         try {
+            if (signature.size > ReallyMeJoseRustNativeProvider.binaryRequestLimit()) {
+                throw resourceLimit()
+            }
             val complete =
                 JoseExternalSignatureCompleteRequest
                     .newBuilder()
@@ -135,6 +152,8 @@ private fun signExternal(
 private inline fun <T : Any> providerValue(action: () -> T?): T =
     try {
         action() ?: throw providerFailure()
+    } catch (error: ReallyMeJoseException) {
+        throw error
     } catch (_: Exception) {
         throw providerFailure()
     }

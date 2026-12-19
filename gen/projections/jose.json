@@ -75,7 +75,7 @@
     ],
     [
       "scripts/generate-sdk-models.mjs",
-      "66e70a8070d9603d942c69112858533e6ff5c1d2213038fccab885dc8ac7f02f"
+      "6bb5d0ff5537db220aedc617b66346b4f95855c8c65b4bf812d501195847abab"
     ],
     [
       "scripts/generate-sdk-verification.mjs",
@@ -417,7 +417,7 @@
     ],
     [
       "packages/kotlin/src/main/kotlin/me/really/jose/Domain.kt",
-      "25f8ccc4a9491633a5b1123ccb1b29c2d42389854a47eb734ab2d075aea11b29"
+      "a3d75865d129ef106a9f80afeb48dead31c3129586585c4cd6a2854efe22179c"
     ],
     [
       "packages/swift/Sources/ReallyMeJOSE/ClearJweMemory.swift",

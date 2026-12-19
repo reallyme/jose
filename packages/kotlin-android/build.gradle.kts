@@ -376,6 +376,13 @@ android {
     }
 }
 
+tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {
+    compilerOptions {
+        allWarningsAsErrors.set(true)
+        freeCompilerArgs.add("-Xexplicit-api=strict")
+    }
+}
+
 dependencies {
     // Strict bounds survive Gradle conflict resolution and publish as Maven ranges.
     implementation("me.really:crypto-android") { version { strictly("[0.5.7,0.6.0)") } }
@@ -487,7 +494,7 @@ tasks.named("preBuild") {
 tasks.register("verifyReleaseAarContainsJniLibs") {
     group = "verification"
     description = "Verifies that the release AAR contains the expected jniLibs entries."
-    dependsOn(generateAndroidNativeManifest, "bundleReleaseAar")
+    dependsOn(generateAndroidNativeManifest, verifyAndroidJniLibs, "bundleReleaseAar")
     doLast {
         val aarFiles =
             layout.buildDirectory

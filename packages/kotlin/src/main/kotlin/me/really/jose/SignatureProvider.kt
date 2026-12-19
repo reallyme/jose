@@ -79,6 +79,9 @@ public class ReallyMeJoseCryptoSignatureProvider private constructor(
                         pair.publicKey.fill(0)
                     }
                 return ReallyMeJoseCryptoSignatureProvider(algorithm, secret, publicKey)
+            } catch (error: ReallyMeJoseException.InvalidInput) {
+                secret.fill(0)
+                throw error
             } catch (_: Exception) {
                 secret.fill(0)
                 throw providerFailure()

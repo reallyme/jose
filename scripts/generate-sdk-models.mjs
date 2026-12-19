@@ -115,15 +115,26 @@ function kotlinRecord(name, fields) {
   if (name.endsWith("JweHeaderPolicy")) {
     lines.push(") : AutoCloseable {", `    private val ownedAgreementPartyUInfo: ByteArray? = expectedAgreementPartyUInfo?.copyOf()
     private val ownedAgreementPartyVInfo: ByteArray? = expectedAgreementPartyVInfo?.copyOf()
+    private var closed: Boolean = false
     public val allowedCompressionAlgorithms: List<ReallyMeJoseJweCompressionAlgorithm> =
         allowedCompressionAlgorithms.toList()
 
-    internal fun agreementPartyUInfoCopy(): ByteArray? = ownedAgreementPartyUInfo?.copyOf()
+    @Synchronized
+    internal fun agreementPartyUInfoCopy(): ByteArray? {
+        if (closed) throw ReallyMeJoseException.InvalidInput()
+        return ownedAgreementPartyUInfo?.copyOf()
+    }
 
-    internal fun agreementPartyVInfoCopy(): ByteArray? = ownedAgreementPartyVInfo?.copyOf()
+    @Synchronized
+    internal fun agreementPartyVInfoCopy(): ByteArray? {
+        if (closed) throw ReallyMeJoseException.InvalidInput()
+        return ownedAgreementPartyVInfo?.copyOf()
+    }
 
     /** Clears the policy's owned party-information copies. */
+    @Synchronized
     override fun close() {
+        closed = true
         ownedAgreementPartyUInfo?.fill(0)
         ownedAgreementPartyVInfo?.fill(0)
     }`, "}");

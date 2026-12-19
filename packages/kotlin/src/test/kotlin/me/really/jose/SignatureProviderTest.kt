@@ -268,7 +268,40 @@ class SignatureProviderTest {
                     assertEquals(null, failure.cause)
                     assertTrue(!failure.toString().contains("synthetic backend detail"))
                 }
+                val p256Jwk =
+                    ReallyMeJwk
+                        .toJcs(ReallyMeJwk.toJwk(ReallyMeJwkAlgorithm.P256, software.publicKey))
+                        .toByteArray()
+                val emptyTyp =
+                    assertFailsWith<ReallyMeJoseException.JoseFailure> {
+                        ReallyMeJose.signJwt(
+                            """{"sub":"synthetic"}""".toByteArray(),
+                            p256Jwk,
+                            software,
+                            ReallyMeJoseJwtHeaderOptions(type = ""),
+                        )
+                    }
+                assertEquals(ReallyMeJoseErrorReason.JWT_INVALID_HEADER, emptyTyp.reason)
+
+                val joseErrorProvider =
+                    object : ReallyMeJoseSignatureProvider by software {
+                        override fun sign(message: ByteArray): ByteArray =
+                            throw ReallyMeJoseException.JoseFailure(ReallyMeJoseErrorReason.PROVIDER_UNAVAILABLE)
+                    }
+                val propagated =
+                    assertFailsWith<ReallyMeJoseException.JoseFailure> {
+                        ReallyMeJose.signJws("""{"alg":"ES256"}""".toByteArray(), byteArrayOf(1), joseErrorProvider)
+                    }
+                assertEquals(ReallyMeJoseErrorReason.PROVIDER_UNAVAILABLE, propagated.reason)
             }
+        val policy = ReallyMeJoseJweHeaderPolicy(expectedAgreementPartyUInfo = byteArrayOf(1, 2, 3))
+        policy.close()
+        assertFailsWith<ReallyMeJoseException.InvalidInput> {
+            policy.agreementPartyUInfoCopy()
+        }
+        assertFailsWith<ReallyMeJoseException.InvalidInput> {
+            policy.agreementPartyVInfoCopy()
+        }
     }
 
     private class RecordingProvider(val software: ReallyMeJoseCryptoSignatureProvider) : ReallyMeJoseSignatureProvider {

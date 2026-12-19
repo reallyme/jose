@@ -29,39 +29,46 @@ class ContractParityTest {
             assertEquals(value, ReallyMeJoseJweCompressionAlgorithm.fromContract(protoCompressionAlgorithm(value)))
         }
         for (raw in listOf(0, -1, Int.MAX_VALUE)) {
-            val attempts: List<() -> Unit> =
+            val attempts: List<Pair<ReallyMeJoseErrorReason, () -> Unit>> =
                 listOf(
-                    {
+                    ReallyMeJoseErrorReason.PROVIDER_UNSUPPORTED to {
                         ReallyMeJoseSignatureAlgorithm.fromContract(
                             me.really.jose.v1.JoseSignatureAlgorithm
                                 .forNumber(raw),
                         )
                     },
-                    {
+                    ReallyMeJoseErrorReason.PROVIDER_UNSUPPORTED to {
                         ReallyMeJoseJweKeyManagementAlgorithm
                             .fromContract(
                                 me.really.jose.v1.JoseJweKeyManagementAlgorithm
                                     .forNumber(raw),
                             )
                     },
-                    {
+                    ReallyMeJoseErrorReason.PROVIDER_UNSUPPORTED to {
                         ReallyMeJoseJweContentEncryptionAlgorithm
                             .fromContract(
                                 me.really.jose.v1.JoseJweContentEncryptionAlgorithm
                                     .forNumber(raw),
                             )
                     },
-                    {
+                    ReallyMeJoseErrorReason.JWE_UNSUPPORTED_COMPRESSION_ALGORITHM to {
                         ReallyMeJoseJweCompressionAlgorithm
                             .fromContract(
                                 me.really.jose.v1.JoseJweCompressionAlgorithm
                                     .forNumber(raw),
                             )
                     },
+                    ReallyMeJoseErrorReason.BACKEND_INTERNAL to {
+                        ReallyMeJoseErrorBranch
+                            .fromContract(
+                                me.really.jose.v1.JoseErrorBranch
+                                    .forNumber(raw),
+                            )
+                    },
                 )
-            for (attempt in attempts) {
+            for ((expectedReason, attempt) in attempts) {
                 val failure = assertFailsWith<ReallyMeJoseException.JoseFailure> { attempt() }
-                assertEquals(ReallyMeJoseErrorReason.PROVIDER_UNSUPPORTED, failure.reason)
+                assertEquals(expectedReason, failure.reason)
             }
         }
     }

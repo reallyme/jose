@@ -42,6 +42,7 @@ public object ReallyMeJoseRustNativeProvider {
     // JNI symbols before the ABI probe fails. Another image cannot undo that.
     private enum class LoadState { AVAILABLE, LOADING, REJECTED, READY }
 
+    @Volatile
     private var state: LoadState = LoadState.AVAILABLE
 
     @Volatile
@@ -65,8 +66,13 @@ public object ReallyMeJoseRustNativeProvider {
         }
     }
 
-    @Synchronized
     internal fun requireLoaded() {
+        if (state == LoadState.READY) return
+        requireLoadedSlow()
+    }
+
+    @Synchronized
+    private fun requireLoadedSlow() {
         when (state) {
             LoadState.READY -> return
             LoadState.AVAILABLE -> Unit
@@ -388,20 +394,19 @@ public object ReallyMeJoseRustNativeProvider {
         if (!isCompatibleAbiVersion(ReallyMeJoseNative.abiVersionNative())) {
             return false
         }
-        val inputLimit = ReallyMeJoseNative.maxRequestBytesNative()
-        val outputLimit = ReallyMeJoseNative.maxJsonRequestBytesNative()
-        val operationLimit = ReallyMeJoseNative.maxResponseBytesNative()
+        val binaryRequestLimit = ReallyMeJoseNative.maxRequestBytesNative()
+        val jsonRequestLimit = ReallyMeJoseNative.maxJsonRequestBytesNative()
+        val responseLimit = ReallyMeJoseNative.maxResponseBytesNative()
         if (
-            !isValidNativeLimit(inputLimit) ||
-            !isValidNativeLimit(outputLimit) ||
-            !isValidNativeLimit(operationLimit) ||
-            operationLimit > outputLimit
+            !isValidNativeLimit(binaryRequestLimit) ||
+            !isValidNativeLimit(jsonRequestLimit) ||
+            !isValidNativeLimit(responseLimit)
         ) {
             return false
         }
-        maxRequestBytes = inputLimit.toInt()
-        maxJsonRequestBytes = outputLimit.toInt()
-        maxResponseBytes = operationLimit.toInt()
+        maxRequestBytes = binaryRequestLimit.toInt()
+        maxJsonRequestBytes = jsonRequestLimit.toInt()
+        maxResponseBytes = responseLimit.toInt()
         return true
     }
 

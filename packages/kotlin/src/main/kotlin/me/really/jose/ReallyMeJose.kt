@@ -182,7 +182,16 @@ public object ReallyMeJose {
         verification: ReallyMeJoseJwtVerification,
     ): ByteArray =
         withOwned(jwkJson, publicKey) { owned ->
-            requireAggregate(utf8Length(compact), owned[0].size, owned[1].size)
+            val lengths = mutableListOf(utf8Length(compact), owned[0].size, owned[1].size)
+            if (headerPolicy != null) {
+                for (type in headerPolicy.acceptedTypeValues) lengths.add(utf8Length(type))
+            }
+            if (verification is ReallyMeJoseJwtVerification.Claims) {
+                lengths.add(utf8Length(verification.policy.expectedAudience))
+                verification.policy.expectedIssuer?.let { lengths.add(utf8Length(it)) }
+                verification.policy.expectedSubject?.let { lengths.add(utf8Length(it)) }
+            }
+            requireAggregate(*lengths.toIntArray())
             val builder =
                 JoseJwtVerifyRequest
                     .newBuilder()
@@ -269,9 +278,19 @@ public object ReallyMeJose {
         headerPolicy: ReallyMeJoseJweHeaderPolicy? = null,
     ): ByteArray =
         withOwned(key) { owned ->
-            requireAggregate(utf8Length(compact), owned[0].size)
             val policyOwned = mutableListOf<ByteArray>()
             try {
+                val convertedPolicy =
+                    headerPolicy?.let { protoJweHeaderPolicy(it, policyOwned) }
+                val lengths = mutableListOf(utf8Length(compact), owned[0].size)
+                if (headerPolicy != null) {
+                    headerPolicy.expectedKeyIdentifier?.let { lengths.add(utf8Length(it)) }
+                    headerPolicy.expectedType?.let { lengths.add(utf8Length(it)) }
+                    headerPolicy.expectedContentType?.let { lengths.add(utf8Length(it)) }
+                    lengths.add(headerPolicy.allowedCompressionAlgorithms.size)
+                }
+                for (bytes in policyOwned) lengths.add(bytes.size)
+                requireAggregate(*lengths.toIntArray())
                 val builder =
                     JoseJweDecryptRequest
                         .newBuilder()
@@ -279,7 +298,7 @@ public object ReallyMeJose {
                         .setKeyManagementAlgorithm(protoKeyManagementAlgorithm(keyManagementAlgorithm))
                         .setContentEncryptionAlgorithm(protoContentEncryptionAlgorithm(contentEncryptionAlgorithm))
                         .setKey(wrap(owned[0]))
-                if (headerPolicy != null) builder.setHeaderPolicy(protoJweHeaderPolicy(headerPolicy, policyOwned))
+                if (convertedPolicy != null) builder.setHeaderPolicy(convertedPolicy)
                 execute(JoseOperationRequest.newBuilder().setJweDecrypt(builder.build()).build()) { response ->
                     if (response.responseCase != JoseOperationResponse.ResponseCase.JWE_DECRYPT) malformed()
                     val selected = response.jweDecrypt
