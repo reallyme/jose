@@ -504,7 +504,7 @@ assertContains(
 );
 assertContains(
   "crates/jose/src/jwe/derive_key.rs",
-  "let bytes = Zeroizing::new(match value",
+  "Zeroizing::new(base64url_to_bytes(value).map_err(|_| JweError::InvalidHeader)?)",
 );
 assertContains("crates/jose/src/jwe/derive_key.rs", "JweError::InvalidSharedSecret");
 assertContains("crates/jose/src/jwe/derive_key.rs", "JweError::KeyDerivation");
