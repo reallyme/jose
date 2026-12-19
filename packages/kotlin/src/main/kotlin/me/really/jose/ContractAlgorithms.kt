@@ -17,7 +17,7 @@ public enum class ReallyMeJoseErrorBranch {
             me.really.jose.v1.JoseErrorBranch.JOSE_ERROR_BRANCH_PRIMITIVE -> PRIMITIVE
             me.really.jose.v1.JoseErrorBranch.JOSE_ERROR_BRANCH_PROVIDER -> PROVIDER
             me.really.jose.v1.JoseErrorBranch.JOSE_ERROR_BRANCH_BACKEND -> BACKEND
-            else -> throw ReallyMeJoseException.JoseFailure(ReallyMeJoseErrorReason.PROVIDER_UNSUPPORTED)
+            else -> throw ReallyMeJoseException.JoseFailure(ReallyMeJoseErrorReason.BACKEND_INTERNAL)
         }
     }
 }
@@ -159,7 +159,7 @@ public enum class ReallyMeJoseJweCompressionAlgorithm {
         @JvmStatic
         public fun fromContract(value: me.really.jose.v1.JoseJweCompressionAlgorithm?): ReallyMeJoseJweCompressionAlgorithm = when (value) {
             me.really.jose.v1.JoseJweCompressionAlgorithm.JOSE_JWE_COMPRESSION_ALGORITHM_DEFLATE -> DEFLATE
-            else -> throw ReallyMeJoseException.JoseFailure(ReallyMeJoseErrorReason.PROVIDER_UNSUPPORTED)
+            else -> throw ReallyMeJoseException.JoseFailure(ReallyMeJoseErrorReason.JWE_UNSUPPORTED_COMPRESSION_ALGORITHM)
         }
     }
 }

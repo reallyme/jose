@@ -465,9 +465,13 @@ private final class WipeObservation: @unchecked Sendable {
         contract: ReallyMeProtoJoseJweContentEncryptionAlgorithm(rawValue: raw)
           ?? .UNRECOGNIZED(raw))
     }
-    #expect(throws: ReallyMeJOSEError.jose(reason: .providerUnsupported)) {
+    #expect(throws: ReallyMeJOSEError.jose(reason: .jweUnsupportedCompressionAlgorithm)) {
       _ = try ReallyMeJOSEJWECompressionAlgorithm(
         contract: ReallyMeProtoJoseJweCompressionAlgorithm(rawValue: raw) ?? .UNRECOGNIZED(raw))
+    }
+    #expect(throws: ReallyMeJOSEError.jose(reason: .backendInternal)) {
+      _ = try ReallyMeJOSEErrorBranch(
+        contract: ReallyMeProtoJoseErrorBranch(rawValue: raw) ?? .UNRECOGNIZED(raw))
     }
   }
 }
@@ -502,4 +506,57 @@ private final class WipeObservation: @unchecked Sendable {
         clockSkewSeconds: 0, maximumFutureIssuedAtSkewSeconds: 0, nowUnix: 1000)))
   #expect(temporal.temporalOnly.nowUnix == 1000)
   #expect(temporal.temporalOnly.options.requireExp)
+}
+
+@Test func clearSensitiveFieldsWipesNestedOneofAndOptionalBuffersInPlaceWithoutCOW() throws {
+  var result = ReallyMeProtoJoseJwePlaintextResult()
+  result.plaintext = Data(repeating: 0x5a, count: 64)
+  var decrypt = ReallyMeProtoJoseJweDecryptResponse()
+  decrypt.outcome = .result(result)
+  var envelope = ReallyMeProtoJoseOperationResponse()
+  envelope.contractVersion = .v2
+  envelope.response = .jweDecrypt(decrypt)
+  let serialized: [UInt8] = try envelope.serializedBytes()
+
+  var decoded = try ReallyMeProtoJoseOperationResponse(serializedBytes: serialized)
+  let originalAddress: UInt
+  if case .jweDecrypt(let response)? = decoded.response,
+    case .result(let payload)? = response.outcome
+  {
+    originalAddress = payload.plaintext.withUnsafeBytes { UInt(bitPattern: $0.baseAddress) }
+  } else {
+    Issue.record("expected decoded JWE decrypt plaintext")
+    return
+  }
+  #expect(originalAddress != 0)
+
+  var wipedAddresses: [UInt] = []
+  decoded.reallyMeClearSensitiveFields { data in
+    ReallyMeJOSEMemory.clearOwned(&data) { buffer in
+      if let base = buffer.baseAddress {
+        wipedAddresses.append(UInt(bitPattern: base))
+      }
+      #expect(buffer.allSatisfy { $0 == 0 })
+    }
+  }
+  #expect(wipedAddresses.contains(originalAddress))
+  #expect(decoded.response == nil)
+
+  var encryptReq = ReallyMeProtoJoseJweEncryptRequest()
+  encryptReq.apu = Data(repeating: 0x3c, count: 64)
+  let encryptBytes: [UInt8] = try encryptReq.serializedBytes()
+  var decodedEncrypt = try ReallyMeProtoJoseJweEncryptRequest(serializedBytes: encryptBytes)
+  let apuAddress = decodedEncrypt.apu.withUnsafeBytes { UInt(bitPattern: $0.baseAddress) }
+  #expect(apuAddress != 0)
+  var apuWiped: [UInt] = []
+  decodedEncrypt.reallyMeClearSensitiveFields { data in
+    ReallyMeJOSEMemory.clearOwned(&data) { buffer in
+      if let base = buffer.baseAddress {
+        apuWiped.append(UInt(bitPattern: base))
+      }
+      #expect(buffer.allSatisfy { $0 == 0 })
+    }
+  }
+  #expect(apuWiped.contains(apuAddress))
+  #expect(!decodedEncrypt.hasApu)
 }

@@ -11042,12 +11042,30 @@ nonisolated extension ReallyMeProtoJoseJwsTransportMemberPolicy: Swift.CustomRef
   public var customMirror: Mirror {
     Mirror(self, children: [("value", "<redacted>")])
   }
+  public mutating func reallyMeClearSensitiveFields(clearData: (inout Data) -> Void) {
+    self = Self()
+  }
 }
 
 nonisolated extension ReallyMeProtoJoseJwsTransportPolicy: Swift.CustomReflectable {
   public var debugDescription: String { "ReallyMeProtoJoseJwsTransportPolicy(<redacted>)" }
   public var customMirror: Mirror {
     Mirror(self, children: [("value", "<redacted>")])
+  }
+  public mutating func reallyMeClearSensitiveFields(clearData: (inout Data) -> Void) {
+    if var value = self._protectedHeader {
+      self._protectedHeader = nil
+      value.reallyMeClearSensitiveFields(clearData: clearData)
+    }
+    if var value = self._payload {
+      self._payload = nil
+      value.reallyMeClearSensitiveFields(clearData: clearData)
+    }
+    if var value = self._signature {
+      self._signature = nil
+      value.reallyMeClearSensitiveFields(clearData: clearData)
+    }
+    self = Self()
   }
 }
 
@@ -11056,12 +11074,18 @@ nonisolated extension ReallyMeProtoJoseJwsTransportFrameBudgets: Swift.CustomRef
   public var customMirror: Mirror {
     Mirror(self, children: [("value", "<redacted>")])
   }
+  public mutating func reallyMeClearSensitiveFields(clearData: (inout Data) -> Void) {
+    self = Self()
+  }
 }
 
 nonisolated extension ReallyMeProtoJoseJwsTransportComposeBudgets: Swift.CustomReflectable {
   public var debugDescription: String { "ReallyMeProtoJoseJwsTransportComposeBudgets(<redacted>)" }
   public var customMirror: Mirror {
     Mirror(self, children: [("value", "<redacted>")])
+  }
+  public mutating func reallyMeClearSensitiveFields(clearData: (inout Data) -> Void) {
+    self = Self()
   }
 }
 
@@ -11070,12 +11094,26 @@ nonisolated extension ReallyMeProtoJoseJwsTransportFrameRequest: Swift.CustomRef
   public var customMirror: Mirror {
     Mirror(self, children: [("value", "<redacted>")])
   }
+  public mutating func reallyMeClearSensitiveFields(clearData: (inout Data) -> Void) {
+    if var value = self._policy {
+      self._policy = nil
+      value.reallyMeClearSensitiveFields(clearData: clearData)
+    }
+    if var value = self._budgets {
+      self._budgets = nil
+      value.reallyMeClearSensitiveFields(clearData: clearData)
+    }
+    self = Self()
+  }
 }
 
 nonisolated extension ReallyMeProtoJoseJwsTransportFrameResult: Swift.CustomReflectable {
   public var debugDescription: String { "ReallyMeProtoJoseJwsTransportFrameResult(<redacted>)" }
   public var customMirror: Mirror {
     Mirror(self, children: [("value", "<redacted>")])
+  }
+  public mutating func reallyMeClearSensitiveFields(clearData: (inout Data) -> Void) {
+    self = Self()
   }
 }
 
@@ -11084,12 +11122,26 @@ nonisolated extension ReallyMeProtoJoseJwsTransportComposeRequest: Swift.CustomR
   public var customMirror: Mirror {
     Mirror(self, children: [("value", "<redacted>")])
   }
+  public mutating func reallyMeClearSensitiveFields(clearData: (inout Data) -> Void) {
+    if var value = self._policy {
+      self._policy = nil
+      value.reallyMeClearSensitiveFields(clearData: clearData)
+    }
+    if var value = self._budgets {
+      self._budgets = nil
+      value.reallyMeClearSensitiveFields(clearData: clearData)
+    }
+    self = Self()
+  }
 }
 
 nonisolated extension ReallyMeProtoJoseJwsTransportCompactResult: Swift.CustomReflectable {
   public var debugDescription: String { "ReallyMeProtoJoseJwsTransportCompactResult(<redacted>)" }
   public var customMirror: Mirror {
     Mirror(self, children: [("value", "<redacted>")])
+  }
+  public mutating func reallyMeClearSensitiveFields(clearData: (inout Data) -> Void) {
+    self = Self()
   }
 }
 
@@ -11098,12 +11150,40 @@ nonisolated extension ReallyMeProtoJoseJwsTransportFrameResponse: Swift.CustomRe
   public var customMirror: Mirror {
     Mirror(self, children: [("value", "<redacted>")])
   }
+  public mutating func reallyMeClearSensitiveFields(clearData: (inout Data) -> Void) {
+    var taken_outcome = self.outcome
+    self.outcome = nil
+    switch taken_outcome {
+    case .result(var value)?:
+      taken_outcome = nil
+      value.reallyMeClearSensitiveFields(clearData: clearData)
+    case .error(var value)?:
+      taken_outcome = nil
+      value.reallyMeClearSensitiveFields(clearData: clearData)
+    case nil: break
+    }
+    self = Self()
+  }
 }
 
 nonisolated extension ReallyMeProtoJoseJwsTransportComposeResponse: Swift.CustomReflectable {
   public var debugDescription: String { "ReallyMeProtoJoseJwsTransportComposeResponse(<redacted>)" }
   public var customMirror: Mirror {
     Mirror(self, children: [("value", "<redacted>")])
+  }
+  public mutating func reallyMeClearSensitiveFields(clearData: (inout Data) -> Void) {
+    var taken_outcome = self.outcome
+    self.outcome = nil
+    switch taken_outcome {
+    case .result(var value)?:
+      taken_outcome = nil
+      value.reallyMeClearSensitiveFields(clearData: clearData)
+    case .error(var value)?:
+      taken_outcome = nil
+      value.reallyMeClearSensitiveFields(clearData: clearData)
+    case nil: break
+    }
+    self = Self()
   }
 }
 
@@ -11112,12 +11192,32 @@ nonisolated extension ReallyMeProtoJoseError: Swift.CustomReflectable {
   public var customMirror: Mirror {
     Mirror(self, children: [("value", "<redacted>")])
   }
+  public mutating func reallyMeClearSensitiveFields(clearData: (inout Data) -> Void) {
+    var taken_error = self.error
+    self.error = nil
+    switch taken_error {
+    case .primitive(var value)?:
+      taken_error = nil
+      value.reallyMeClearSensitiveFields(clearData: clearData)
+    case .provider(var value)?:
+      taken_error = nil
+      value.reallyMeClearSensitiveFields(clearData: clearData)
+    case .backend(var value)?:
+      taken_error = nil
+      value.reallyMeClearSensitiveFields(clearData: clearData)
+    case nil: break
+    }
+    self = Self()
+  }
 }
 
 nonisolated extension ReallyMeProtoJosePrimitiveError: Swift.CustomReflectable {
   public var debugDescription: String { "ReallyMeProtoJosePrimitiveError(<redacted>)" }
   public var customMirror: Mirror {
     Mirror(self, children: [("value", "<redacted>")])
+  }
+  public mutating func reallyMeClearSensitiveFields(clearData: (inout Data) -> Void) {
+    self = Self()
   }
 }
 
@@ -11126,12 +11226,18 @@ nonisolated extension ReallyMeProtoJoseProviderError: Swift.CustomReflectable {
   public var customMirror: Mirror {
     Mirror(self, children: [("value", "<redacted>")])
   }
+  public mutating func reallyMeClearSensitiveFields(clearData: (inout Data) -> Void) {
+    self = Self()
+  }
 }
 
 nonisolated extension ReallyMeProtoJoseBackendError: Swift.CustomReflectable {
   public var debugDescription: String { "ReallyMeProtoJoseBackendError(<redacted>)" }
   public var customMirror: Mirror {
     Mirror(self, children: [("value", "<redacted>")])
+  }
+  public mutating func reallyMeClearSensitiveFields(clearData: (inout Data) -> Void) {
+    self = Self()
   }
 }
 
@@ -11140,12 +11246,187 @@ nonisolated extension ReallyMeProtoJoseOperationResponse: Swift.CustomReflectabl
   public var customMirror: Mirror {
     Mirror(self, children: [("value", "<redacted>")])
   }
+  public mutating func reallyMeClearSensitiveFields(clearData: (inout Data) -> Void) {
+    var taken_response = self.response
+    self.response = nil
+    switch taken_response {
+    case .boundaryError(var value)?:
+      taken_response = nil
+      value.reallyMeClearSensitiveFields(clearData: clearData)
+    case .jwsSign(var value)?:
+      taken_response = nil
+      value.reallyMeClearSensitiveFields(clearData: clearData)
+    case .jwsVerify(var value)?:
+      taken_response = nil
+      value.reallyMeClearSensitiveFields(clearData: clearData)
+    case .jwtEncodeUnsigned(var value)?:
+      taken_response = nil
+      value.reallyMeClearSensitiveFields(clearData: clearData)
+    case .jwtDecodeUnsigned(var value)?:
+      taken_response = nil
+      value.reallyMeClearSensitiveFields(clearData: clearData)
+    case .jwtSign(var value)?:
+      taken_response = nil
+      value.reallyMeClearSensitiveFields(clearData: clearData)
+    case .jwtVerify(var value)?:
+      taken_response = nil
+      value.reallyMeClearSensitiveFields(clearData: clearData)
+    case .jweEncrypt(var value)?:
+      taken_response = nil
+      value.reallyMeClearSensitiveFields(clearData: clearData)
+    case .jweDecrypt(var value)?:
+      taken_response = nil
+      value.reallyMeClearSensitiveFields(clearData: clearData)
+    case .signatureSign(var value)?:
+      taken_response = nil
+      value.reallyMeClearSensitiveFields(clearData: clearData)
+    case .signatureVerify(var value)?:
+      taken_response = nil
+      value.reallyMeClearSensitiveFields(clearData: clearData)
+    case .signatureSuiteInfo(var value)?:
+      taken_response = nil
+      value.reallyMeClearSensitiveFields(clearData: clearData)
+    case .jwsSignWithProvider(var value)?:
+      taken_response = nil
+      value.reallyMeClearSensitiveFields(clearData: clearData)
+    case .jwsVerifyWithProvider(var value)?:
+      taken_response = nil
+      value.reallyMeClearSensitiveFields(clearData: clearData)
+    case .jwsInspect(var value)?:
+      taken_response = nil
+      value.reallyMeClearSensitiveFields(clearData: clearData)
+    case .jwsFrameUnauthenticated(var value)?:
+      taken_response = nil
+      value.reallyMeClearSensitiveFields(clearData: clearData)
+    case .jwsComposeUnauthenticated(var value)?:
+      taken_response = nil
+      value.reallyMeClearSensitiveFields(clearData: clearData)
+    case .jwsEncodeX509ProtectedHeader(var value)?:
+      taken_response = nil
+      value.reallyMeClearSensitiveFields(clearData: clearData)
+    case .jwtSignWithProvider(var value)?:
+      taken_response = nil
+      value.reallyMeClearSensitiveFields(clearData: clearData)
+    case .jwtClaimsParse(var value)?:
+      taken_response = nil
+      value.reallyMeClearSensitiveFields(clearData: clearData)
+    case .jweDeriveKey(var value)?:
+      taken_response = nil
+      value.reallyMeClearSensitiveFields(clearData: clearData)
+    case .jweEncryptWithProvider(var value)?:
+      taken_response = nil
+      value.reallyMeClearSensitiveFields(clearData: clearData)
+    case .jweDecryptWithProvider(var value)?:
+      taken_response = nil
+      value.reallyMeClearSensitiveFields(clearData: clearData)
+    case .jwkThumbprintSha256(var value)?:
+      taken_response = nil
+      value.reallyMeClearSensitiveFields(clearData: clearData)
+    case .externalSignaturePrepare(var value)?:
+      taken_response = nil
+      value.reallyMeClearSensitiveFields(clearData: clearData)
+    case .externalSignatureComplete(var value)?:
+      taken_response = nil
+      value.reallyMeClearSensitiveFields(clearData: clearData)
+    case .contractInfo(var value)?:
+      taken_response = nil
+      value.reallyMeClearSensitiveFields(clearData: clearData)
+    case nil: break
+    }
+    self = Self()
+  }
 }
 
 nonisolated extension ReallyMeProtoJoseOperationRequest: Swift.CustomReflectable {
   public var debugDescription: String { "ReallyMeProtoJoseOperationRequest(<redacted>)" }
   public var customMirror: Mirror {
     Mirror(self, children: [("value", "<redacted>")])
+  }
+  public mutating func reallyMeClearSensitiveFields(clearData: (inout Data) -> Void) {
+    var taken_operation = self.operation
+    self.operation = nil
+    switch taken_operation {
+    case .jwsSign(var value)?:
+      taken_operation = nil
+      value.reallyMeClearSensitiveFields(clearData: clearData)
+    case .jwsVerify(var value)?:
+      taken_operation = nil
+      value.reallyMeClearSensitiveFields(clearData: clearData)
+    case .jwtEncodeUnsigned(var value)?:
+      taken_operation = nil
+      value.reallyMeClearSensitiveFields(clearData: clearData)
+    case .jwtDecodeUnsigned(var value)?:
+      taken_operation = nil
+      value.reallyMeClearSensitiveFields(clearData: clearData)
+    case .jwtSign(var value)?:
+      taken_operation = nil
+      value.reallyMeClearSensitiveFields(clearData: clearData)
+    case .jwtVerify(var value)?:
+      taken_operation = nil
+      value.reallyMeClearSensitiveFields(clearData: clearData)
+    case .jweEncrypt(var value)?:
+      taken_operation = nil
+      value.reallyMeClearSensitiveFields(clearData: clearData)
+    case .jweDecrypt(var value)?:
+      taken_operation = nil
+      value.reallyMeClearSensitiveFields(clearData: clearData)
+    case .signatureSign(var value)?:
+      taken_operation = nil
+      value.reallyMeClearSensitiveFields(clearData: clearData)
+    case .signatureVerify(var value)?:
+      taken_operation = nil
+      value.reallyMeClearSensitiveFields(clearData: clearData)
+    case .signatureSuiteInfo(var value)?:
+      taken_operation = nil
+      value.reallyMeClearSensitiveFields(clearData: clearData)
+    case .jwsSignWithProvider(var value)?:
+      taken_operation = nil
+      value.reallyMeClearSensitiveFields(clearData: clearData)
+    case .jwsVerifyWithProvider(var value)?:
+      taken_operation = nil
+      value.reallyMeClearSensitiveFields(clearData: clearData)
+    case .jwsInspect(var value)?:
+      taken_operation = nil
+      value.reallyMeClearSensitiveFields(clearData: clearData)
+    case .jwsFrameUnauthenticated(var value)?:
+      taken_operation = nil
+      value.reallyMeClearSensitiveFields(clearData: clearData)
+    case .jwsComposeUnauthenticated(var value)?:
+      taken_operation = nil
+      value.reallyMeClearSensitiveFields(clearData: clearData)
+    case .jwsEncodeX509ProtectedHeader(var value)?:
+      taken_operation = nil
+      value.reallyMeClearSensitiveFields(clearData: clearData)
+    case .jwtSignWithProvider(var value)?:
+      taken_operation = nil
+      value.reallyMeClearSensitiveFields(clearData: clearData)
+    case .jwtClaimsParse(var value)?:
+      taken_operation = nil
+      value.reallyMeClearSensitiveFields(clearData: clearData)
+    case .jweDeriveKey(var value)?:
+      taken_operation = nil
+      value.reallyMeClearSensitiveFields(clearData: clearData)
+    case .jweEncryptWithProvider(var value)?:
+      taken_operation = nil
+      value.reallyMeClearSensitiveFields(clearData: clearData)
+    case .jweDecryptWithProvider(var value)?:
+      taken_operation = nil
+      value.reallyMeClearSensitiveFields(clearData: clearData)
+    case .jwkThumbprintSha256(var value)?:
+      taken_operation = nil
+      value.reallyMeClearSensitiveFields(clearData: clearData)
+    case .externalSignaturePrepare(var value)?:
+      taken_operation = nil
+      value.reallyMeClearSensitiveFields(clearData: clearData)
+    case .externalSignatureComplete(var value)?:
+      taken_operation = nil
+      value.reallyMeClearSensitiveFields(clearData: clearData)
+    case .contractInfo(var value)?:
+      taken_operation = nil
+      value.reallyMeClearSensitiveFields(clearData: clearData)
+    case nil: break
+    }
+    self = Self()
   }
 }
 
@@ -11154,12 +11435,23 @@ nonisolated extension ReallyMeProtoJoseJwsSignWithProviderRequest: Swift.CustomR
   public var customMirror: Mirror {
     Mirror(self, children: [("value", "<redacted>")])
   }
+  public mutating func reallyMeClearSensitiveFields(clearData: (inout Data) -> Void) {
+    clearData(&self.protectedHeaderJson)
+    clearData(&self.payload)
+    self = Self()
+  }
 }
 
 nonisolated extension ReallyMeProtoJoseJwsEncodeX509ProtectedHeaderRequest: Swift.CustomReflectable {
   public var debugDescription: String { "ReallyMeProtoJoseJwsEncodeX509ProtectedHeaderRequest(<redacted>)" }
   public var customMirror: Mirror {
     Mirror(self, children: [("value", "<redacted>")])
+  }
+  public mutating func reallyMeClearSensitiveFields(clearData: (inout Data) -> Void) {
+    for index in self.certificateChainDer.indices {
+      clearData(&self.certificateChainDer[index])
+    }
+    self = Self()
   }
 }
 
@@ -11168,12 +11460,30 @@ nonisolated extension ReallyMeProtoJoseJwsX509ProtectedHeaderResult: Swift.Custo
   public var customMirror: Mirror {
     Mirror(self, children: [("value", "<redacted>")])
   }
+  public mutating func reallyMeClearSensitiveFields(clearData: (inout Data) -> Void) {
+    clearData(&self.protectedHeaderJson)
+    self = Self()
+  }
 }
 
 nonisolated extension ReallyMeProtoJoseJwsEncodeX509ProtectedHeaderResponse: Swift.CustomReflectable {
   public var debugDescription: String { "ReallyMeProtoJoseJwsEncodeX509ProtectedHeaderResponse(<redacted>)" }
   public var customMirror: Mirror {
     Mirror(self, children: [("value", "<redacted>")])
+  }
+  public mutating func reallyMeClearSensitiveFields(clearData: (inout Data) -> Void) {
+    var taken_outcome = self.outcome
+    self.outcome = nil
+    switch taken_outcome {
+    case .result(var value)?:
+      taken_outcome = nil
+      value.reallyMeClearSensitiveFields(clearData: clearData)
+    case .error(var value)?:
+      taken_outcome = nil
+      value.reallyMeClearSensitiveFields(clearData: clearData)
+    case nil: break
+    }
+    self = Self()
   }
 }
 
@@ -11182,12 +11492,21 @@ nonisolated extension ReallyMeProtoJoseJwsInspectRequest: Swift.CustomReflectabl
   public var customMirror: Mirror {
     Mirror(self, children: [("value", "<redacted>")])
   }
+  public mutating func reallyMeClearSensitiveFields(clearData: (inout Data) -> Void) {
+    self = Self()
+  }
 }
 
 nonisolated extension ReallyMeProtoJoseInspectedCompactJws: Swift.CustomReflectable {
   public var debugDescription: String { "ReallyMeProtoJoseInspectedCompactJws(<redacted>)" }
   public var customMirror: Mirror {
     Mirror(self, children: [("value", "<redacted>")])
+  }
+  public mutating func reallyMeClearSensitiveFields(clearData: (inout Data) -> Void) {
+    clearData(&self.protectedHeaderJson)
+    clearData(&self.payload)
+    clearData(&self.signature)
+    self = Self()
   }
 }
 
@@ -11196,12 +11515,33 @@ nonisolated extension ReallyMeProtoJoseJwsInspectResponse: Swift.CustomReflectab
   public var customMirror: Mirror {
     Mirror(self, children: [("value", "<redacted>")])
   }
+  public mutating func reallyMeClearSensitiveFields(clearData: (inout Data) -> Void) {
+    var taken_outcome = self.outcome
+    self.outcome = nil
+    switch taken_outcome {
+    case .result(var value)?:
+      taken_outcome = nil
+      value.reallyMeClearSensitiveFields(clearData: clearData)
+    case .error(var value)?:
+      taken_outcome = nil
+      value.reallyMeClearSensitiveFields(clearData: clearData)
+    case nil: break
+    }
+    self = Self()
+  }
 }
 
 nonisolated extension ReallyMeProtoJoseJwsVerifyWithProviderRequest: Swift.CustomReflectable {
   public var debugDescription: String { "ReallyMeProtoJoseJwsVerifyWithProviderRequest(<redacted>)" }
   public var customMirror: Mirror {
     Mirror(self, children: [("value", "<redacted>")])
+  }
+  public mutating func reallyMeClearSensitiveFields(clearData: (inout Data) -> Void) {
+    if var value = self._input {
+      self._input = nil
+      value.reallyMeClearSensitiveFields(clearData: clearData)
+    }
+    self = Self()
   }
 }
 
@@ -11210,12 +11550,20 @@ nonisolated extension ReallyMeProtoJoseJwsSignRequest: Swift.CustomReflectable {
   public var customMirror: Mirror {
     Mirror(self, children: [("value", "<redacted>")])
   }
+  public mutating func reallyMeClearSensitiveFields(clearData: (inout Data) -> Void) {
+    clearData(&self.privateKey)
+    clearData(&self.payload)
+    self = Self()
+  }
 }
 
 nonisolated extension ReallyMeProtoJoseCompactResult: Swift.CustomReflectable {
   public var debugDescription: String { "ReallyMeProtoJoseCompactResult(<redacted>)" }
   public var customMirror: Mirror {
     Mirror(self, children: [("value", "<redacted>")])
+  }
+  public mutating func reallyMeClearSensitiveFields(clearData: (inout Data) -> Void) {
+    self = Self()
   }
 }
 
@@ -11224,12 +11572,21 @@ nonisolated extension ReallyMeProtoJoseJwsVerifyRequest: Swift.CustomReflectable
   public var customMirror: Mirror {
     Mirror(self, children: [("value", "<redacted>")])
   }
+  public mutating func reallyMeClearSensitiveFields(clearData: (inout Data) -> Void) {
+    clearData(&self.publicKey)
+    self = Self()
+  }
 }
 
 nonisolated extension ReallyMeProtoJoseVerifyResult: Swift.CustomReflectable {
   public var debugDescription: String { "ReallyMeProtoJoseVerifyResult(<redacted>)" }
   public var customMirror: Mirror {
     Mirror(self, children: [("value", "<redacted>")])
+  }
+  public mutating func reallyMeClearSensitiveFields(clearData: (inout Data) -> Void) {
+    clearData(&self.protectedHeaderJson)
+    clearData(&self.payload)
+    self = Self()
   }
 }
 
@@ -11238,12 +11595,19 @@ nonisolated extension ReallyMeProtoJoseJwtEncodeUnsignedRequest: Swift.CustomRef
   public var customMirror: Mirror {
     Mirror(self, children: [("value", "<redacted>")])
   }
+  public mutating func reallyMeClearSensitiveFields(clearData: (inout Data) -> Void) {
+    clearData(&self.claimsJson)
+    self = Self()
+  }
 }
 
 nonisolated extension ReallyMeProtoJoseJwtDecodeUnsignedRequest: Swift.CustomReflectable {
   public var debugDescription: String { "ReallyMeProtoJoseJwtDecodeUnsignedRequest(<redacted>)" }
   public var customMirror: Mirror {
     Mirror(self, children: [("value", "<redacted>")])
+  }
+  public mutating func reallyMeClearSensitiveFields(clearData: (inout Data) -> Void) {
+    self = Self()
   }
 }
 
@@ -11252,12 +11616,26 @@ nonisolated extension ReallyMeProtoJoseJwtClaimsResult: Swift.CustomReflectable 
   public var customMirror: Mirror {
     Mirror(self, children: [("value", "<redacted>")])
   }
+  public mutating func reallyMeClearSensitiveFields(clearData: (inout Data) -> Void) {
+    clearData(&self.claimsJson)
+    self = Self()
+  }
 }
 
 nonisolated extension ReallyMeProtoJoseJwtSignRequest: Swift.CustomReflectable {
   public var debugDescription: String { "ReallyMeProtoJoseJwtSignRequest(<redacted>)" }
   public var customMirror: Mirror {
     Mirror(self, children: [("value", "<redacted>")])
+  }
+  public mutating func reallyMeClearSensitiveFields(clearData: (inout Data) -> Void) {
+    clearData(&self.claimsJson)
+    clearData(&self.jwkJson)
+    clearData(&self.privateKey)
+    if var value = self._headerOptions {
+      self._headerOptions = nil
+      value.reallyMeClearSensitiveFields(clearData: clearData)
+    }
+    self = Self()
   }
 }
 
@@ -11266,12 +11644,28 @@ nonisolated extension ReallyMeProtoJoseJwtHeaderEncodeOptions: Swift.CustomRefle
   public var customMirror: Mirror {
     Mirror(self, children: [("value", "<redacted>")])
   }
+  public mutating func reallyMeClearSensitiveFields(clearData: (inout Data) -> Void) {
+    self = Self()
+  }
 }
 
 nonisolated extension ReallyMeProtoJoseJwtVerifyRequest: Swift.CustomReflectable {
   public var debugDescription: String { "ReallyMeProtoJoseJwtVerifyRequest(<redacted>)" }
   public var customMirror: Mirror {
     Mirror(self, children: [("value", "<redacted>")])
+  }
+  public mutating func reallyMeClearSensitiveFields(clearData: (inout Data) -> Void) {
+    clearData(&self.jwkJson)
+    clearData(&self.publicKey)
+    if var value = self._headerPolicy {
+      self._headerPolicy = nil
+      value.reallyMeClearSensitiveFields(clearData: clearData)
+    }
+    if var value = self._verification {
+      self._verification = nil
+      value.reallyMeClearSensitiveFields(clearData: clearData)
+    }
+    self = Self()
   }
 }
 
@@ -11280,12 +11674,32 @@ nonisolated extension ReallyMeProtoJoseJwtVerificationPolicy: Swift.CustomReflec
   public var customMirror: Mirror {
     Mirror(self, children: [("value", "<redacted>")])
   }
+  public mutating func reallyMeClearSensitiveFields(clearData: (inout Data) -> Void) {
+    var taken_mode = self.mode
+    self.mode = nil
+    switch taken_mode {
+    case .signatureOnly(var value)?:
+      taken_mode = nil
+      value.reallyMeClearSensitiveFields(clearData: clearData)
+    case .claims(var value)?:
+      taken_mode = nil
+      value.reallyMeClearSensitiveFields(clearData: clearData)
+    case .temporalOnly(var value)?:
+      taken_mode = nil
+      value.reallyMeClearSensitiveFields(clearData: clearData)
+    case nil: break
+    }
+    self = Self()
+  }
 }
 
 nonisolated extension ReallyMeProtoJoseJwtSignatureOnlyPolicy: Swift.CustomReflectable {
   public var debugDescription: String { "ReallyMeProtoJoseJwtSignatureOnlyPolicy(<redacted>)" }
   public var customMirror: Mirror {
     Mirror(self, children: [("value", "<redacted>")])
+  }
+  public mutating func reallyMeClearSensitiveFields(clearData: (inout Data) -> Void) {
+    self = Self()
   }
 }
 
@@ -11294,12 +11708,22 @@ nonisolated extension ReallyMeProtoJoseJwtTemporalOnlyPolicy: Swift.CustomReflec
   public var customMirror: Mirror {
     Mirror(self, children: [("value", "<redacted>")])
   }
+  public mutating func reallyMeClearSensitiveFields(clearData: (inout Data) -> Void) {
+    if var value = self._options {
+      self._options = nil
+      value.reallyMeClearSensitiveFields(clearData: clearData)
+    }
+    self = Self()
+  }
 }
 
 nonisolated extension ReallyMeProtoJoseJwtTemporalOptions: Swift.CustomReflectable {
   public var debugDescription: String { "ReallyMeProtoJoseJwtTemporalOptions(<redacted>)" }
   public var customMirror: Mirror {
     Mirror(self, children: [("value", "<redacted>")])
+  }
+  public mutating func reallyMeClearSensitiveFields(clearData: (inout Data) -> Void) {
+    self = Self()
   }
 }
 
@@ -11308,12 +11732,26 @@ nonisolated extension ReallyMeProtoJoseJwtHeaderValidationPolicy: Swift.CustomRe
   public var customMirror: Mirror {
     Mirror(self, children: [("value", "<redacted>")])
   }
+  public mutating func reallyMeClearSensitiveFields(clearData: (inout Data) -> Void) {
+    self = Self()
+  }
 }
 
 nonisolated extension ReallyMeProtoJoseJwtTemporalValidationPolicy: Swift.CustomReflectable {
   public var debugDescription: String { "ReallyMeProtoJoseJwtTemporalValidationPolicy(<redacted>)" }
   public var customMirror: Mirror {
     Mirror(self, children: [("value", "<redacted>")])
+  }
+  public mutating func reallyMeClearSensitiveFields(clearData: (inout Data) -> Void) {
+    if var value = self._expectedIssuerConstraint {
+      self._expectedIssuerConstraint = nil
+      value.reallyMeClearSensitiveFields(clearData: clearData)
+    }
+    if var value = self._expectedSubjectConstraint {
+      self._expectedSubjectConstraint = nil
+      value.reallyMeClearSensitiveFields(clearData: clearData)
+    }
+    self = Self()
   }
 }
 
@@ -11322,12 +11760,33 @@ nonisolated extension ReallyMeProtoJoseJweEncryptRequest: Swift.CustomReflectabl
   public var customMirror: Mirror {
     Mirror(self, children: [("value", "<redacted>")])
   }
+  public mutating func reallyMeClearSensitiveFields(clearData: (inout Data) -> Void) {
+    clearData(&self.key)
+    clearData(&self.plaintext)
+    if var value = self._apu {
+      self._apu = nil
+      clearData(&value)
+    }
+    if var value = self._apv {
+      self._apv = nil
+      clearData(&value)
+    }
+    self = Self()
+  }
 }
 
 nonisolated extension ReallyMeProtoJoseJweDecryptRequest: Swift.CustomReflectable {
   public var debugDescription: String { "ReallyMeProtoJoseJweDecryptRequest(<redacted>)" }
   public var customMirror: Mirror {
     Mirror(self, children: [("value", "<redacted>")])
+  }
+  public mutating func reallyMeClearSensitiveFields(clearData: (inout Data) -> Void) {
+    clearData(&self.key)
+    if var value = self._headerPolicy {
+      self._headerPolicy = nil
+      value.reallyMeClearSensitiveFields(clearData: clearData)
+    }
+    self = Self()
   }
 }
 
@@ -11336,12 +11795,19 @@ nonisolated extension ReallyMeProtoJoseExpectedString: Swift.CustomReflectable {
   public var customMirror: Mirror {
     Mirror(self, children: [("value", "<redacted>")])
   }
+  public mutating func reallyMeClearSensitiveFields(clearData: (inout Data) -> Void) {
+    self = Self()
+  }
 }
 
 nonisolated extension ReallyMeProtoJoseExpectedBytes: Swift.CustomReflectable {
   public var debugDescription: String { "ReallyMeProtoJoseExpectedBytes(<redacted>)" }
   public var customMirror: Mirror {
     Mirror(self, children: [("value", "<redacted>")])
+  }
+  public mutating func reallyMeClearSensitiveFields(clearData: (inout Data) -> Void) {
+    clearData(&self.value)
+    self = Self()
   }
 }
 
@@ -11350,12 +11816,39 @@ nonisolated extension ReallyMeProtoJoseJweHeaderValidationPolicy: Swift.CustomRe
   public var customMirror: Mirror {
     Mirror(self, children: [("value", "<redacted>")])
   }
+  public mutating func reallyMeClearSensitiveFields(clearData: (inout Data) -> Void) {
+    if var value = self._expectedKid {
+      self._expectedKid = nil
+      value.reallyMeClearSensitiveFields(clearData: clearData)
+    }
+    if var value = self._expectedTyp {
+      self._expectedTyp = nil
+      value.reallyMeClearSensitiveFields(clearData: clearData)
+    }
+    if var value = self._expectedCty {
+      self._expectedCty = nil
+      value.reallyMeClearSensitiveFields(clearData: clearData)
+    }
+    if var value = self._expectedApu {
+      self._expectedApu = nil
+      value.reallyMeClearSensitiveFields(clearData: clearData)
+    }
+    if var value = self._expectedApv {
+      self._expectedApv = nil
+      value.reallyMeClearSensitiveFields(clearData: clearData)
+    }
+    self = Self()
+  }
 }
 
 nonisolated extension ReallyMeProtoJoseJwePlaintextResult: Swift.CustomReflectable {
   public var debugDescription: String { "ReallyMeProtoJoseJwePlaintextResult(<redacted>)" }
   public var customMirror: Mirror {
     Mirror(self, children: [("value", "<redacted>")])
+  }
+  public mutating func reallyMeClearSensitiveFields(clearData: (inout Data) -> Void) {
+    clearData(&self.plaintext)
+    self = Self()
   }
 }
 
@@ -11364,12 +11857,40 @@ nonisolated extension ReallyMeProtoJoseJwsSignResponse: Swift.CustomReflectable 
   public var customMirror: Mirror {
     Mirror(self, children: [("value", "<redacted>")])
   }
+  public mutating func reallyMeClearSensitiveFields(clearData: (inout Data) -> Void) {
+    var taken_outcome = self.outcome
+    self.outcome = nil
+    switch taken_outcome {
+    case .result(var value)?:
+      taken_outcome = nil
+      value.reallyMeClearSensitiveFields(clearData: clearData)
+    case .error(var value)?:
+      taken_outcome = nil
+      value.reallyMeClearSensitiveFields(clearData: clearData)
+    case nil: break
+    }
+    self = Self()
+  }
 }
 
 nonisolated extension ReallyMeProtoJoseJwsVerifyResponse: Swift.CustomReflectable {
   public var debugDescription: String { "ReallyMeProtoJoseJwsVerifyResponse(<redacted>)" }
   public var customMirror: Mirror {
     Mirror(self, children: [("value", "<redacted>")])
+  }
+  public mutating func reallyMeClearSensitiveFields(clearData: (inout Data) -> Void) {
+    var taken_outcome = self.outcome
+    self.outcome = nil
+    switch taken_outcome {
+    case .result(var value)?:
+      taken_outcome = nil
+      value.reallyMeClearSensitiveFields(clearData: clearData)
+    case .error(var value)?:
+      taken_outcome = nil
+      value.reallyMeClearSensitiveFields(clearData: clearData)
+    case nil: break
+    }
+    self = Self()
   }
 }
 
@@ -11378,12 +11899,40 @@ nonisolated extension ReallyMeProtoJoseJwtEncodeUnsignedResponse: Swift.CustomRe
   public var customMirror: Mirror {
     Mirror(self, children: [("value", "<redacted>")])
   }
+  public mutating func reallyMeClearSensitiveFields(clearData: (inout Data) -> Void) {
+    var taken_outcome = self.outcome
+    self.outcome = nil
+    switch taken_outcome {
+    case .result(var value)?:
+      taken_outcome = nil
+      value.reallyMeClearSensitiveFields(clearData: clearData)
+    case .error(var value)?:
+      taken_outcome = nil
+      value.reallyMeClearSensitiveFields(clearData: clearData)
+    case nil: break
+    }
+    self = Self()
+  }
 }
 
 nonisolated extension ReallyMeProtoJoseJwtDecodeUnsignedResponse: Swift.CustomReflectable {
   public var debugDescription: String { "ReallyMeProtoJoseJwtDecodeUnsignedResponse(<redacted>)" }
   public var customMirror: Mirror {
     Mirror(self, children: [("value", "<redacted>")])
+  }
+  public mutating func reallyMeClearSensitiveFields(clearData: (inout Data) -> Void) {
+    var taken_outcome = self.outcome
+    self.outcome = nil
+    switch taken_outcome {
+    case .result(var value)?:
+      taken_outcome = nil
+      value.reallyMeClearSensitiveFields(clearData: clearData)
+    case .error(var value)?:
+      taken_outcome = nil
+      value.reallyMeClearSensitiveFields(clearData: clearData)
+    case nil: break
+    }
+    self = Self()
   }
 }
 
@@ -11392,12 +11941,40 @@ nonisolated extension ReallyMeProtoJoseJwtSignResponse: Swift.CustomReflectable 
   public var customMirror: Mirror {
     Mirror(self, children: [("value", "<redacted>")])
   }
+  public mutating func reallyMeClearSensitiveFields(clearData: (inout Data) -> Void) {
+    var taken_outcome = self.outcome
+    self.outcome = nil
+    switch taken_outcome {
+    case .result(var value)?:
+      taken_outcome = nil
+      value.reallyMeClearSensitiveFields(clearData: clearData)
+    case .error(var value)?:
+      taken_outcome = nil
+      value.reallyMeClearSensitiveFields(clearData: clearData)
+    case nil: break
+    }
+    self = Self()
+  }
 }
 
 nonisolated extension ReallyMeProtoJoseJwtVerifyResponse: Swift.CustomReflectable {
   public var debugDescription: String { "ReallyMeProtoJoseJwtVerifyResponse(<redacted>)" }
   public var customMirror: Mirror {
     Mirror(self, children: [("value", "<redacted>")])
+  }
+  public mutating func reallyMeClearSensitiveFields(clearData: (inout Data) -> Void) {
+    var taken_outcome = self.outcome
+    self.outcome = nil
+    switch taken_outcome {
+    case .result(var value)?:
+      taken_outcome = nil
+      value.reallyMeClearSensitiveFields(clearData: clearData)
+    case .error(var value)?:
+      taken_outcome = nil
+      value.reallyMeClearSensitiveFields(clearData: clearData)
+    case nil: break
+    }
+    self = Self()
   }
 }
 
@@ -11406,12 +11983,40 @@ nonisolated extension ReallyMeProtoJoseJweEncryptResponse: Swift.CustomReflectab
   public var customMirror: Mirror {
     Mirror(self, children: [("value", "<redacted>")])
   }
+  public mutating func reallyMeClearSensitiveFields(clearData: (inout Data) -> Void) {
+    var taken_outcome = self.outcome
+    self.outcome = nil
+    switch taken_outcome {
+    case .result(var value)?:
+      taken_outcome = nil
+      value.reallyMeClearSensitiveFields(clearData: clearData)
+    case .error(var value)?:
+      taken_outcome = nil
+      value.reallyMeClearSensitiveFields(clearData: clearData)
+    case nil: break
+    }
+    self = Self()
+  }
 }
 
 nonisolated extension ReallyMeProtoJoseJweDecryptResponse: Swift.CustomReflectable {
   public var debugDescription: String { "ReallyMeProtoJoseJweDecryptResponse(<redacted>)" }
   public var customMirror: Mirror {
     Mirror(self, children: [("value", "<redacted>")])
+  }
+  public mutating func reallyMeClearSensitiveFields(clearData: (inout Data) -> Void) {
+    var taken_outcome = self.outcome
+    self.outcome = nil
+    switch taken_outcome {
+    case .result(var value)?:
+      taken_outcome = nil
+      value.reallyMeClearSensitiveFields(clearData: clearData)
+    case .error(var value)?:
+      taken_outcome = nil
+      value.reallyMeClearSensitiveFields(clearData: clearData)
+    case nil: break
+    }
+    self = Self()
   }
 }
 
@@ -11420,12 +12025,23 @@ nonisolated extension ReallyMeProtoJoseSignatureSignRequest: Swift.CustomReflect
   public var customMirror: Mirror {
     Mirror(self, children: [("value", "<redacted>")])
   }
+  public mutating func reallyMeClearSensitiveFields(clearData: (inout Data) -> Void) {
+    clearData(&self.privateKey)
+    clearData(&self.signingInput)
+    self = Self()
+  }
 }
 
 nonisolated extension ReallyMeProtoJoseSignatureVerifyRequest: Swift.CustomReflectable {
   public var debugDescription: String { "ReallyMeProtoJoseSignatureVerifyRequest(<redacted>)" }
   public var customMirror: Mirror {
     Mirror(self, children: [("value", "<redacted>")])
+  }
+  public mutating func reallyMeClearSensitiveFields(clearData: (inout Data) -> Void) {
+    clearData(&self.signingInput)
+    clearData(&self.publicKey)
+    clearData(&self.signature)
+    self = Self()
   }
 }
 
@@ -11434,12 +12050,19 @@ nonisolated extension ReallyMeProtoJoseSignatureResult: Swift.CustomReflectable 
   public var customMirror: Mirror {
     Mirror(self, children: [("value", "<redacted>")])
   }
+  public mutating func reallyMeClearSensitiveFields(clearData: (inout Data) -> Void) {
+    clearData(&self.signature)
+    self = Self()
+  }
 }
 
 nonisolated extension ReallyMeProtoJoseValidationResult: Swift.CustomReflectable {
   public var debugDescription: String { "ReallyMeProtoJoseValidationResult(<redacted>)" }
   public var customMirror: Mirror {
     Mirror(self, children: [("value", "<redacted>")])
+  }
+  public mutating func reallyMeClearSensitiveFields(clearData: (inout Data) -> Void) {
+    self = Self()
   }
 }
 
@@ -11448,12 +12071,18 @@ nonisolated extension ReallyMeProtoJoseSignatureSuiteInfoRequest: Swift.CustomRe
   public var customMirror: Mirror {
     Mirror(self, children: [("value", "<redacted>")])
   }
+  public mutating func reallyMeClearSensitiveFields(clearData: (inout Data) -> Void) {
+    self = Self()
+  }
 }
 
 nonisolated extension ReallyMeProtoJoseSignatureSuiteInfoResult: Swift.CustomReflectable {
   public var debugDescription: String { "ReallyMeProtoJoseSignatureSuiteInfoResult(<redacted>)" }
   public var customMirror: Mirror {
     Mirror(self, children: [("value", "<redacted>")])
+  }
+  public mutating func reallyMeClearSensitiveFields(clearData: (inout Data) -> Void) {
+    self = Self()
   }
 }
 
@@ -11462,12 +12091,36 @@ nonisolated extension ReallyMeProtoJoseJwtSignWithProviderRequest: Swift.CustomR
   public var customMirror: Mirror {
     Mirror(self, children: [("value", "<redacted>")])
   }
+  public mutating func reallyMeClearSensitiveFields(clearData: (inout Data) -> Void) {
+    clearData(&self.claimsJson)
+    clearData(&self.jwkJson)
+    if var value = self._headerOptions {
+      self._headerOptions = nil
+      value.reallyMeClearSensitiveFields(clearData: clearData)
+    }
+    self = Self()
+  }
 }
 
 nonisolated extension ReallyMeProtoJoseExternalSignatureInput: Swift.CustomReflectable {
   public var debugDescription: String { "ReallyMeProtoJoseExternalSignatureInput(<redacted>)" }
   public var customMirror: Mirror {
     Mirror(self, children: [("value", "<redacted>")])
+  }
+  public mutating func reallyMeClearSensitiveFields(clearData: (inout Data) -> Void) {
+    clearData(&self.publicKey)
+    var taken_operation = self.operation
+    self.operation = nil
+    switch taken_operation {
+    case .jws(var value)?:
+      taken_operation = nil
+      value.reallyMeClearSensitiveFields(clearData: clearData)
+    case .jwt(var value)?:
+      taken_operation = nil
+      value.reallyMeClearSensitiveFields(clearData: clearData)
+    case nil: break
+    }
+    self = Self()
   }
 }
 
@@ -11476,12 +12129,23 @@ nonisolated extension ReallyMeProtoJoseExternalSignaturePrepareRequest: Swift.Cu
   public var customMirror: Mirror {
     Mirror(self, children: [("value", "<redacted>")])
   }
+  public mutating func reallyMeClearSensitiveFields(clearData: (inout Data) -> Void) {
+    if var value = self._input {
+      self._input = nil
+      value.reallyMeClearSensitiveFields(clearData: clearData)
+    }
+    self = Self()
+  }
 }
 
 nonisolated extension ReallyMeProtoJoseExternalSignaturePrepareResult: Swift.CustomReflectable {
   public var debugDescription: String { "ReallyMeProtoJoseExternalSignaturePrepareResult(<redacted>)" }
   public var customMirror: Mirror {
     Mirror(self, children: [("value", "<redacted>")])
+  }
+  public mutating func reallyMeClearSensitiveFields(clearData: (inout Data) -> Void) {
+    clearData(&self.signingInput)
+    self = Self()
   }
 }
 
@@ -11490,12 +12154,34 @@ nonisolated extension ReallyMeProtoJoseExternalSignaturePrepareResponse: Swift.C
   public var customMirror: Mirror {
     Mirror(self, children: [("value", "<redacted>")])
   }
+  public mutating func reallyMeClearSensitiveFields(clearData: (inout Data) -> Void) {
+    var taken_outcome = self.outcome
+    self.outcome = nil
+    switch taken_outcome {
+    case .result(var value)?:
+      taken_outcome = nil
+      value.reallyMeClearSensitiveFields(clearData: clearData)
+    case .error(var value)?:
+      taken_outcome = nil
+      value.reallyMeClearSensitiveFields(clearData: clearData)
+    case nil: break
+    }
+    self = Self()
+  }
 }
 
 nonisolated extension ReallyMeProtoJoseExternalSignatureCompleteRequest: Swift.CustomReflectable {
   public var debugDescription: String { "ReallyMeProtoJoseExternalSignatureCompleteRequest(<redacted>)" }
   public var customMirror: Mirror {
     Mirror(self, children: [("value", "<redacted>")])
+  }
+  public mutating func reallyMeClearSensitiveFields(clearData: (inout Data) -> Void) {
+    if var value = self._input {
+      self._input = nil
+      value.reallyMeClearSensitiveFields(clearData: clearData)
+    }
+    clearData(&self.signature)
+    self = Self()
   }
 }
 
@@ -11504,12 +12190,35 @@ nonisolated extension ReallyMeProtoJoseJweProtectedHeader: Swift.CustomReflectab
   public var customMirror: Mirror {
     Mirror(self, children: [("value", "<redacted>")])
   }
+  public mutating func reallyMeClearSensitiveFields(clearData: (inout Data) -> Void) {
+    if var value = self._apu {
+      self._apu = nil
+      clearData(&value)
+    }
+    if var value = self._apv {
+      self._apv = nil
+      clearData(&value)
+    }
+    if var value = self._epkJson {
+      self._epkJson = nil
+      clearData(&value)
+    }
+    self = Self()
+  }
 }
 
 nonisolated extension ReallyMeProtoJoseJweDeriveKeyRequest: Swift.CustomReflectable {
   public var debugDescription: String { "ReallyMeProtoJoseJweDeriveKeyRequest(<redacted>)" }
   public var customMirror: Mirror {
     Mirror(self, children: [("value", "<redacted>")])
+  }
+  public mutating func reallyMeClearSensitiveFields(clearData: (inout Data) -> Void) {
+    clearData(&self.sharedSecret)
+    if var value = self._header {
+      self._header = nil
+      value.reallyMeClearSensitiveFields(clearData: clearData)
+    }
+    self = Self()
   }
 }
 
@@ -11518,12 +12227,23 @@ nonisolated extension ReallyMeProtoJoseSecretBytes: Swift.CustomReflectable {
   public var customMirror: Mirror {
     Mirror(self, children: [("value", "<redacted>")])
   }
+  public mutating func reallyMeClearSensitiveFields(clearData: (inout Data) -> Void) {
+    clearData(&self.value)
+    self = Self()
+  }
 }
 
 nonisolated extension ReallyMeProtoJoseJweEncryptWithProviderRequest: Swift.CustomReflectable {
   public var debugDescription: String { "ReallyMeProtoJoseJweEncryptWithProviderRequest(<redacted>)" }
   public var customMirror: Mirror {
     Mirror(self, children: [("value", "<redacted>")])
+  }
+  public mutating func reallyMeClearSensitiveFields(clearData: (inout Data) -> Void) {
+    if var value = self._parameters {
+      self._parameters = nil
+      value.reallyMeClearSensitiveFields(clearData: clearData)
+    }
+    self = Self()
   }
 }
 
@@ -11532,12 +12252,26 @@ nonisolated extension ReallyMeProtoJoseJwePolicy: Swift.CustomReflectable {
   public var customMirror: Mirror {
     Mirror(self, children: [("value", "<redacted>")])
   }
+  public mutating func reallyMeClearSensitiveFields(clearData: (inout Data) -> Void) {
+    if var value = self._headerPolicy {
+      self._headerPolicy = nil
+      value.reallyMeClearSensitiveFields(clearData: clearData)
+    }
+    self = Self()
+  }
 }
 
 nonisolated extension ReallyMeProtoJoseJweDecryptWithProviderRequest: Swift.CustomReflectable {
   public var debugDescription: String { "ReallyMeProtoJoseJweDecryptWithProviderRequest(<redacted>)" }
   public var customMirror: Mirror {
     Mirror(self, children: [("value", "<redacted>")])
+  }
+  public mutating func reallyMeClearSensitiveFields(clearData: (inout Data) -> Void) {
+    if var value = self._policy {
+      self._policy = nil
+      value.reallyMeClearSensitiveFields(clearData: clearData)
+    }
+    self = Self()
   }
 }
 
@@ -11546,12 +12280,18 @@ nonisolated extension ReallyMeProtoJoseContractInfoRequest: Swift.CustomReflecta
   public var customMirror: Mirror {
     Mirror(self, children: [("value", "<redacted>")])
   }
+  public mutating func reallyMeClearSensitiveFields(clearData: (inout Data) -> Void) {
+    self = Self()
+  }
 }
 
 nonisolated extension ReallyMeProtoJoseContractInfoResult: Swift.CustomReflectable {
   public var debugDescription: String { "ReallyMeProtoJoseContractInfoResult(<redacted>)" }
   public var customMirror: Mirror {
     Mirror(self, children: [("value", "<redacted>")])
+  }
+  public mutating func reallyMeClearSensitiveFields(clearData: (inout Data) -> Void) {
+    self = Self()
   }
 }
 
@@ -11560,12 +12300,40 @@ nonisolated extension ReallyMeProtoJoseSignatureSignResponse: Swift.CustomReflec
   public var customMirror: Mirror {
     Mirror(self, children: [("value", "<redacted>")])
   }
+  public mutating func reallyMeClearSensitiveFields(clearData: (inout Data) -> Void) {
+    var taken_outcome = self.outcome
+    self.outcome = nil
+    switch taken_outcome {
+    case .result(var value)?:
+      taken_outcome = nil
+      value.reallyMeClearSensitiveFields(clearData: clearData)
+    case .error(var value)?:
+      taken_outcome = nil
+      value.reallyMeClearSensitiveFields(clearData: clearData)
+    case nil: break
+    }
+    self = Self()
+  }
 }
 
 nonisolated extension ReallyMeProtoJoseSignatureVerifyResponse: Swift.CustomReflectable {
   public var debugDescription: String { "ReallyMeProtoJoseSignatureVerifyResponse(<redacted>)" }
   public var customMirror: Mirror {
     Mirror(self, children: [("value", "<redacted>")])
+  }
+  public mutating func reallyMeClearSensitiveFields(clearData: (inout Data) -> Void) {
+    var taken_outcome = self.outcome
+    self.outcome = nil
+    switch taken_outcome {
+    case .result(var value)?:
+      taken_outcome = nil
+      value.reallyMeClearSensitiveFields(clearData: clearData)
+    case .error(var value)?:
+      taken_outcome = nil
+      value.reallyMeClearSensitiveFields(clearData: clearData)
+    case nil: break
+    }
+    self = Self()
   }
 }
 
@@ -11574,12 +12342,40 @@ nonisolated extension ReallyMeProtoJoseSignatureSuiteInfoResponse: Swift.CustomR
   public var customMirror: Mirror {
     Mirror(self, children: [("value", "<redacted>")])
   }
+  public mutating func reallyMeClearSensitiveFields(clearData: (inout Data) -> Void) {
+    var taken_outcome = self.outcome
+    self.outcome = nil
+    switch taken_outcome {
+    case .result(var value)?:
+      taken_outcome = nil
+      value.reallyMeClearSensitiveFields(clearData: clearData)
+    case .error(var value)?:
+      taken_outcome = nil
+      value.reallyMeClearSensitiveFields(clearData: clearData)
+    case nil: break
+    }
+    self = Self()
+  }
 }
 
 nonisolated extension ReallyMeProtoJoseJwtSignWithProviderResponse: Swift.CustomReflectable {
   public var debugDescription: String { "ReallyMeProtoJoseJwtSignWithProviderResponse(<redacted>)" }
   public var customMirror: Mirror {
     Mirror(self, children: [("value", "<redacted>")])
+  }
+  public mutating func reallyMeClearSensitiveFields(clearData: (inout Data) -> Void) {
+    var taken_outcome = self.outcome
+    self.outcome = nil
+    switch taken_outcome {
+    case .result(var value)?:
+      taken_outcome = nil
+      value.reallyMeClearSensitiveFields(clearData: clearData)
+    case .error(var value)?:
+      taken_outcome = nil
+      value.reallyMeClearSensitiveFields(clearData: clearData)
+    case nil: break
+    }
+    self = Self()
   }
 }
 
@@ -11588,12 +12384,40 @@ nonisolated extension ReallyMeProtoJoseJweDeriveKeyResponse: Swift.CustomReflect
   public var customMirror: Mirror {
     Mirror(self, children: [("value", "<redacted>")])
   }
+  public mutating func reallyMeClearSensitiveFields(clearData: (inout Data) -> Void) {
+    var taken_outcome = self.outcome
+    self.outcome = nil
+    switch taken_outcome {
+    case .result(var value)?:
+      taken_outcome = nil
+      value.reallyMeClearSensitiveFields(clearData: clearData)
+    case .error(var value)?:
+      taken_outcome = nil
+      value.reallyMeClearSensitiveFields(clearData: clearData)
+    case nil: break
+    }
+    self = Self()
+  }
 }
 
 nonisolated extension ReallyMeProtoJoseJweEncryptWithProviderResponse: Swift.CustomReflectable {
   public var debugDescription: String { "ReallyMeProtoJoseJweEncryptWithProviderResponse(<redacted>)" }
   public var customMirror: Mirror {
     Mirror(self, children: [("value", "<redacted>")])
+  }
+  public mutating func reallyMeClearSensitiveFields(clearData: (inout Data) -> Void) {
+    var taken_outcome = self.outcome
+    self.outcome = nil
+    switch taken_outcome {
+    case .result(var value)?:
+      taken_outcome = nil
+      value.reallyMeClearSensitiveFields(clearData: clearData)
+    case .error(var value)?:
+      taken_outcome = nil
+      value.reallyMeClearSensitiveFields(clearData: clearData)
+    case nil: break
+    }
+    self = Self()
   }
 }
 
@@ -11602,12 +12426,40 @@ nonisolated extension ReallyMeProtoJoseJweDecryptWithProviderResponse: Swift.Cus
   public var customMirror: Mirror {
     Mirror(self, children: [("value", "<redacted>")])
   }
+  public mutating func reallyMeClearSensitiveFields(clearData: (inout Data) -> Void) {
+    var taken_outcome = self.outcome
+    self.outcome = nil
+    switch taken_outcome {
+    case .result(var value)?:
+      taken_outcome = nil
+      value.reallyMeClearSensitiveFields(clearData: clearData)
+    case .error(var value)?:
+      taken_outcome = nil
+      value.reallyMeClearSensitiveFields(clearData: clearData)
+    case nil: break
+    }
+    self = Self()
+  }
 }
 
 nonisolated extension ReallyMeProtoJoseContractInfoResponse: Swift.CustomReflectable {
   public var debugDescription: String { "ReallyMeProtoJoseContractInfoResponse(<redacted>)" }
   public var customMirror: Mirror {
     Mirror(self, children: [("value", "<redacted>")])
+  }
+  public mutating func reallyMeClearSensitiveFields(clearData: (inout Data) -> Void) {
+    var taken_outcome = self.outcome
+    self.outcome = nil
+    switch taken_outcome {
+    case .result(var value)?:
+      taken_outcome = nil
+      value.reallyMeClearSensitiveFields(clearData: clearData)
+    case .error(var value)?:
+      taken_outcome = nil
+      value.reallyMeClearSensitiveFields(clearData: clearData)
+    case nil: break
+    }
+    self = Self()
   }
 }
 
@@ -11616,12 +12468,22 @@ nonisolated extension ReallyMeProtoJoseJwtRegisteredClaims: Swift.CustomReflecta
   public var customMirror: Mirror {
     Mirror(self, children: [("value", "<redacted>")])
   }
+  public mutating func reallyMeClearSensitiveFields(clearData: (inout Data) -> Void) {
+    if var value = self._aud {
+      self._aud = nil
+      value.reallyMeClearSensitiveFields(clearData: clearData)
+    }
+    self = Self()
+  }
 }
 
 nonisolated extension ReallyMeProtoJoseJwtAudience: Swift.CustomReflectable {
   public var debugDescription: String { "ReallyMeProtoJoseJwtAudience(<redacted>)" }
   public var customMirror: Mirror {
     Mirror(self, children: [("value", "<redacted>")])
+  }
+  public mutating func reallyMeClearSensitiveFields(clearData: (inout Data) -> Void) {
+    self = Self()
   }
 }
 
@@ -11630,12 +12492,24 @@ nonisolated extension ReallyMeProtoJoseJwtClaimsParseRequest: Swift.CustomReflec
   public var customMirror: Mirror {
     Mirror(self, children: [("value", "<redacted>")])
   }
+  public mutating func reallyMeClearSensitiveFields(clearData: (inout Data) -> Void) {
+    clearData(&self.claimsJson)
+    self = Self()
+  }
 }
 
 nonisolated extension ReallyMeProtoJoseJwtClaimsParseResult: Swift.CustomReflectable {
   public var debugDescription: String { "ReallyMeProtoJoseJwtClaimsParseResult(<redacted>)" }
   public var customMirror: Mirror {
     Mirror(self, children: [("value", "<redacted>")])
+  }
+  public mutating func reallyMeClearSensitiveFields(clearData: (inout Data) -> Void) {
+    if var value = self._registered {
+      self._registered = nil
+      value.reallyMeClearSensitiveFields(clearData: clearData)
+    }
+    clearData(&self.claimsJson)
+    self = Self()
   }
 }
 
@@ -11644,12 +12518,49 @@ nonisolated extension ReallyMeProtoJoseJwtClaimsParseResponse: Swift.CustomRefle
   public var customMirror: Mirror {
     Mirror(self, children: [("value", "<redacted>")])
   }
+  public mutating func reallyMeClearSensitiveFields(clearData: (inout Data) -> Void) {
+    var taken_outcome = self.outcome
+    self.outcome = nil
+    switch taken_outcome {
+    case .result(var value)?:
+      taken_outcome = nil
+      value.reallyMeClearSensitiveFields(clearData: clearData)
+    case .error(var value)?:
+      taken_outcome = nil
+      value.reallyMeClearSensitiveFields(clearData: clearData)
+    case nil: break
+    }
+    self = Self()
+  }
 }
 
 nonisolated extension ReallyMeProtoJoseJwkThumbprintSha256Request: Swift.CustomReflectable {
   public var debugDescription: String { "ReallyMeProtoJoseJwkThumbprintSha256Request(<redacted>)" }
   public var customMirror: Mirror {
     Mirror(self, children: [("value", "<redacted>")])
+  }
+  public mutating func reallyMeClearSensitiveFields(clearData: (inout Data) -> Void) {
+    var taken_key = self.key
+    self.key = nil
+    switch taken_key {
+    case .ec(var value)?:
+      taken_key = nil
+      value.reallyMeClearSensitiveFields(clearData: clearData)
+    case .okp(var value)?:
+      taken_key = nil
+      value.reallyMeClearSensitiveFields(clearData: clearData)
+    case .rsa(var value)?:
+      taken_key = nil
+      value.reallyMeClearSensitiveFields(clearData: clearData)
+    case .oct(var value)?:
+      taken_key = nil
+      value.reallyMeClearSensitiveFields(clearData: clearData)
+    case .akp(var value)?:
+      taken_key = nil
+      value.reallyMeClearSensitiveFields(clearData: clearData)
+    case nil: break
+    }
+    self = Self()
   }
 }
 
@@ -11658,12 +12569,18 @@ nonisolated extension ReallyMeProtoJoseJwkThumbprintAkpMembers: Swift.CustomRefl
   public var customMirror: Mirror {
     Mirror(self, children: [("value", "<redacted>")])
   }
+  public mutating func reallyMeClearSensitiveFields(clearData: (inout Data) -> Void) {
+    self = Self()
+  }
 }
 
 nonisolated extension ReallyMeProtoJoseJwkThumbprintEcMembers: Swift.CustomReflectable {
   public var debugDescription: String { "ReallyMeProtoJoseJwkThumbprintEcMembers(<redacted>)" }
   public var customMirror: Mirror {
     Mirror(self, children: [("value", "<redacted>")])
+  }
+  public mutating func reallyMeClearSensitiveFields(clearData: (inout Data) -> Void) {
+    self = Self()
   }
 }
 
@@ -11672,12 +12589,18 @@ nonisolated extension ReallyMeProtoJoseJwkThumbprintOkpMembers: Swift.CustomRefl
   public var customMirror: Mirror {
     Mirror(self, children: [("value", "<redacted>")])
   }
+  public mutating func reallyMeClearSensitiveFields(clearData: (inout Data) -> Void) {
+    self = Self()
+  }
 }
 
 nonisolated extension ReallyMeProtoJoseJwkThumbprintRsaMembers: Swift.CustomReflectable {
   public var debugDescription: String { "ReallyMeProtoJoseJwkThumbprintRsaMembers(<redacted>)" }
   public var customMirror: Mirror {
     Mirror(self, children: [("value", "<redacted>")])
+  }
+  public mutating func reallyMeClearSensitiveFields(clearData: (inout Data) -> Void) {
+    self = Self()
   }
 }
 
@@ -11686,6 +12609,9 @@ nonisolated extension ReallyMeProtoJoseJwkThumbprintOctMembers: Swift.CustomRefl
   public var customMirror: Mirror {
     Mirror(self, children: [("value", "<redacted>")])
   }
+  public mutating func reallyMeClearSensitiveFields(clearData: (inout Data) -> Void) {
+    self = Self()
+  }
 }
 
 nonisolated extension ReallyMeProtoJoseJwkThumbprintSha256Result: Swift.CustomReflectable {
@@ -11693,11 +12619,29 @@ nonisolated extension ReallyMeProtoJoseJwkThumbprintSha256Result: Swift.CustomRe
   public var customMirror: Mirror {
     Mirror(self, children: [("value", "<redacted>")])
   }
+  public mutating func reallyMeClearSensitiveFields(clearData: (inout Data) -> Void) {
+    clearData(&self.digest)
+    self = Self()
+  }
 }
 
 nonisolated extension ReallyMeProtoJoseJwkThumbprintSha256Response: Swift.CustomReflectable {
   public var debugDescription: String { "ReallyMeProtoJoseJwkThumbprintSha256Response(<redacted>)" }
   public var customMirror: Mirror {
     Mirror(self, children: [("value", "<redacted>")])
+  }
+  public mutating func reallyMeClearSensitiveFields(clearData: (inout Data) -> Void) {
+    var taken_outcome = self.outcome
+    self.outcome = nil
+    switch taken_outcome {
+    case .result(var value)?:
+      taken_outcome = nil
+      value.reallyMeClearSensitiveFields(clearData: clearData)
+    case .error(var value)?:
+      taken_outcome = nil
+      value.reallyMeClearSensitiveFields(clearData: clearData)
+    case nil: break
+    }
+    self = Self()
   }
 }

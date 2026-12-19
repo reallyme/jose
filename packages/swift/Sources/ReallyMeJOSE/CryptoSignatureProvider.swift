@@ -48,6 +48,8 @@ public final class ReallyMeJOSECryptoSignatureProvider: ReallyMeJOSESignaturePro
       pair = ReallyMeSignatureKeyPair(publicKey: [], secretKey: [])
       ReallyMeJOSEMemory.clearOwned(&returnedSecret)
       self.boundPublicKey = publicKey
+    } catch ReallyMeCryptoError.invalidInput {
+      throw .jose(reason: .jwtInvalidJwk)
     } catch {
       throw .jose(reason: .providerUnsupported)
     }

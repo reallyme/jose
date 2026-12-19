@@ -66,7 +66,13 @@ public final class ReallyMeJOSENativeLibrary: Sendable {
 
   public init(path: String) throws(ReallyMeJOSEError) {
     #if canImport(Darwin)
-      guard FileManager.default.fileExists(atPath: path) else {
+      guard path.hasPrefix("/") else {
+        throw ReallyMeJOSEError.nativeLibraryNotFound
+      }
+      var isDirectory = ObjCBool(false)
+      guard FileManager.default.fileExists(atPath: path, isDirectory: &isDirectory),
+        !isDirectory.boolValue
+      else {
         throw ReallyMeJOSEError.nativeLibraryNotFound
       }
       guard let loaded = dlopen(path, RTLD_NOW | RTLD_LOCAL) else {
@@ -92,13 +98,15 @@ public final class ReallyMeJOSENativeLibrary: Sendable {
     as _: Function.Type
   ) throws(ReallyMeJOSEError) -> Function {
     #if canImport(Darwin)
-      guard let handle = UnsafeMutableRawPointer(bitPattern: handleAddress) else {
-        throw ReallyMeJOSEError.nativeLibraryLoadFailed
+      return try withExtendedLifetime(self) { () throws(ReallyMeJOSEError) in
+        guard let handle = UnsafeMutableRawPointer(bitPattern: handleAddress) else {
+          throw ReallyMeJOSEError.nativeLibraryLoadFailed
+        }
+        guard let raw = dlsym(handle, symbol.description) else {
+          throw ReallyMeJOSEError.nativeSymbolMissing
+        }
+        return unsafeBitCast(raw, to: Function.self)
       }
-      guard let raw = dlsym(handle, symbol.description) else {
-        throw ReallyMeJOSEError.nativeSymbolMissing
-      }
-      return unsafeBitCast(raw, to: Function.self)
     #else
       _ = symbol
       throw ReallyMeJOSEError.unsupportedPlatform
@@ -107,10 +115,12 @@ public final class ReallyMeJOSENativeLibrary: Sendable {
 
   fileprivate func hasSymbol(_ symbol: StaticString) -> Bool {
     #if canImport(Darwin)
-      guard let handle = UnsafeMutableRawPointer(bitPattern: handleAddress) else {
-        return false
+      return withExtendedLifetime(self) {
+        guard let handle = UnsafeMutableRawPointer(bitPattern: handleAddress) else {
+          return false
+        }
+        return dlsym(handle, symbol.description) != nil
       }
-      return dlsym(handle, symbol.description) != nil
     #else
       return false
     #endif
@@ -154,15 +164,22 @@ struct ReallyMeJOSERustProvider: ReallyMeJOSENativeProvider {
   init(library: ReallyMeJOSENativeLibrary) throws(ReallyMeJOSEError) {
     self.library = library
     let version = try library.load("rm_jose_abi_version", as: ABIVersionFunction.self)
-    try Self.requireCompatibleABI(version())
+    try withExtendedLifetime(library) { () throws(ReallyMeJOSEError) in
+      try Self.requireCompatibleABI(version())
+    }
 
     // Resolve no operational symbol until the image proves exact ABI compatibility.
     let binaryLimit = try library.load("rm_jose_max_request_bytes", as: SizeLimitFunction.self)
     let jsonLimit = try library.load("rm_jose_max_json_request_bytes", as: SizeLimitFunction.self)
     let responseLimit = try library.load("rm_jose_max_response_bytes", as: SizeLimitFunction.self)
-    maximumBinaryRequestBytes = try Self.validLimit(binaryLimit())
-    maximumJSONRequestBytes = try Self.validLimit(jsonLimit())
-    maximumResponseBytes = try Self.validLimit(responseLimit())
+    (maximumBinaryRequestBytes, maximumJSONRequestBytes, maximumResponseBytes) =
+      try withExtendedLifetime(library) { () throws(ReallyMeJOSEError) in
+        (
+          try Self.validLimit(binaryLimit()),
+          try Self.validLimit(jsonLimit()),
+          try Self.validLimit(responseLimit())
+        )
+      }
     binaryFunction = try library.load("rm_jose_execute_operation_v1", as: ExecuteFunction.self)
     jsonFunction = try library.load("rm_jose_execute_operation_json_v1", as: ExecuteFunction.self)
     zeroizeFunction = try library.load("rm_jose_zeroize_buffer", as: ZeroizeFunction.self)
@@ -184,30 +201,36 @@ struct ReallyMeJOSERustProvider: ReallyMeJOSENativeProvider {
   }
 
   func executeBinary(_ request: [UInt8]) throws(ReallyMeJOSEError) -> [UInt8] {
-    if let owned {
-      return try executeOwnedNativeRequest(
+    try withExtendedLifetime(library) { () throws(ReallyMeJOSEError) in
+      if let owned {
+        return try executeOwnedNativeRequest(
+          request, limit: maximumBinaryRequestBytes, maximumResponseBytes: maximumResponseBytes,
+          invoke: owned.binary, view: owned.view, release: owned.release)
+      }
+      return try executeNativeRequest(
         request, limit: maximumBinaryRequestBytes, maximumResponseBytes: maximumResponseBytes,
-        invoke: owned.binary, view: owned.view, release: owned.release)
+        invoke: binaryFunction, clear: clearOwned)
     }
-    return try executeNativeRequest(
-      request, limit: maximumBinaryRequestBytes, maximumResponseBytes: maximumResponseBytes,
-      invoke: binaryFunction, clear: clearOwned)
   }
 
   func executeJSON(_ request: [UInt8]) throws(ReallyMeJOSEError) -> [UInt8] {
-    if let owned {
-      return try executeOwnedNativeRequest(
+    try withExtendedLifetime(library) { () throws(ReallyMeJOSEError) in
+      if let owned {
+        return try executeOwnedNativeRequest(
+          request, limit: maximumJSONRequestBytes, maximumResponseBytes: maximumResponseBytes,
+          invoke: owned.json, view: owned.view, release: owned.release)
+      }
+      return try executeNativeRequest(
         request, limit: maximumJSONRequestBytes, maximumResponseBytes: maximumResponseBytes,
-        invoke: owned.json, view: owned.view, release: owned.release)
+        invoke: jsonFunction, clear: clearOwned)
     }
-    return try executeNativeRequest(
-      request, limit: maximumJSONRequestBytes, maximumResponseBytes: maximumResponseBytes,
-      invoke: jsonFunction, clear: clearOwned)
   }
 
   func clearOwned(_ bytes: inout [UInt8]) {
-    let status = bytes.withUnsafeMutableBufferPointer { buffer in
-      zeroizeFunction(expectedJoseABIVersion, buffer.baseAddress, buffer.count)
+    let status = withExtendedLifetime(library) {
+      bytes.withUnsafeMutableBufferPointer { buffer in
+        zeroizeFunction(expectedJoseABIVersion, buffer.baseAddress, buffer.count)
+      }
     }
     if status != NativeStatus.success {
       ReallyMeJOSEMemory.clearOwned(&bytes)

@@ -238,3 +238,15 @@ func invalidOwnedViewStillReleasesTheAllocation(lengthOut: Int) {
     }
   }
 }
+
+@Test func nativeLibraryRejectsRelativePathAndDirectory() {
+  #expect(throws: ReallyMeJOSEError.nativeLibraryNotFound) {
+    _ = try ReallyMeJOSENativeLibrary(path: "libreallyme_jose_ffi.dylib")
+  }
+  #expect(throws: ReallyMeJOSEError.nativeLibraryNotFound) {
+    _ = try ReallyMeJOSENativeLibrary(path: "")
+  }
+  #expect(throws: ReallyMeJOSEError.nativeLibraryNotFound) {
+    _ = try ReallyMeJOSENativeLibrary(path: "/tmp")
+  }
+}

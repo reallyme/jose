@@ -66,10 +66,10 @@ extension ReallyMeJOSE {
     var response = try execute(&request)
     defer { clearSensitiveFields(&response) }
     guard
-      case .externalSignaturePrepare(var selected)? = ReallyMeJOSEMemory.take(&response.response),
-      selected.unknownFields.data.isEmpty
+      case .externalSignaturePrepare(var selected)? = ReallyMeJOSEMemory.take(&response.response)
     else { throw .malformedProviderResponse }
     defer { clearSensitiveFields(&selected) }
+    guard selected.unknownFields.data.isEmpty else { throw .malformedProviderResponse }
     var signingInput: [UInt8]
     switch ReallyMeJOSEMemory.take(&selected.outcome) {
     case .result(var result):
@@ -85,6 +85,7 @@ extension ReallyMeJOSE {
     defer { ReallyMeJOSEMemory.clearOwned(&signingInput) }
     var signature = try provider.sign(message: signingInput)
     defer { ReallyMeJOSEMemory.clearOwned(&signature) }
+    try requireAggregateInput([signature.count])
     var complete = ReallyMeProtoJoseExternalSignatureCompleteRequest()
     complete.input = input
     complete.signature = ReallyMeJOSEMemory.ownedData(signature)
@@ -93,10 +94,10 @@ extension ReallyMeJOSE {
     var result = try execute(&request)
     defer { clearSensitiveFields(&result) }
     guard
-      case .externalSignatureComplete(var completion)? = ReallyMeJOSEMemory.take(&result.response),
-      completion.unknownFields.data.isEmpty
+      case .externalSignatureComplete(var completion)? = ReallyMeJOSEMemory.take(&result.response)
     else { throw .malformedProviderResponse }
     defer { clearSensitiveFields(&completion) }
+    guard completion.unknownFields.data.isEmpty else { throw .malformedProviderResponse }
     switch ReallyMeJOSEMemory.take(&completion.outcome) {
     case .result(let compact):
       guard compact.unknownFields.data.isEmpty, !compact.compact.isEmpty else {

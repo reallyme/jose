@@ -276,15 +276,15 @@ use reallyme_jose_proto::generated::proto::reallyme::jose::v1::JoseErrorReason;
     reasons.map(({ name, number }) => `    ${name}(${number}, ReallyMeJoseErrorBranch.${branch(name).toUpperCase()}),`).join("\n") +
     "\n    ;\n    internal companion object {\n        private val byCode: Map<Int, ReallyMeJoseErrorReason> = entries.associateBy { it.code }\n        fun fromCode(code: Int): ReallyMeJoseErrorReason? = byCode[code]\n    }\n}\n";
   const families = [
-    ["JoseErrorBranch", "JOSE_ERROR_BRANCH_", "ErrorBranch", "ErrorBranch"],
-    ["JoseSignatureAlgorithm", "JOSE_SIGNATURE_ALGORITHM_", "SignatureAlgorithm", "SignatureAlgorithm"],
-    ["JoseJweKeyManagementAlgorithm", "JOSE_JWE_KEY_MANAGEMENT_ALGORITHM_", "JWEKeyManagementAlgorithm", "KeyManagementAlgorithm"],
-    ["JoseJweContentEncryptionAlgorithm", "JOSE_JWE_CONTENT_ENCRYPTION_ALGORITHM_", "JWEContentEncryptionAlgorithm", "ContentEncryptionAlgorithm"],
-    ["JoseJweCompressionAlgorithm", "JOSE_JWE_COMPRESSION_ALGORITHM_", "JWECompressionAlgorithm", "CompressionAlgorithm"],
+    ["JoseErrorBranch", "JOSE_ERROR_BRANCH_", "ErrorBranch", "ErrorBranch", "backendInternal", "BACKEND_INTERNAL"],
+    ["JoseSignatureAlgorithm", "JOSE_SIGNATURE_ALGORITHM_", "SignatureAlgorithm", "SignatureAlgorithm", "providerUnsupported", "PROVIDER_UNSUPPORTED"],
+    ["JoseJweKeyManagementAlgorithm", "JOSE_JWE_KEY_MANAGEMENT_ALGORITHM_", "JWEKeyManagementAlgorithm", "KeyManagementAlgorithm", "providerUnsupported", "PROVIDER_UNSUPPORTED"],
+    ["JoseJweContentEncryptionAlgorithm", "JOSE_JWE_CONTENT_ENCRYPTION_ALGORITHM_", "JWEContentEncryptionAlgorithm", "ContentEncryptionAlgorithm", "providerUnsupported", "PROVIDER_UNSUPPORTED"],
+    ["JoseJweCompressionAlgorithm", "JOSE_JWE_COMPRESSION_ALGORITHM_", "JWECompressionAlgorithm", "CompressionAlgorithm", "jweUnsupportedCompressionAlgorithm", "JWE_UNSUPPORTED_COMPRESSION_ALGORITHM"],
   ];
   let swiftAlgorithms = header + "import ReallyMeJOSEProto\n\n";
   let kotlinAlgorithms = header + "package me.really.jose\n\n";
-  for (const [schemaName, prefix, swiftName, converter] of families) {
+  for (const [schemaName, prefix, swiftName, converter, swiftUnknownReason, kotlinUnknownReason] of families) {
     const values = enumeration(schema, schemaName, prefix);
     const protoSwiftCase = (name) => camel(name).replace(/^(a\d+)gcm$/u, "$1Gcm").replace(/^(es\d+)k$/u, "$1K")
       .replace(/^(slhDsaSha(?:2|ke)\d+)([sf])$/u, (_match, suite, speed) => suite + speed.toUpperCase());
@@ -303,13 +303,13 @@ use reallyme_jose_proto::generated::proto::reallyme::jose::v1::JoseErrorReason;
     swiftAlgorithms += `public enum ${sdkSwift}: Sendable, Equatable, CaseIterable {\n` + values.map(({ name }) => `  case ${swiftCase(name)}`).join("\n") +
       `\n\n  public init(contract: ReallyMeProto${schemaName}) throws(ReallyMeJOSEError) {\n    switch contract {\n` +
       values.map(({ name }) => `    case .${protoSwiftCase(name)}: self = .${swiftCase(name)}`).join("\n") +
-      "\n    default: throw .jose(reason: .providerUnsupported)\n    }\n  }\n}\n\n" +
+      `\n    default: throw .jose(reason: .${swiftUnknownReason})\n    }\n  }\n}\n\n` +
       `func proto${converter}(\n  _ value: ${sdkSwift}\n) -> ReallyMeProto${schemaName} {\n  switch value {\n` +
       values.map(({ name }) => `  case .${swiftCase(name)}: .${protoSwiftCase(name)}`).join("\n") + "\n  }\n}\n\n";
     kotlinAlgorithms += `public enum class ${sdkKotlin} {\n` + values.map(({ name }) => `    ${kotlinCase(name)},`).join("\n") +
       `\n    ;\n    public companion object {\n        @JvmStatic\n        public fun fromContract(value: me.really.jose.v1.${schemaName}?): ${sdkKotlin} = when (value) {\n` +
       values.map(({ name }) => `            me.really.jose.v1.${schemaName}.${prefix}${name} -> ${kotlinCase(name)}`).join("\n") +
-      "\n            else -> throw ReallyMeJoseException.JoseFailure(ReallyMeJoseErrorReason.PROVIDER_UNSUPPORTED)\n        }\n    }\n}\n\n" +
+      `\n            else -> throw ReallyMeJoseException.JoseFailure(ReallyMeJoseErrorReason.${kotlinUnknownReason})\n        }\n    }\n}\n\n` +
       `internal fun proto${converter}(value: ${sdkKotlin}): me.really.jose.v1.${schemaName} = when (value) {\n` +
       values.map(({ name }) => `    ${sdkKotlin}.${kotlinCase(name)} -> me.really.jose.v1.${schemaName}.${prefix}${name}`).join("\n") + "\n}\n\n";
   }

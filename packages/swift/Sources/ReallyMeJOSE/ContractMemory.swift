@@ -7,209 +7,141 @@
 import ReallyMeJOSEProto
 
 func clearSensitiveFields(_ message: inout ReallyMeProtoJoseError) {
-  switch message.error {
-  case .primitive: clearSensitiveFields(&message.primitive)
-  case .provider: clearSensitiveFields(&message.provider)
-  case .backend: clearSensitiveFields(&message.backend)
-  case nil: break
-  }
-  message = ReallyMeProtoJoseError()
+  message.reallyMeClearSensitiveFields { ReallyMeJOSEMemory.clearOwned(&$0) }
 }
 
 func clearSensitiveFields(_ message: inout ReallyMeProtoJosePrimitiveError) {
-  message = ReallyMeProtoJosePrimitiveError()
+  message.reallyMeClearSensitiveFields { ReallyMeJOSEMemory.clearOwned(&$0) }
 }
 
 func clearSensitiveFields(_ message: inout ReallyMeProtoJoseProviderError) {
-  message = ReallyMeProtoJoseProviderError()
+  message.reallyMeClearSensitiveFields { ReallyMeJOSEMemory.clearOwned(&$0) }
 }
 
 func clearSensitiveFields(_ message: inout ReallyMeProtoJoseBackendError) {
-  message = ReallyMeProtoJoseBackendError()
+  message.reallyMeClearSensitiveFields { ReallyMeJOSEMemory.clearOwned(&$0) }
 }
 
 func clearSensitiveFields(_ message: inout ReallyMeProtoJoseInspectedCompactJws) {
-  ReallyMeJOSEMemory.clearOwned(&message.protectedHeaderJson)
-  ReallyMeJOSEMemory.clearOwned(&message.payload)
-  ReallyMeJOSEMemory.clearOwned(&message.signature)
-  message = ReallyMeProtoJoseInspectedCompactJws()
+  message.reallyMeClearSensitiveFields { ReallyMeJOSEMemory.clearOwned(&$0) }
 }
 
 func clearSensitiveFields(_ message: inout ReallyMeProtoJoseCompactResult) {
-  message = ReallyMeProtoJoseCompactResult()
+  message.reallyMeClearSensitiveFields { ReallyMeJOSEMemory.clearOwned(&$0) }
 }
 
 func clearSensitiveFields(_ message: inout ReallyMeProtoJoseVerifyResult) {
-  ReallyMeJOSEMemory.clearOwned(&message.protectedHeaderJson)
-  ReallyMeJOSEMemory.clearOwned(&message.payload)
-  message = ReallyMeProtoJoseVerifyResult()
+  message.reallyMeClearSensitiveFields { ReallyMeJOSEMemory.clearOwned(&$0) }
 }
 
 func clearSensitiveFields(_ message: inout ReallyMeProtoJoseExpectedString) {
-  message = ReallyMeProtoJoseExpectedString()
+  message.reallyMeClearSensitiveFields { ReallyMeJOSEMemory.clearOwned(&$0) }
 }
 
 func clearSensitiveFields(_ message: inout ReallyMeProtoJoseExpectedBytes) {
-  ReallyMeJOSEMemory.clearOwned(&message.value)
-  message = ReallyMeProtoJoseExpectedBytes()
+  message.reallyMeClearSensitiveFields { ReallyMeJOSEMemory.clearOwned(&$0) }
 }
 
 func clearSensitiveFields(_ message: inout ReallyMeProtoJoseSignatureSignRequest) {
-  ReallyMeJOSEMemory.clearOwned(&message.privateKey)
-  ReallyMeJOSEMemory.clearOwned(&message.signingInput)
-  message = ReallyMeProtoJoseSignatureSignRequest()
+  message.reallyMeClearSensitiveFields { ReallyMeJOSEMemory.clearOwned(&$0) }
 }
 
 func clearSensitiveFields(_ message: inout ReallyMeProtoJoseSignatureVerifyRequest) {
-  ReallyMeJOSEMemory.clearOwned(&message.signingInput)
-  ReallyMeJOSEMemory.clearOwned(&message.publicKey)
-  ReallyMeJOSEMemory.clearOwned(&message.signature)
-  message = ReallyMeProtoJoseSignatureVerifyRequest()
+  message.reallyMeClearSensitiveFields { ReallyMeJOSEMemory.clearOwned(&$0) }
 }
 
 func clearSensitiveFields(_ message: inout ReallyMeProtoJoseSignatureResult) {
-  ReallyMeJOSEMemory.clearOwned(&message.signature)
-  message = ReallyMeProtoJoseSignatureResult()
+  message.reallyMeClearSensitiveFields { ReallyMeJOSEMemory.clearOwned(&$0) }
 }
 
 func clearSensitiveFields(_ message: inout ReallyMeProtoJoseValidationResult) {
-  message = ReallyMeProtoJoseValidationResult()
+  message.reallyMeClearSensitiveFields { ReallyMeJOSEMemory.clearOwned(&$0) }
 }
 
 func clearSensitiveFields(_ message: inout ReallyMeProtoJoseSignatureSuiteInfoRequest) {
-  message = ReallyMeProtoJoseSignatureSuiteInfoRequest()
+  message.reallyMeClearSensitiveFields { ReallyMeJOSEMemory.clearOwned(&$0) }
 }
 
 func clearSensitiveFields(_ message: inout ReallyMeProtoJoseSignatureSuiteInfoResult) {
-  message = ReallyMeProtoJoseSignatureSuiteInfoResult()
+  message.reallyMeClearSensitiveFields { ReallyMeJOSEMemory.clearOwned(&$0) }
 }
 
 func clearSensitiveFields(_ message: inout ReallyMeProtoJoseExternalSignatureInput) {
-  ReallyMeJOSEMemory.clearOwned(&message.publicKey)
-  switch message.operation {
-  case .jws: clearSensitiveFields(&message.jws)
-  case .jwt: clearSensitiveFields(&message.jwt)
-  case nil: break
-  }
-  message = ReallyMeProtoJoseExternalSignatureInput()
+  message.reallyMeClearSensitiveFields { ReallyMeJOSEMemory.clearOwned(&$0) }
 }
 
 func clearSensitiveFields(_ message: inout ReallyMeProtoJoseExternalSignaturePrepareRequest) {
-  if message.hasInput { clearSensitiveFields(&message.input) }
-  message = ReallyMeProtoJoseExternalSignaturePrepareRequest()
+  message.reallyMeClearSensitiveFields { ReallyMeJOSEMemory.clearOwned(&$0) }
 }
 
 func clearSensitiveFields(_ message: inout ReallyMeProtoJoseExternalSignaturePrepareResult) {
-  ReallyMeJOSEMemory.clearOwned(&message.signingInput)
-  message = ReallyMeProtoJoseExternalSignaturePrepareResult()
+  message.reallyMeClearSensitiveFields { ReallyMeJOSEMemory.clearOwned(&$0) }
 }
 
 func clearSensitiveFields(_ message: inout ReallyMeProtoJoseExternalSignaturePrepareResponse) {
-  switch message.outcome {
-  case .result: clearSensitiveFields(&message.result)
-  case .error: clearSensitiveFields(&message.error)
-  case nil: break
-  }
-  message = ReallyMeProtoJoseExternalSignaturePrepareResponse()
+  message.reallyMeClearSensitiveFields { ReallyMeJOSEMemory.clearOwned(&$0) }
 }
 
 func clearSensitiveFields(_ message: inout ReallyMeProtoJoseExternalSignatureCompleteRequest) {
-  if message.hasInput { clearSensitiveFields(&message.input) }
-  ReallyMeJOSEMemory.clearOwned(&message.signature)
-  message = ReallyMeProtoJoseExternalSignatureCompleteRequest()
+  message.reallyMeClearSensitiveFields { ReallyMeJOSEMemory.clearOwned(&$0) }
 }
 
 func clearSensitiveFields(_ message: inout ReallyMeProtoJoseSecretBytes) {
-  ReallyMeJOSEMemory.clearOwned(&message.value)
-  message = ReallyMeProtoJoseSecretBytes()
+  message.reallyMeClearSensitiveFields { ReallyMeJOSEMemory.clearOwned(&$0) }
 }
 
 func clearSensitiveFields(_ message: inout ReallyMeProtoJoseContractInfoRequest) {
-  message = ReallyMeProtoJoseContractInfoRequest()
+  message.reallyMeClearSensitiveFields { ReallyMeJOSEMemory.clearOwned(&$0) }
 }
 
 func clearSensitiveFields(_ message: inout ReallyMeProtoJoseContractInfoResult) {
-  message = ReallyMeProtoJoseContractInfoResult()
+  message.reallyMeClearSensitiveFields { ReallyMeJOSEMemory.clearOwned(&$0) }
 }
 
 func clearSensitiveFields(_ message: inout ReallyMeProtoJoseSignatureSignResponse) {
-  switch message.outcome {
-  case .result: clearSensitiveFields(&message.result)
-  case .error: clearSensitiveFields(&message.error)
-  case nil: break
-  }
-  message = ReallyMeProtoJoseSignatureSignResponse()
+  message.reallyMeClearSensitiveFields { ReallyMeJOSEMemory.clearOwned(&$0) }
 }
 
 func clearSensitiveFields(_ message: inout ReallyMeProtoJoseSignatureVerifyResponse) {
-  switch message.outcome {
-  case .result: clearSensitiveFields(&message.result)
-  case .error: clearSensitiveFields(&message.error)
-  case nil: break
-  }
-  message = ReallyMeProtoJoseSignatureVerifyResponse()
+  message.reallyMeClearSensitiveFields { ReallyMeJOSEMemory.clearOwned(&$0) }
 }
 
 func clearSensitiveFields(_ message: inout ReallyMeProtoJoseSignatureSuiteInfoResponse) {
-  switch message.outcome {
-  case .result: clearSensitiveFields(&message.result)
-  case .error: clearSensitiveFields(&message.error)
-  case nil: break
-  }
-  message = ReallyMeProtoJoseSignatureSuiteInfoResponse()
+  message.reallyMeClearSensitiveFields { ReallyMeJOSEMemory.clearOwned(&$0) }
 }
 
 func clearSensitiveFields(_ message: inout ReallyMeProtoJoseContractInfoResponse) {
-  switch message.outcome {
-  case .result: clearSensitiveFields(&message.result)
-  case .error: clearSensitiveFields(&message.error)
-  case nil: break
-  }
-  message = ReallyMeProtoJoseContractInfoResponse()
+  message.reallyMeClearSensitiveFields { ReallyMeJOSEMemory.clearOwned(&$0) }
 }
 
 func clearSensitiveFields(_ message: inout ReallyMeProtoJoseJwkThumbprintSha256Request) {
-  switch message.key {
-  case .ec: clearSensitiveFields(&message.ec)
-  case .okp: clearSensitiveFields(&message.okp)
-  case .rsa: clearSensitiveFields(&message.rsa)
-  case .oct: clearSensitiveFields(&message.oct)
-  case .akp: clearSensitiveFields(&message.akp)
-  case nil: break
-  }
-  message = ReallyMeProtoJoseJwkThumbprintSha256Request()
+  message.reallyMeClearSensitiveFields { ReallyMeJOSEMemory.clearOwned(&$0) }
 }
 
 func clearSensitiveFields(_ message: inout ReallyMeProtoJoseJwkThumbprintAkpMembers) {
-  message = ReallyMeProtoJoseJwkThumbprintAkpMembers()
+  message.reallyMeClearSensitiveFields { ReallyMeJOSEMemory.clearOwned(&$0) }
 }
 
 func clearSensitiveFields(_ message: inout ReallyMeProtoJoseJwkThumbprintEcMembers) {
-  message = ReallyMeProtoJoseJwkThumbprintEcMembers()
+  message.reallyMeClearSensitiveFields { ReallyMeJOSEMemory.clearOwned(&$0) }
 }
 
 func clearSensitiveFields(_ message: inout ReallyMeProtoJoseJwkThumbprintOkpMembers) {
-  message = ReallyMeProtoJoseJwkThumbprintOkpMembers()
+  message.reallyMeClearSensitiveFields { ReallyMeJOSEMemory.clearOwned(&$0) }
 }
 
 func clearSensitiveFields(_ message: inout ReallyMeProtoJoseJwkThumbprintRsaMembers) {
-  message = ReallyMeProtoJoseJwkThumbprintRsaMembers()
+  message.reallyMeClearSensitiveFields { ReallyMeJOSEMemory.clearOwned(&$0) }
 }
 
 func clearSensitiveFields(_ message: inout ReallyMeProtoJoseJwkThumbprintOctMembers) {
-  message = ReallyMeProtoJoseJwkThumbprintOctMembers()
+  message.reallyMeClearSensitiveFields { ReallyMeJOSEMemory.clearOwned(&$0) }
 }
 
 func clearSensitiveFields(_ message: inout ReallyMeProtoJoseJwkThumbprintSha256Result) {
-  ReallyMeJOSEMemory.clearOwned(&message.digest)
-  message = ReallyMeProtoJoseJwkThumbprintSha256Result()
+  message.reallyMeClearSensitiveFields { ReallyMeJOSEMemory.clearOwned(&$0) }
 }
 
 func clearSensitiveFields(_ message: inout ReallyMeProtoJoseJwkThumbprintSha256Response) {
-  switch message.outcome {
-  case .result: clearSensitiveFields(&message.result)
-  case .error: clearSensitiveFields(&message.error)
-  case nil: break
-  }
-  message = ReallyMeProtoJoseJwkThumbprintSha256Response()
+  message.reallyMeClearSensitiveFields { ReallyMeJOSEMemory.clearOwned(&$0) }
 }

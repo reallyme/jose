@@ -65,22 +65,23 @@ public struct ReallyMeJOSE: Sendable {
     var request = ReallyMeProtoJoseOperationRequest()
     request.operation = .jwsVerify(operation)
     var response = try execute(&request)
+    defer { clearSensitiveFields(&response) }
     var responseCase = ReallyMeJOSEMemory.take(&response.response)
-    guard case .jwsVerify(var selected)? = responseCase,
-      selected.unknownFields.data.isEmpty
-    else {
+    guard case .jwsVerify(var selected)? = responseCase else {
       throw ReallyMeJOSEError.malformedProviderResponse
     }
     responseCase = nil
+    defer { clearSensitiveFields(&selected) }
+    guard selected.unknownFields.data.isEmpty else {
+      throw ReallyMeJOSEError.malformedProviderResponse
+    }
     var outcome = ReallyMeJOSEMemory.take(&selected.outcome)
     if case .result? = outcome {
       guard case .result(var result)? = ReallyMeJOSEMemory.take(&outcome) else {
         throw ReallyMeJOSEError.malformedProviderResponse
       }
-      let resultIsClean = result.unknownFields.data.isEmpty
-      ReallyMeJOSEMemory.clearOwned(&result.protectedHeaderJson)
-      ReallyMeJOSEMemory.clearOwned(&result.payload)
-      guard resultIsClean else {
+      defer { clearSensitiveFields(&result) }
+      guard result.unknownFields.data.isEmpty else {
         throw ReallyMeJOSEError.malformedProviderResponse
       }
       return
@@ -124,22 +125,25 @@ public struct ReallyMeJOSE: Sendable {
     var request = ReallyMeProtoJoseOperationRequest()
     request.operation = .jwtDecodeUnsigned(operation)
     var response = try execute(&request)
+    defer { clearSensitiveFields(&response) }
     var responseCase = ReallyMeJOSEMemory.take(&response.response)
-    guard case .jwtDecodeUnsigned(var selected)? = responseCase,
-      selected.unknownFields.data.isEmpty
-    else {
+    guard case .jwtDecodeUnsigned(var selected)? = responseCase else {
       throw ReallyMeJOSEError.malformedProviderResponse
     }
     responseCase = nil
+    defer { clearSensitiveFields(&selected) }
+    guard selected.unknownFields.data.isEmpty else {
+      throw ReallyMeJOSEError.malformedProviderResponse
+    }
     var outcome = ReallyMeJOSEMemory.take(&selected.outcome)
     if case .result? = outcome {
       guard case .result(var result)? = ReallyMeJOSEMemory.take(&outcome) else {
         throw ReallyMeJOSEError.malformedProviderResponse
       }
+      defer { clearSensitiveFields(&result) }
       guard result.unknownFields.data.isEmpty else {
         throw ReallyMeJOSEError.malformedProviderResponse
       }
-      defer { ReallyMeJOSEMemory.clearOwned(&result.claimsJson) }
       return [UInt8](result.claimsJson)
     }
     if case .error? = outcome {
@@ -196,7 +200,16 @@ public struct ReallyMeJOSE: Sendable {
     headerPolicy: ReallyMeJOSEJWTHeaderPolicy? = nil,
     verification: ReallyMeJOSEJWTVerification
   ) throws(ReallyMeJOSEError) -> [UInt8] {
-    try requireAggregateInput([compact.utf8.count, jwkJSON.count, publicKey.count])
+    var lengths = [compact.utf8.count, jwkJSON.count, publicKey.count]
+    if let headerPolicy {
+      lengths.append(contentsOf: headerPolicy.acceptedTypValues.map(\.utf8.count))
+    }
+    if case .claims(let policy) = verification {
+      lengths.append(policy.expectedAudience.utf8.count)
+      if let issuer = policy.expectedIssuer { lengths.append(issuer.utf8.count) }
+      if let subject = policy.expectedSubject { lengths.append(subject.utf8.count) }
+    }
+    try requireAggregateInput(lengths)
     let verification = try protoJWTVerification(verification)
     let convertedHeader: ReallyMeProtoJoseJwtHeaderValidationPolicy?
     if let headerPolicy {
@@ -213,22 +226,25 @@ public struct ReallyMeJOSE: Sendable {
     var request = ReallyMeProtoJoseOperationRequest()
     request.operation = .jwtVerify(operation)
     var response = try execute(&request)
+    defer { clearSensitiveFields(&response) }
     var responseCase = ReallyMeJOSEMemory.take(&response.response)
-    guard case .jwtVerify(var selected)? = responseCase,
-      selected.unknownFields.data.isEmpty
-    else {
+    guard case .jwtVerify(var selected)? = responseCase else {
       throw ReallyMeJOSEError.malformedProviderResponse
     }
     responseCase = nil
+    defer { clearSensitiveFields(&selected) }
+    guard selected.unknownFields.data.isEmpty else {
+      throw ReallyMeJOSEError.malformedProviderResponse
+    }
     var outcome = ReallyMeJOSEMemory.take(&selected.outcome)
     if case .result? = outcome {
       guard case .result(var result)? = ReallyMeJOSEMemory.take(&outcome) else {
         throw ReallyMeJOSEError.malformedProviderResponse
       }
+      defer { clearSensitiveFields(&result) }
       guard result.unknownFields.data.isEmpty else {
         throw ReallyMeJOSEError.malformedProviderResponse
       }
-      defer { ReallyMeJOSEMemory.clearOwned(&result.claimsJson) }
       return [UInt8](result.claimsJson)
     }
     if case .error? = outcome {
@@ -297,7 +313,16 @@ public struct ReallyMeJOSE: Sendable {
     key: [UInt8],
     headerPolicy: ReallyMeJOSEJWEHeaderPolicy? = nil
   ) throws(ReallyMeJOSEError) -> [UInt8] {
-    try requireAggregateInput([compact.utf8.count, key.count])
+    try requireAggregateInput([
+      compact.utf8.count,
+      key.count,
+      headerPolicy?.expectedKeyIdentifier?.utf8.count ?? 0,
+      headerPolicy?.expectedType?.utf8.count ?? 0,
+      headerPolicy?.expectedContentType?.utf8.count ?? 0,
+      headerPolicy?.expectedAgreementPartyUInfo?.count ?? 0,
+      headerPolicy?.expectedAgreementPartyVInfo?.count ?? 0,
+      headerPolicy?.allowedCompressionAlgorithms.count ?? 0,
+    ])
     var operation = ReallyMeProtoJoseJweDecryptRequest()
     operation.compact = compact
     operation.keyManagementAlgorithm = protoKeyManagementAlgorithm(keyManagementAlgorithm)
@@ -308,22 +333,25 @@ public struct ReallyMeJOSE: Sendable {
     var request = ReallyMeProtoJoseOperationRequest()
     request.operation = .jweDecrypt(operation)
     var response = try execute(&request)
+    defer { clearSensitiveFields(&response) }
     var responseCase = ReallyMeJOSEMemory.take(&response.response)
-    guard case .jweDecrypt(var selected)? = responseCase,
-      selected.unknownFields.data.isEmpty
-    else {
+    guard case .jweDecrypt(var selected)? = responseCase else {
       throw ReallyMeJOSEError.malformedProviderResponse
     }
     responseCase = nil
+    defer { clearSensitiveFields(&selected) }
+    guard selected.unknownFields.data.isEmpty else {
+      throw ReallyMeJOSEError.malformedProviderResponse
+    }
     var outcome = ReallyMeJOSEMemory.take(&selected.outcome)
     if case .result? = outcome {
       guard case .result(var result)? = ReallyMeJOSEMemory.take(&outcome) else {
         throw ReallyMeJOSEError.malformedProviderResponse
       }
+      defer { clearSensitiveFields(&result) }
       guard result.unknownFields.data.isEmpty else {
         throw ReallyMeJOSEError.malformedProviderResponse
       }
-      defer { ReallyMeJOSEMemory.clearOwned(&result.plaintext) }
       return [UInt8](result.plaintext)
     }
     if case .error? = outcome {
@@ -358,7 +386,7 @@ public struct ReallyMeJOSE: Sendable {
     defer { provider.clearOwned(&requestBytes) }
     var responseBytes = try provider.executeBinary(requestBytes)
     defer { provider.clearOwned(&responseBytes) }
-    let response: ReallyMeProtoJoseOperationResponse
+    var response: ReallyMeProtoJoseOperationResponse
     do {
       var options = BinaryDecodingOptions()
       options.messageDepthLimit = JoseContractValues.protoRecursionDepth
@@ -369,6 +397,12 @@ public struct ReallyMeJOSE: Sendable {
     } catch {
       throw ReallyMeJOSEError.malformedProviderResponse
     }
+    var returnResponse = false
+    defer {
+      if !returnResponse {
+        clearSensitiveFields(&response)
+      }
+    }
     guard response.contractVersion == .v2,
       response.unknownFields.data.isEmpty
     else {
@@ -377,6 +411,7 @@ public struct ReallyMeJOSE: Sendable {
     if case .boundaryError(let error)? = response.response {
       throw try sdkError(error)
     }
+    returnResponse = true
     return response
   }
 

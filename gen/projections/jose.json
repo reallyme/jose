@@ -39,7 +39,7 @@
     ],
     [
       "scripts/generate-contract-values.mjs",
-      "d10baed9fdca8c3039a97031d77b42fe71440108ea60b8d132381583068dfb9a"
+      "0c7ee266170419428487131a5c9c4d1799e349690cda994ec28acd74e54141c6"
     ],
     [
       "scripts/generate-jose-proto.mjs",
@@ -83,7 +83,7 @@
     ],
     [
       "scripts/generate-swift-cleanup.mjs",
-      "2d3fda969ef198ac3777f05bbd0d1ad11726e8db8a1c5d3a93cec12e979148e4"
+      "87dac80f1cce8edfbe622f69d16fcf9e043332d6cdcf911e87721a9ee12b1fa8"
     ],
     [
       "scripts/read-proto-schema.mjs",
@@ -405,7 +405,7 @@
     ],
     [
       "packages/kotlin/src/main/kotlin/me/really/jose/ContractAlgorithms.kt",
-      "ce010ebbf56be1b9499afba4b76a29d86b45eda7e2aa10c805cf511d8f68301e"
+      "e8d0af3e8eb3848285c1f180865985ff9ae9d346f9078fad1cf233276d46a32a"
     ],
     [
       "packages/kotlin/src/main/kotlin/me/really/jose/ContractValues.kt",
@@ -421,27 +421,27 @@
     ],
     [
       "packages/swift/Sources/ReallyMeJOSE/ClearJweMemory.swift",
-      "aade43aeb10e6dbd277770f8c1d28e8db6f68761d5e8aafa9e7ac1940dbe63fd"
+      "038440d56e99ee44ee049c50fbb48cbbe1af236919d2f69ff2ee2d4370a2df31"
     ],
     [
       "packages/swift/Sources/ReallyMeJOSE/ClearJwsMemory.swift",
-      "a1bb593b744c07e56df20501145a4438c5310a674fa36d3654d21b8bf17e60b2"
+      "de4ca0ef27cd8b488bbe571d547635c77d4ffde67e55888f10e457f8407a7524"
     ],
     [
       "packages/swift/Sources/ReallyMeJOSE/ClearJwtMemory.swift",
-      "075ed93e00bee993a71c3f95f93eebf0aa94d055762ab5868db2455113294bbe"
+      "03fe6cc94e0f2fc7dd03330810176871c4079770078ee42d08e36831a9126098"
     ],
     [
       "packages/swift/Sources/ReallyMeJOSE/ClearOperationMemory.swift",
-      "ce63731e09e12dd2b7e4494b5e03e1d908f3568ef31e73c4db644e2e2b2aa861"
+      "2a9302b74bf2bdc87265c5e571ddca96379d12e7c3b5ad7de565e7238ba9cfbd"
     ],
     [
       "packages/swift/Sources/ReallyMeJOSE/ContractAlgorithms.swift",
-      "f9979573009c17f10293e0a34e0a09f2afe6d1767cb4828e610fd28e5a8c7677"
+      "00abec1503f7ae5bef814bff2c3053f612a5514c90d7c2f647d54fe68009f675"
     ],
     [
       "packages/swift/Sources/ReallyMeJOSE/ContractMemory.swift",
-      "f825f44b46c581353dd0712122a40a24f4aacf51e1842631d8ccf26568396850"
+      "f058b2b5c2b361001a79c138e3cab4c57800a5803c7be0ebe1e0f7894bdb59a3"
     ],
     [
       "packages/swift/Sources/ReallyMeJOSE/ContractValues.swift",

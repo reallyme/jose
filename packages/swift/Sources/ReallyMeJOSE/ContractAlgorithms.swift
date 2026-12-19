@@ -16,7 +16,7 @@ public enum ReallyMeJOSEErrorBranch: Sendable, Equatable, CaseIterable {
     case .primitive: self = .primitive
     case .provider: self = .provider
     case .backend: self = .backend
-    default: throw .jose(reason: .providerUnsupported)
+    default: throw .jose(reason: .backendInternal)
     }
   }
 }
@@ -174,7 +174,7 @@ public enum ReallyMeJOSEJWECompressionAlgorithm: Sendable, Equatable, CaseIterab
   public init(contract: ReallyMeProtoJoseJweCompressionAlgorithm) throws(ReallyMeJOSEError) {
     switch contract {
     case .deflate: self = .deflate
-    default: throw .jose(reason: .providerUnsupported)
+    default: throw .jose(reason: .jweUnsupportedCompressionAlgorithm)
     }
   }
 }

@@ -6,7 +6,6 @@ import { schemaMessages } from "./read-proto-schema.mjs";
 
 const directory = "packages/swift/Sources/ReallyMeJOSE/";
 const camel = (value) => value.toLowerCase().replace(/_([a-z0-9])/gu, (_match, letter) => letter.toUpperCase());
-const title = (value) => value[0].toUpperCase() + value.slice(1);
 
 function moduleFor(name) {
   if (name === "JoseOperationRequest" || name === "JoseOperationResponse") return "ClearOperationMemory.swift";
@@ -16,11 +15,61 @@ function moduleFor(name) {
   return "ContractMemory.swift";
 }
 
+export function swiftInPlaceCleanup(schema) {
+  const messages = schemaMessages(schema);
+  const messageNames = new Set(messages.map(({ name }) => name));
+  const methods = new Map();
+  for (const { name, body } of messages) {
+    const oneofs = [...body.matchAll(/\boneof\s+(\w+)\s*\{([\s\S]*?)\}/gu)];
+    let ordinary = body;
+    for (const [block] of oneofs) ordinary = ordinary.replace(block, "");
+    const statements = [];
+    for (const [, cardinality, type, field] of ordinary.matchAll(/^\s*(?:(optional|repeated)\s+)?(\w+)\s+(\w+)\s*=/gmu)) {
+      const property = camel(field);
+      if (type === "bytes") {
+        if (cardinality === "repeated") {
+          statements.push(`    for index in self.${property}.indices {\n      clearData(&self.${property}[index])\n    }`);
+        } else if (cardinality === "optional") {
+          statements.push(`    if var value = self._${property} {\n      self._${property} = nil\n      clearData(&value)\n    }`);
+        } else {
+          statements.push(`    clearData(&self.${property})`);
+        }
+      }
+      if (messageNames.has(type)) {
+        if (cardinality === "repeated") {
+          statements.push(`    for index in self.${property}.indices {\n      self.${property}[index].reallyMeClearSensitiveFields(clearData: clearData)\n    }`);
+        } else {
+          statements.push(`    if var value = self._${property} {\n      self._${property} = nil\n      value.reallyMeClearSensitiveFields(clearData: clearData)\n    }`);
+        }
+      }
+    }
+    for (const [, oneofName, oneofBody] of oneofs) {
+      const property = camel(oneofName);
+      const local = `taken_${property}`;
+      statements.push(`    var ${local} = self.${property}`, `    self.${property} = nil`, `    switch ${local} {`);
+      for (const [, type, field] of oneofBody.matchAll(/^\s*(\w+)\s+(\w+)\s*=/gmu)) {
+        const variant = camel(field);
+        if (messageNames.has(type)) {
+          statements.push(`    case .${variant}(var value)?:\n      ${local} = nil\n      value.reallyMeClearSensitiveFields(clearData: clearData)`);
+        } else if (type === "bytes") {
+          statements.push(`    case .${variant}(var value)?:\n      ${local} = nil\n      clearData(&value)`);
+        } else {
+          statements.push(`    case .${variant}?: break`);
+        }
+      }
+      statements.push("    case nil: break", "    }");
+    }
+    statements.push("    self = Self()");
+    methods.set(
+      `ReallyMeProto${name}`,
+      `  public mutating func reallyMeClearSensitiveFields(clearData: (inout Data) -> Void) {\n${statements.join("\n")}\n  }`,
+    );
+  }
+  return methods;
+}
+
 export function swiftCleanup(schema, header) {
   const messages = schemaMessages(schema);
-  // References cross the output modules. Resolve message ownership against the
-  // whole schema so moving an overload never removes a nested cleanup call.
-  const messageNames = new Set(messages.map(({ name }) => name));
   const modules = new Map([
     ["ContractMemory.swift", []],
     ["ClearOperationMemory.swift", []],
@@ -28,34 +77,10 @@ export function swiftCleanup(schema, header) {
     ["ClearJwtMemory.swift", []],
     ["ClearJweMemory.swift", []],
   ]);
-  for (const { name, body } of messages) {
-    const oneof = /oneof\s+(\w+)\s*\{([\s\S]*?)\}/u.exec(body);
-    const ordinary = oneof === null ? body : body.replace(oneof[0], "");
-    const statements = [];
-    for (const [, cardinality, type, field] of ordinary.matchAll(/^\s*(?:(optional|repeated)\s+)?(\w+)\s+(\w+)\s*=/gmu)) {
-      const property = camel(field);
-      if (type === "bytes") {
-        statements.push(cardinality === "repeated"
-          ? `  for index in message.${property}.indices {\n    ReallyMeJOSEMemory.clearOwned(&message.${property}[index])\n  }`
-          : `  ReallyMeJOSEMemory.clearOwned(&message.${property})`);
-      }
-      if (messageNames.has(type)) {
-        if (cardinality === "repeated") statements.push(`  for index in message.${property}.indices { clearSensitiveFields(&message.${property}[index]) }`);
-        else {
-          const statement = `  if message.has${title(property)} { clearSensitiveFields(&message.${property}) }`;
-          statements.push(statement.length <= 100 ? statement : `  if message.has${title(property)} {\n    clearSensitiveFields(&message.${property})\n  }`);
-        }
-      }
-    }
-    if (oneof !== null) {
-      statements.push(`  switch message.${camel(oneof[1])} {`);
-      for (const [, type, field] of oneof[2].matchAll(/^\s*(\w+)\s+(\w+)\s*=/gmu)) {
-        statements.push(`  case .${camel(field)}: ${messageNames.has(type) ? `clearSensitiveFields(&message.${camel(field)})` : "break"}`);
-      }
-      statements.push("  case nil: break", "  }");
-    }
-    statements.push(`  message = ReallyMeProto${name}()`);
-    modules.get(moduleFor(name)).push(`func clearSensitiveFields(_ message: inout ReallyMeProto${name}) {\n${statements.join("\n")}\n}\n`);
+  for (const { name } of messages) {
+    modules.get(moduleFor(name)).push(
+      `func clearSensitiveFields(_ message: inout ReallyMeProto${name}) {\n  message.reallyMeClearSensitiveFields { ReallyMeJOSEMemory.clearOwned(&$0) }\n}\n`,
+    );
   }
   return new Map([...modules].map(([name, functions]) => [
     directory + name,
