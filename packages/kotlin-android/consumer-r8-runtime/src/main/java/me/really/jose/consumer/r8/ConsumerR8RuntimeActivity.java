@@ -26,9 +26,9 @@ import me.really.jose.v1.JoseSdkErrorCode;
 
 /** Release-only consumer fixture proving JNI and generated types survive R8. */
 public final class ConsumerR8RuntimeActivity extends Activity {
-  public static final String RESULT_TAG = "ReallyMeJoseR8Gate";
-  public static final String RESULT_PASS = "PASS";
-  public static final String RESULT_FAIL = "FAIL";
+  private static final String RESULT_TAG = "ReallyMeJoseR8Gate";
+  private static final String RESULT_PASS = "PASS";
+  private static final String RESULT_FAIL = "FAIL";
 
   private static final String KNOWN_COMPACT =
       "eyJhbGciOiJFZERTQSJ9.cmVhbGx5bWUtY29uZm9ybWFuY2UtY2lk."
@@ -45,8 +45,8 @@ public final class ConsumerR8RuntimeActivity extends Activity {
       AndroidConformanceVectorRunner.run(getAssets());
       Log.i(RESULT_TAG, RESULT_PASS);
     } catch (RuntimeException failure) {
-      // SDK failures are deliberately redacted; never attach operation inputs.
-      Log.e(RESULT_TAG, RESULT_FAIL, failure);
+      // Fixture parser exceptions can include content from a rejected asset.
+      Log.e(RESULT_TAG, RESULT_FAIL);
     } finally {
       finish();
     }
@@ -62,9 +62,17 @@ public final class ConsumerR8RuntimeActivity extends Activity {
     }
 
     byte[] claims = "{\"sub\":\"stage-16-android\"}".getBytes(StandardCharsets.UTF_8);
-    String unsigned = ReallyMeJose.encodeUnsignedJwt(claims);
-    byte[] decodedClaims = ReallyMeJose.decodeUnsignedJwt(unsigned);
-    requireArrayEquals("unsigned JWT", claims, decodedClaims);
+    byte[] decodedClaims = null;
+    try {
+      String unsigned = ReallyMeJose.encodeUnsignedJwt(claims);
+      decodedClaims = ReallyMeJose.decodeUnsignedJwt(unsigned);
+      requireArrayEquals("unsigned JWT", claims, decodedClaims);
+    } finally {
+      Arrays.fill(claims, (byte) 0);
+      if (decodedClaims != null) {
+        Arrays.fill(decodedClaims, (byte) 0);
+      }
+    }
 
     byte[] key = new byte[16];
     Arrays.fill(key, (byte) 8);
@@ -86,8 +94,6 @@ public final class ConsumerR8RuntimeActivity extends Activity {
           policy);
       requireArrayEquals("direct JWE", plaintext, decrypted);
     } finally {
-      Arrays.fill(claims, (byte) 0);
-      Arrays.fill(decodedClaims, (byte) 0);
       Arrays.fill(key, (byte) 0);
       Arrays.fill(plaintext, (byte) 0);
       if (decrypted != null) {

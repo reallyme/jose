@@ -40,17 +40,20 @@ android {
     }
 }
 
-// The release gate resolves the staged AAR by Maven coordinates. Lock that
-// complete graph independently; source-tree development uses the root project.
-if (providers.gradleProperty("reallyme.jose.androidConsumerRepository").isPresent) {
-    dependencyLocking {
-        lockAllConfigurations()
+val useStagedJose = providers.gradleProperty("reallyme.jose.androidConsumerRepository").isPresent
+
+// Both lanes must exercise the same verified transitive versions. Only the
+// staged lane resolves JOSE itself as an external module.
+dependencyLocking {
+    lockAllConfigurations()
+    if (!useStagedJose) {
+        ignoredDependencies.add("me.really:jose-android")
     }
 }
 
 dependencies {
     implementation("me.really:crypto-android") { version { strictly("[0.5.7,0.6.0)") } }
-    if (providers.gradleProperty("reallyme.jose.androidConsumerRepository").isPresent) {
+    if (useStagedJose) {
         implementation("me.really:jose-android:${rootProject.version}")
     } else {
         implementation(project(":"))

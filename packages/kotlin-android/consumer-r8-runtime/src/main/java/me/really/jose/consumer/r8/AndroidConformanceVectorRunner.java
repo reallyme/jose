@@ -55,17 +55,29 @@ final class AndroidConformanceVectorRunner {
 
   private static void runSchemaOperation(JSONObject vector) throws JSONException {
     byte[] binary = decodeHex(requiredString(vector, "request_hex"));
-    byte[] json = requiredString(vector, "request_json").getBytes(StandardCharsets.UTF_8);
-    byte[] expected = decodeHex(requiredString(vector, "response_hex"));
-    byte[] binaryResponse = ReallyMeJose.executeWireRequest(binary);
-    byte[] jsonResponse = ReallyMeJose.executeWireJsonRequest(json);
+    byte[] json = null;
+    byte[] expected = null;
     try {
-      require(Arrays.equals(expected, binaryResponse));
-      require(Arrays.equals(expected, jsonResponse));
+      json = requiredString(vector, "request_json").getBytes(StandardCharsets.UTF_8);
+      expected = decodeHex(requiredString(vector, "response_hex"));
+      requireWireParity(binary, json, expected);
     } finally {
-      for (byte[] buffer : new byte[][] {binary, json, expected, binaryResponse, jsonResponse}) {
-        Arrays.fill(buffer, (byte) 0);
-      }
+      Arrays.fill(binary, (byte) 0);
+      if (json != null) Arrays.fill(json, (byte) 0);
+      if (expected != null) Arrays.fill(expected, (byte) 0);
+    }
+  }
+
+  private static void requireWireParity(byte[] binary, byte[] json, byte[] expected) {
+    byte[] binaryResponse = ReallyMeJose.executeWireRequest(binary);
+    byte[] jsonResponse = null;
+    try {
+      jsonResponse = ReallyMeJose.executeWireJsonRequest(json);
+      require(Arrays.equals(binaryResponse, jsonResponse));
+      if (expected != null) require(Arrays.equals(expected, binaryResponse));
+    } finally {
+      Arrays.fill(binaryResponse, (byte) 0);
+      if (jsonResponse != null) Arrays.fill(jsonResponse, (byte) 0);
     }
   }
 
@@ -76,17 +88,14 @@ final class AndroidConformanceVectorRunner {
       String compact = requiredString(unsigned, "compact");
       byte[] binary = JoseOperationRequest.newBuilder().setJwtDecodeUnsigned(
           JoseJwtDecodeUnsignedRequest.newBuilder().setCompact(compact)).build().toByteArray();
-      byte[] json = ("{\"jwtDecodeUnsigned\":{\"compact\":\"" + compact + "\"}}")
-          .getBytes(StandardCharsets.UTF_8);
-      byte[] binaryResponse = ReallyMeJose.executeWireRequest(binary);
-      byte[] jsonResponse = ReallyMeJose.executeWireJsonRequest(json);
+      byte[] json = null;
       try {
-        require(Arrays.equals(binaryResponse, jsonResponse));
+        json = new JSONObject().put("jwtDecodeUnsigned", new JSONObject().put("compact", compact))
+            .toString().getBytes(StandardCharsets.UTF_8);
+        requireWireParity(binary, json, null);
       } finally {
         Arrays.fill(binary, (byte) 0);
-        Arrays.fill(json, (byte) 0);
-        Arrays.fill(binaryResponse, (byte) 0);
-        Arrays.fill(jsonResponse, (byte) 0);
+        if (json != null) Arrays.fill(json, (byte) 0);
       }
 
       requireMalformedWireError(
