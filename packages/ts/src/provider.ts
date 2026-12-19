@@ -19,14 +19,41 @@ const requireObject = (value: unknown): object => {
   return value;
 };
 
-const isWasmRuntimeError = (error: unknown): boolean => {
-  if (!(error instanceof Error)) return false;
-  const wasm: unknown = Reflect.get(globalThis, "WebAssembly");
-  if (typeof wasm === "object" && wasm !== null) {
-    const runtimeError: unknown = Reflect.get(wasm, "RuntimeError");
-    if (typeof runtimeError === "function" && error instanceof runtimeError) return true;
+const cachedWasmRuntimeError: unknown = (() => {
+  try {
+    const wasm: unknown = Reflect.get(globalThis, "WebAssembly");
+    if (typeof wasm === "object" && wasm !== null) {
+      const runtimeError: unknown = Reflect.get(wasm, "RuntimeError");
+      if (typeof runtimeError === "function") return runtimeError;
+    }
+  } catch (_error: unknown) {
+    return undefined;
   }
-  return error.name === "RuntimeError";
+  return undefined;
+})();
+
+const isWasmRuntimeError = (error: unknown): boolean => {
+  try {
+    if (
+      typeof cachedWasmRuntimeError === "function" &&
+      error instanceof cachedWasmRuntimeError
+    ) {
+      return true;
+    }
+    const wasm: unknown = Reflect.get(globalThis, "WebAssembly");
+    if (typeof wasm === "object" && wasm !== null) {
+      const runtimeError: unknown = Reflect.get(wasm, "RuntimeError");
+      if (typeof runtimeError === "function" && error instanceof runtimeError) {
+        return true;
+      }
+    }
+    if (!(error instanceof Error)) return false;
+    return error.name === "RuntimeError";
+  } catch (_inspectionError: unknown) {
+    // Fail closed if inspecting a thrown error itself throws: treat the module
+    // as poisoned and never leak an untyped exception out of the provider.
+    return true;
+  }
 };
 
 const requireFunction = (module: object, name: string): OperationFunction => {

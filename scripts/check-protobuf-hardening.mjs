@@ -9,11 +9,70 @@ import { schemaMessages } from "./read-proto-schema.mjs";
 
 const root = new URL("../", import.meta.url);
 const read = (path) => readFileSync(new URL(path, root), "utf8");
-function implementation(source, marker) {
+function stripRustComments(source) {
+  let out = "";
+  let inString = false;
+  for (let i = 0; i < source.length; i++) {
+    const ch = source[i];
+    const next = source[i + 1];
+    if (inString) {
+      out += ch;
+      if (ch === "\\" && i + 1 < source.length) {
+        out += source[++i];
+      } else if (ch === '"') {
+        inString = false;
+      }
+      continue;
+    }
+    if (ch === '"') {
+      inString = true;
+      out += ch;
+    } else if (ch === "/" && next === "/") {
+      while (i < source.length && source[i] !== "\n") i++;
+      if (i < source.length) out += "\n";
+    } else if (ch === "/" && next === "*") {
+      i += 2;
+      let depth = 1;
+      while (i < source.length && depth > 0) {
+        if (source[i] === "/" && source[i + 1] === "*") { depth++; i += 2; }
+        else if (source[i] === "*" && source[i + 1] === "/") { depth--; i += 2; }
+        else i++;
+      }
+      i--;
+    } else {
+      out += ch;
+    }
+  }
+  return out;
+}
+function extractBlock(source, marker, errorMessage = "native cleanup implementation missing") {
   const start = source.indexOf(marker);
-  const end = source.indexOf("\n}\n", start);
-  if (start < 0 || end < 0) throw new TypeError("native cleanup implementation missing");
-  return source.slice(start, end);
+  if (start < 0) throw new TypeError(errorMessage);
+  const openBrace = source.indexOf("{", start + marker.length - 1);
+  if (openBrace < 0) throw new TypeError(errorMessage);
+  let depth = 0;
+  let inString = false;
+  for (let i = openBrace; i < source.length; i++) {
+    const ch = source[i];
+    if (inString) {
+      if (ch === "\\" && i + 1 < source.length) i++;
+      else if (ch === '"') inString = false;
+      continue;
+    }
+    if (ch === '"') { inString = true; continue; }
+    if (ch === "{") depth++;
+    else if (ch === "}") {
+      depth--;
+      if (depth === 0) return source.slice(openBrace + 1, i);
+    }
+  }
+  throw new TypeError(errorMessage);
+}
+function implementation(source, marker) {
+  return extractBlock(source, marker);
+}
+function pascalCase(snake) {
+  return snake.split("_").map((part) => part[0].toUpperCase() + part.slice(1)).join("");
 }
 
 export function assertProtobufHardening({ schema, owned, views,
@@ -32,47 +91,79 @@ export function assertProtobufHardening({ schema, owned, views,
   if (/\bHasMessageView\b/u.test(owned) || /\b(?:HasMessageView|OwnedView)\b/u.test(views)) {
     throw new TypeError("guarded messages must use borrowed generated views");
   }
+  const cleanOwned = stripRustComments(owned);
+  const cleanViews = stripRustComments(views);
+  const cleanOneofs = stripRustComments(oneofs);
   const messages = schemaMessages(schema);
-  const compactOwned = owned.replace(/\s+/gu, "");
-  const compactViews = views.replace(/\s+/gu, "");
+  const compactOwned = cleanOwned.replace(/\s+/gu, "");
+  const compactViews = cleanViews.replace(/\s+/gu, "");
   const oneofCount = messages.reduce((count, { body }) => count + [...body.matchAll(/\boneof\s+\w+\s*\{/gu)].length, 0);
-  const oneofDrops = [...oneofs.matchAll(/impl ::core::ops::Drop for (\w+) \{([\s\S]*?)\n    \}/gu)];
-  const oneofZeroizes = [...oneofs.matchAll(/impl ::buffa::sensitive::Zeroize for (\w+) \{([\s\S]*?)\n    \}/gu)];
+  const oneofDrops = [...cleanOneofs.matchAll(/impl ::core::ops::Drop for (\w+)\s*\{/gu)];
+  const oneofZeroizes = [...cleanOneofs.matchAll(/impl ::buffa::sensitive::Zeroize for (\w+)\s*\{/gu)];
   if (oneofDrops.length !== oneofCount || oneofZeroizes.length !== oneofCount) {
     throw new TypeError("native oneof cleanup coverage differs from the schema");
   }
-  for (const [, , dropBody] of oneofDrops) {
-    if (!dropBody.includes("Zeroize::zeroize(self)")) {
-      throw new TypeError("native oneof drop does not invoke cleanup");
-    }
-  }
-  for (const [, , zeroizeBody] of oneofZeroizes) {
-    if (!zeroizeBody.includes("Zeroize::zeroize(")) {
-      throw new TypeError("native oneof zeroize does not wipe variants");
-    }
-  }
   for (const { name, body } of messages) {
-    const wipe = implementation(owned, `impl ::buffa::sensitive::Zeroize for ${name} {`);
-    const drop = implementation(owned, `impl ::core::ops::Drop for ${name} {`);
-    if (!drop.includes("Zeroize::zeroize(self)")) throw new TypeError("native drop does not invoke cleanup");
+    const wipe = implementation(cleanOwned, `impl ::buffa::sensitive::Zeroize for ${name} {`);
+    const drop = implementation(cleanOwned, `impl ::core::ops::Drop for ${name} {`);
+    if (!drop.replace(/\s+/gu, "").includes("Zeroize::zeroize(self)")) throw new TypeError("native drop does not invoke cleanup");
     if (!compactOwned.includes(`impl::buffa::sensitive::ZeroizeOnDropfor${name}{}`) ||
         !compactViews.includes(`impl<'a>::buffa::sensitive::ZeroizeOnDropfor${name}View<'a>{}`)) {
       throw new TypeError("message or view lacks native cleanup ownership");
     }
-    const deserialize = implementation(owned, `impl<'de> ::serde::Deserialize<'de> for ${name} {`);
+    const deserialize = implementation(cleanOwned, `impl<'de> ::serde::Deserialize<'de> for ${name} {`);
     if (!deserialize.replace(/\s+/gu, "").replace("letmut__r", "let__r").includes(`let__r=<${name}as::core::default::Default>::default();`) ||
         !deserialize.includes("JsonErrorReason::UnknownField")) throw new TypeError(`JSON admission lacks early cleanup owner or strict rejection: ${name}`);
-    const structure = implementation(owned, `pub struct ${name} {`);
+    const structure = implementation(cleanOwned, `pub struct ${name} {`);
+    const compactStructure = structure.replace(/\s+/gu, "");
     const cleanFields = wipe.replace(/\s+/gu, "").replaceAll(",)", ")");
     for (const [, field, oneofBody] of body.matchAll(/\boneof\s+(\w+)\s*\{([\s\S]*?)\}/gu)) {
-      if (!cleanFields.includes(`zeroize_option(&mutself.${field})`) && !cleanFields.includes(`Zeroize::zeroize(&mutself.${field})`)) {
-        throw new TypeError("message does not wipe its oneof");
+      if (!cleanFields.includes(`zeroize_option(&mutself.${field})`)) {
+        throw new TypeError(`message does not wipe its oneof with zeroize_option: ${name}.${field}`);
       }
-      for (const [, variantType, variantName] of oneofBody.matchAll(/^\s*(\w+)\s+(\w+)\s*=/gmu)) {
+      const oneofTypeMatch = new RegExp(`pub${field}:::core::option::Option<__buffa::oneof::(\\w+)::(\\w+),?>,`, "u").exec(compactStructure);
+      if (oneofTypeMatch === null) {
+        throw new TypeError(`cannot locate generated oneof type for ${name}.${field}`);
+      }
+      const [, modName, enumName] = oneofTypeMatch;
+      const modBody = extractBlock(cleanOneofs, `pub mod ${modName} {`, `missing generated oneof module: ${modName}`);
+      const compactMod = modBody.replace(/\s+/gu, "");
+      if (!compactMod.includes(`impl::buffa::sensitive::ZeroizeOnDropfor${enumName}{}`)) {
+        throw new TypeError(`native oneof lacks ZeroizeOnDrop: ${modName}::${enumName}`);
+      }
+      const oneofDrop = extractBlock(modBody, `impl ::core::ops::Drop for ${enumName} {`, `missing oneof Drop: ${modName}::${enumName}`);
+      if (oneofDrop.replace(/\s+/gu, "") !== "fndrop(&mutself){::buffa::sensitive::Zeroize::zeroize(self);}") {
+        throw new TypeError(`native oneof drop does not invoke cleanup: ${modName}::${enumName}`);
+      }
+      const oneofDebug = extractBlock(modBody, `impl ::core::fmt::Debug for ${enumName} {`, `missing oneof Debug: ${modName}::${enumName}`);
+      if (oneofDebug.includes("&self.") || oneofDebug.includes("match self") || !oneofDebug.includes("REDACTED")) {
+        throw new TypeError(`native oneof diagnostics expose variants: ${modName}::${enumName}`);
+      }
+      const oneofZeroizeImpl = extractBlock(modBody, `impl ::buffa::sensitive::Zeroize for ${enumName} {`, `missing oneof Zeroize: ${modName}::${enumName}`);
+      const oneofZeroizeFn = extractBlock(oneofZeroizeImpl, "fn zeroize(&mut self) {", `missing oneof zeroize fn: ${modName}::${enumName}`);
+      const oneofMatchBody = extractBlock(oneofZeroizeFn, "match self {", `oneof zeroize must match self: ${modName}::${enumName}`);
+      const compactMatch = oneofMatchBody.replace(/\s+/gu, "").replaceAll(",)", ")");
+      if (compactMatch.includes("_=>")) {
+        throw new TypeError(`native oneof zeroize must not use wildcard arms: ${modName}::${enumName}`);
+      }
+      const enumBody = extractBlock(modBody, `pub enum ${enumName} {`, `missing oneof enum: ${modName}::${enumName}`);
+      const variants = [...oneofBody.matchAll(/^\s*(\w+)\s+(\w+)\s*=/gmu)];
+      const armCount = [...compactMatch.matchAll(/Self::\w+\(/gu)].length;
+      if (armCount !== variants.length) {
+        throw new TypeError(`native oneof zeroize arm count mismatch for ${modName}::${enumName}: expected ${variants.length}, found ${armCount}`);
+      }
+      for (const [, variantType, variantName] of variants) {
+        const pascal = pascalCase(variantName);
+        const armPattern = new RegExp(
+          `Self::${pascal}\\((\\w+)\\)=>(?:\\{::buffa::sensitive::Zeroize::zeroize\\((?:&mut\\*\\*)?\\1\\);?\\}|::buffa::sensitive::Zeroize::zeroize\\((?:&mut\\*\\*)?\\1\\))(?=,|Self::|$)`,
+          "u",
+        );
+        if (!armPattern.test(compactMatch)) {
+          throw new TypeError(`native oneof zeroize omits variant wipe: ${modName}::${enumName}::${pascal}`);
+        }
         if (variantType === "bytes" || variantType === "string") {
-          const pascal = variantName.split("_").map((part) => part[0].toUpperCase() + part.slice(1)).join("");
           const expected = variantType === "bytes" ? "crate::SecretBytes" : "crate::SecretString";
-          if (!oneofs.includes(`${pascal}(${expected})`)) {
+          if (!enumBody.replace(/\s+/gu, "").includes(`${pascal}(${expected})`)) {
             throw new TypeError(`unguarded oneof scalar storage: ${name}.${variantName}`);
           }
         }
@@ -91,7 +182,7 @@ export function assertProtobufHardening({ schema, owned, views,
         if (!declaration.includes(type === "bytes" ? "crate::SecretBytes" : "crate::SecretString")) throw new TypeError("unguarded scalar storage");
       }
     }
-    for (const [source, marker] of [[owned, `impl ::core::fmt::Debug for ${name} {`], [views, `impl<'a> ::core::fmt::Debug for ${name}View<'a> {`]]) {
+    for (const [source, marker] of [[cleanOwned, `impl ::core::fmt::Debug for ${name} {`], [cleanViews, `impl<'a> ::core::fmt::Debug for ${name}View<'a> {`]]) {
       const debug = implementation(source, marker);
       if (debug.includes("&self.") || !debug.includes("REDACTED") && /\b\w+\s+\w+\s*=/u.test(body)) throw new TypeError("native diagnostics expose fields");
     }

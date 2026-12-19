@@ -43,3 +43,26 @@ test("ordinary owned view generation fails the native audit", () => {
   value.views += "\npub struct JoseJwsSignRequestOwnedView(::buffa::OwnedView<JoseJwsSignRequestView<'static>>);";
   assert.throws(() => assertProtobufHardening(value), TypeError);
 });
+
+test("incomplete oneof variant zeroization, comments, and wildcards fail the native audit", () => {
+  const target = "Self::Error(value) => ::buffa::sensitive::Zeroize::zeroize(&mut **value),";
+  for (const replacement of [
+    "Self::Error(_) => {},",
+    "Self::Error(value) => { /* ::buffa::sensitive::Zeroize::zeroize(&mut **value) */ },",
+    "_ => {},",
+  ]) {
+    const value = fixture();
+    assert.ok(value.oneofs.includes(target));
+    // Replace only the first occurrence so every other variant in the oneof remains wiped.
+    value.oneofs = value.oneofs.replace(target, replacement);
+    assert.throws(() => assertProtobufHardening(value), TypeError);
+  }
+  const downgraded = fixture();
+  const oneofWipe = "::buffa::sensitive::zeroize_option(&mut self.outcome);";
+  assert.ok(downgraded.owned.includes(oneofWipe));
+  downgraded.owned = downgraded.owned.replaceAll(
+    oneofWipe,
+    "::buffa::sensitive::Zeroize::zeroize(&mut self.outcome);",
+  );
+  assert.throws(() => assertProtobufHardening(downgraded), TypeError);
+});

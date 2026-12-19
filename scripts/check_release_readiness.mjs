@@ -1483,8 +1483,9 @@ assertContains("packages/swift/Sources/ReallyMeJOSE/ReallyMeJOSE.swift", "adding
 assertContains("packages/swift/Sources/ReallyMeJOSE/ReallyMeJOSE.swift", "messageDepthLimit = JoseContractValues.protoRecursionDepth");
 assertContains("packages/swift/Sources/ReallyMeJOSE/ReallyMeJOSE.swift", "provider.clearOwned(&requestBytes)");
 assertContains("packages/swift/Sources/ReallyMeJOSE/ReallyMeJOSE.swift", "provider.clearOwned(&responseBytes)");
-assertContains("packages/swift/Sources/ReallyMeJOSE/ReallyMeJOSE.swift", "clearOwned(&result.protectedHeaderJson)");
-assertContains("packages/swift/Sources/ReallyMeJOSE/ReallyMeJOSE.swift", "clearOwned(&result.payload)");
+assertContains("packages/swift/Sources/ReallyMeJOSE/ReallyMeJOSE.swift", "clearSensitiveFields(&result)");
+assertContains("packages/swift/Sources/ReallyMeJOSE/ClearOperationMemory.swift", "reallyMeClearSensitiveFields");
+assertContains("gen/swift/reallyme/jose/v1/jose.pb.swift", "public mutating func reallyMeClearSensitiveFields(");
 assertContains("packages/swift/Sources/ReallyMeJOSE/ReallyMeJOSE.swift", "response.contractVersion == .v2");
 assertContains("packages/swift/Sources/ReallyMeJOSE/OperationContract.swift", "ReallyMeJOSEErrorReason(rawValue: protoReason.rawValue)");
 assertContains("packages/swift/Sources/ReallyMeJOSE/MemoryHygiene.swift", "memset_s");
@@ -1538,7 +1539,7 @@ assertContains("scripts/verify_swift_release_artifact.mjs", "requiredSymbols");
 assertContains("scripts/verify_swift_release_artifact.mjs", "Rust LLVM symbol inspector");
 assertContains("Cargo.toml", 'rust-version = "1.100"');
 assertContains("fuzz/Cargo.toml", 'rust-version = "1.100"');
-assertContains("tools/vector-audit/Cargo.toml", 'rust-version = "1.99"');
+assertContains("tools/vector-audit/Cargo.toml", 'rust-version = "1.100"');
 assertContains("rust-toolchain.toml", `channel = "${releaseRust}"`);
 assertContains("rust-toolchain.toml", 'components = ["clippy", "llvm-tools-preview", "rustfmt"]');
 for (const workflow of listFiles(".github/workflows").filter((path) => path.endsWith(".yml"))) {

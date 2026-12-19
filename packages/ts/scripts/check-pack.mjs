@@ -184,14 +184,25 @@ for (const name of expectedFunctions) {
 // operations to mutable ambient JavaScript state.
 const allowedImportNames = [
   /^__wbg_new_[0-9a-f]+$/,
+  /^__wbg_new_with_length_[0-9a-f]+$/,
   /^__wbg_length_[0-9a-f]+$/,
   /^__wbg_prototypesetcall_[0-9a-f]+$/,
   /^__wbg_new_from_slice_[0-9a-f]+$/,
+  /^__wbg_fill_[0-9a-f]+$/,
   /^__wbg_set_[0-9a-f]+$/,
+  /^__wbg_call_[0-9a-f]+$/,
+  /^__wbg_get_[0-9a-f]+$/,
+  /^__wbg_getOwnPropertyDescriptor_[0-9a-f]+$/,
+  /^__wbg_getPrototypeOf_[0-9a-f]+$/,
+  /^__wbg_is_[0-9a-f]+$/,
+  /^__wbg_toStringTag_[0-9a-f]+$/,
   /^__wbg_getRandomValues_[0-9a-f]+$/,
+  /^__wbg___wbindgen_is_function_[0-9a-f]+$/,
+  /^__wbg___wbindgen_number_get_[0-9a-f]+$/,
   /^__wbg___wbindgen_throw_[0-9a-f]+$/,
   /^__wbindgen_init_externref_table$/,
   /^__wbindgen_cast_[0-9a-f]+$/,
+  /^__wbindgen_generic_[0-9a-f]+$/,
 ];
 for (const item of WebAssembly.Module.imports(wasmModule)) {
   const allowed =

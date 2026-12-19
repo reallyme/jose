@@ -5,7 +5,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { create, toBinary, toJsonString } from "@bufbuild/protobuf";
+import { create, fromBinary, toBinary, toJsonString } from "@bufbuild/protobuf";
 import {
   bestEffortClear,
   executeOperation,
@@ -746,6 +746,41 @@ test("production WASM provider and TypeScript facade", async (suite) => {
         return new Uint8Array([1]);
       },
     };
+    let throwingNameCalls = 0;
+    const throwingNameModule = {
+      executeOperation() {
+        throwingNameCalls += 1;
+        const hostile = new Error("hostile");
+        Object.defineProperty(hostile, "name", {
+          get() {
+            throw new TypeError("untyped getter failure");
+          },
+        });
+        throw hostile;
+      },
+      executeOperationJson() {
+        throwingNameCalls += 1;
+        return new Uint8Array([1]);
+      },
+    };
+    let throwingProxyCalls = 0;
+    const throwingProxyModule = {
+      executeOperation() {
+        throwingProxyCalls += 1;
+        throw new Proxy(
+          {},
+          {
+            getPrototypeOf() {
+              throw new TypeError("untyped proxy failure");
+            },
+          },
+        );
+      },
+      executeOperationJson() {
+        throwingProxyCalls += 1;
+        return new Uint8Array([1]);
+      },
+    };
     const originalWasm = wasm;
     try {
       installReallyMeJoseWasmProvider(trappingModule);
@@ -755,8 +790,73 @@ test("production WASM provider and TypeScript facade", async (suite) => {
       assert.throws(() => executeOperation(new Uint8Array([1])), assertSdkError("provider-failure"));
       assert.throws(() => executeOperationJson(new Uint8Array([1])), assertSdkError("provider-failure"));
       assert.equal(trapCalls, 1);
+
+      // Hostile thrown error with a throwing `.name` getter must never leak an untyped exception.
+      installReallyMeJoseWasmProvider(throwingNameModule);
+      assert.throws(() => executeOperation(new Uint8Array([1])), assertSdkError("provider-failure"));
+      assert.equal(throwingNameCalls, 1);
+      assert.throws(() => executeOperation(new Uint8Array([1])), assertSdkError("provider-failure"));
+      assert.equal(throwingNameCalls, 1);
+
+      // Hostile thrown Proxy with throwing `getPrototypeOf` must fail closed and poison the module.
+      installReallyMeJoseWasmProvider(throwingProxyModule);
+      assert.throws(() => executeOperation(new Uint8Array([1])), assertSdkError("provider-failure"));
+      assert.equal(throwingProxyCalls, 1);
+      assert.throws(() => executeOperation(new Uint8Array([1])), assertSdkError("provider-failure"));
+      assert.equal(throwingProxyCalls, 1);
     } finally {
       installReallyMeJoseWasmProvider(originalWasm);
+    }
+
+    // Raw WASM boundary must resist fluctuating/lying `.length` getters and non-Uint8Array inputs without trapping.
+    const fluctuating = new Uint8Array([1, 2, 3, 4]);
+    let lengthReads = 0;
+    Object.defineProperty(fluctuating, "length", {
+      get() {
+        lengthReads += 1;
+        return lengthReads === 1 ? 4 : 999_999;
+      },
+    });
+    const fluctuatingResponse = fromBinary(
+      JoseOperationResponseSchema,
+      originalWasm.executeOperation(fluctuating),
+    );
+    assert.equal(lengthReads, 0);
+    assert.equal(fluctuatingResponse.response.case, "boundaryError");
+
+    const oversizedLying = new Uint8Array(2 * 1024 * 1024);
+    Object.defineProperty(oversizedLying, "length", { get: () => 4 });
+    const oversizedResponse = fromBinary(
+      JoseOperationResponseSchema,
+      originalWasm.executeOperation(oversizedLying),
+    );
+    assert.equal(oversizedResponse.response.case, "boundaryError");
+    assert.equal(
+      oversizedResponse.response.value.error.value.reason,
+      JoseErrorReason.COMMON_RESOURCE_LIMIT_EXCEEDED,
+    );
+
+    const hostileProxy = new Proxy(
+      {},
+      {
+        get() {
+          throw new TypeError("hostile");
+        },
+        getPrototypeOf() {
+          throw new TypeError("hostile");
+        },
+      },
+    );
+    for (const badInput of [new Uint16Array(4), { length: 4 }, hostileProxy]) {
+      const badResponse = fromBinary(
+        JoseOperationResponseSchema,
+        originalWasm.executeOperation(badInput),
+      );
+      assert.equal(badResponse.response.case, "boundaryError");
+      assert.equal(
+        badResponse.response.value.error.value.reason,
+        JoseErrorReason.COMMON_MALFORMED_PROTOBUF,
+      );
     }
   });
 });
