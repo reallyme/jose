@@ -55,8 +55,8 @@ pub fn encode_x509_protected_header(
         return Err(resource_limit());
     }
 
-    // Reserve before serialization so escaping a caller field never reallocates
-    // an already populated buffer. An escaped UTF-8 byte uses at most six bytes.
+    // Bound the encoded output even if the generated header changes.
+    // An escaped UTF-8 byte uses at most six bytes.
     let metadata_bytes = typ
         .len()
         .checked_add(kid.map_or(0, str::len))
@@ -100,11 +100,12 @@ pub fn encode_x509_protected_header(
         kid,
         x5c: &x5c,
     };
-    let mut json = Zeroizing::new(Vec::new());
-    json.try_reserve_exact(json_capacity)
-        .map_err(|_| JoseWireError::backend_internal(Reason::BackendInternal))?;
-    serde_json::to_writer(&mut *json, &header)
-        .map_err(|_| JoseWireError::backend_internal(Reason::BackendJsonSerialization))?;
+    let mut json = crate::serialize_bounded::encode(
+        &header,
+        json_capacity,
+        JoseWireError::backend_internal(Reason::BackendInternal),
+        JoseWireError::backend_internal(Reason::BackendJsonSerialization),
+    )?;
     Ok(JoseJwsX509ProtectedHeaderResult::default()
         .with_protected_header_json(core::mem::take(&mut *json)))
 }

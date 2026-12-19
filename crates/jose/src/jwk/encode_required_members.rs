@@ -41,12 +41,26 @@ fn encode_fields(fields: &[(&str, &str)]) -> Result<Zeroizing<Vec<u8>>, JwkThumb
     let mut counter = CountBytes::default();
     serde_json::to_writer(&mut counter, &canonical)
         .map_err(|_| JwkThumbprintErrorReason::LengthOverflow)?;
+    encode_measured(&canonical, counter.0)
+}
+
+// A reservation alone permits Vec to grow. A fixed slice ensures that a
+// changed representation cannot reallocate or leave a partial digest input.
+fn encode_measured(
+    canonical: &impl Serialize,
+    measured: usize,
+) -> Result<Zeroizing<Vec<u8>>, JwkThumbprintErrorReason> {
     let mut bytes = Zeroizing::new(Vec::new());
     bytes
-        .try_reserve_exact(counter.0)
+        .try_reserve_exact(measured)
         .map_err(|_| JwkThumbprintErrorReason::Allocation)?;
-    serde_json::to_writer(&mut *bytes, &canonical)
+    bytes.resize(measured, 0);
+    let mut remaining = bytes.as_mut_slice();
+    serde_json::to_writer(&mut remaining, canonical)
         .map_err(|_| JwkThumbprintErrorReason::Serialization)?;
+    if !remaining.is_empty() {
+        return Err(JwkThumbprintErrorReason::Serialization);
+    }
     Ok(bytes)
 }
 
