@@ -304,7 +304,7 @@ fn check_result(result: &Result<Zeroizing<Vec<u8>>, JwtError>, expected: Option<
 #[kani::stub(crate::jwt::strict_json::deserialize_unique_json, parse_claims)]
 #[kani::stub(super::super::validate_temporal_claims, accept_temporal_policy)]
 #[kani::stub(super::super::validate_registered_claims, accept_registered_policy)]
-#[kani::stub(crate::jwt::strict_json::zeroize_json_value, omit_json_fixture_cleanup)]
+#[kani::stub(crate::zeroize_json::zeroize_json_value, omit_json_fixture_cleanup)]
 fn the_claims_entry_point_requires_authentication_and_decoding_before_policy() {
     let rejection = kani::any::<u8>();
     kani::assume(rejection <= INVALID_CLAIMS_JSON);
@@ -372,7 +372,7 @@ fn the_claims_entry_point_requires_authentication_and_decoding_before_policy() {
 )]
 #[kani::stub(crate::jwt::strict_json::deserialize_unique_json, parse_claims)]
 #[kani::stub(serde_json::Map::get, lookup_claim)]
-#[kani::stub(crate::jwt::strict_json::zeroize_json_value, omit_json_fixture_cleanup)]
+#[kani::stub(crate::zeroize_json::zeroize_json_value, omit_json_fixture_cleanup)]
 fn the_claims_entry_point_rejects_each_failed_claim_check() {
     let now = kani::any::<u64>();
     let audience_matches = kani::any::<bool>();

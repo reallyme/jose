@@ -76,6 +76,8 @@ mod resolve_algorithm;
 mod serialize_bounded;
 #[cfg(any(feature = "native", feature = "wasm"))]
 mod verify_signed_payload;
+#[cfg(any(feature = "native", feature = "wasm"))]
+mod zeroize_json;
 
 #[cfg(any(feature = "native", feature = "wasm"))]
 pub mod jwe;

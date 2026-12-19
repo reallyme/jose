@@ -10,6 +10,7 @@ use serde::Deserialize;
 use serde_json::Map;
 use zeroize::Zeroize;
 
+use crate::zeroize_json::zeroize_json_value;
 use crate::JsonValue;
 use reallyme_codec::base64url::bytes_to_base64url;
 
@@ -68,18 +69,6 @@ impl Drop for CompactJweProtectedHeader {
         }
         self.typ.zeroize();
         self.cty.zeroize();
-    }
-}
-
-fn zeroize_json_value(value: JsonValue) {
-    match value {
-        JsonValue::String(mut value) => value.zeroize(),
-        JsonValue::Array(values) => values.into_iter().for_each(zeroize_json_value),
-        JsonValue::Object(values) => values.into_iter().for_each(|(mut key, value)| {
-            key.zeroize();
-            zeroize_json_value(value);
-        }),
-        JsonValue::Null | JsonValue::Bool(_) | JsonValue::Number(_) => {}
     }
 }
 

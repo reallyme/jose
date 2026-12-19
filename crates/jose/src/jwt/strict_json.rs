@@ -3,10 +3,11 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use serde_json::Value as JsonValue;
-use zeroize::{Zeroize, ZeroizeOnDrop};
+use zeroize::ZeroizeOnDrop;
 
 use super::JwtError;
 use crate::reject_duplicate_json_members::reject_duplicate_json_members as reject_duplicates;
+use crate::zeroize_json::zeroize_json_value;
 
 pub(crate) fn reject_duplicate_object_members(bytes: &[u8]) -> Result<(), JwtError> {
     reject_duplicates(bytes).map_err(|_| JwtError::InvalidClaims)
@@ -75,18 +76,6 @@ pub(super) fn deserialize_unique_json(
     serde_json::from_slice(input.bytes())
         .map(SensitiveJsonValue)
         .map_err(|_| JwtError::Serialization)
-}
-
-pub(crate) fn zeroize_json_value(value: JsonValue) {
-    match value {
-        JsonValue::String(mut value) => value.zeroize(),
-        JsonValue::Array(values) => values.into_iter().for_each(zeroize_json_value),
-        JsonValue::Object(values) => values.into_iter().for_each(|(mut key, value)| {
-            key.zeroize();
-            zeroize_json_value(value);
-        }),
-        JsonValue::Null | JsonValue::Bool(_) | JsonValue::Number(_) => {}
-    }
 }
 
 #[cfg(test)]

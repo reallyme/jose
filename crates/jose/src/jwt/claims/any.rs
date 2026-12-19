@@ -7,7 +7,7 @@ use std::collections::BTreeMap;
 use serde::{Deserialize, Serialize};
 use zeroize::Zeroize;
 
-use crate::jwt::strict_json::zeroize_json_value;
+use crate::zeroize_json::zeroize_json_value;
 use crate::JsonValue;
 
 /// Arbitrary private JWT claims.
