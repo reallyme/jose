@@ -1849,6 +1849,12 @@ if (
 assertMarkdownContains("packages/kotlin-android/README.md", "API 26 or newer");
 assertMarkdownContains("packages/kotlin-android/README.md", "minified consumer APK");
 assertMarkdownContains("packages/kotlin-android/README.md", "16 KiB");
+// The Android launchers delegate to the JVM wrapper. Dependency tooling
+// discovers Gradle's embedded Kotlin version from each lockfile's own tree.
+if (readText("packages/kotlin-android/gradle/wrapper/gradle-wrapper.properties") !==
+    readText("packages/kotlin/gradle/wrapper/gradle-wrapper.properties")) {
+  fail("Android and JVM Gradle distribution settings must match");
+}
 assertContains("packages/kotlin-android/gradlew", "../kotlin/gradlew");
 assertContains("packages/kotlin-android/gradlew.bat", "..\\kotlin\\gradlew.bat");
 assertNotContains("packages/kotlin-android/gradlew", 'cd "${SCRIPT_DIR}"');
