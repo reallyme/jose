@@ -24,7 +24,7 @@ fn built_in_ecdh_resolvers_validate_the_ephemeral_jwk_on_direct_calls() -> Resul
         check_ephemeral_jwk_inputs(
             "P-384",
             48,
-            &reallyme_crypto::p384::decompress_p384(&public)
+            &reallyme_crypto::p384::decompress_public_key(&public)
                 .map_err(|_| JweError::InvalidKeyAgreementKey)?,
             &P384EcdhEsJweKeyResolver::new(&private),
         )?;
@@ -35,7 +35,7 @@ fn built_in_ecdh_resolvers_validate_the_ephemeral_jwk_on_direct_calls() -> Resul
         check_ephemeral_jwk_inputs(
             "P-521",
             66,
-            &reallyme_crypto::p521::decompress_p521(&public)
+            &reallyme_crypto::p521::decompress_public_key(&public)
                 .map_err(|_| JweError::InvalidKeyAgreementKey)?,
             &P521EcdhEsJweKeyResolver::new(&private),
         )?;

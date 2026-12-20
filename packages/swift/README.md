@@ -8,7 +8,7 @@ and iOS 16 or newer.
 ```swift
 .package(
   url: "https://github.com/reallyme/jose",
-  "0.9.1"..<"0.10.0"
+  "0.10.0"..<"0.11.0"
 )
 ```
 
@@ -34,7 +34,7 @@ recipient authorization.
 The `signJWS(protectedHeaderJSON:payload:provider:)` and
 `signJWT(claimsJSON:jwkJSON:provider:)` overloads accept a
 `ReallyMeJOSESignatureProvider`. `ReallyMeJOSECryptoSignatureProvider` uses the
-published Crypto 0.5.7 SDK for software keys or an existing Secure Enclave
+published Crypto 0.6.0 SDK for software keys or an existing Secure Enclave
 signing handle. Call `close()` when finished; it clears local storage without
 deleting the platform key. JOSE validates inputs and verifies the returned
 signature in the shared core. Software keys support EdDSA, ES256, ES256K and

@@ -4,7 +4,9 @@
 
 //! Primitive verification for fixed-width P-256 JOSE signatures.
 
-use reallyme_crypto::p256::{p256_ecdsa_jose_signature_to_der, verify_p256_der_prehash};
+use reallyme_crypto::p256::{
+    p256_ecdsa_jose_signature_to_der, verify_p256_sha256_message_der_interoperable,
+};
 use thiserror::Error;
 
 const ES256_JOSE_SIGNATURE_LENGTH: usize = reallyme_crypto::p256::P256_ECDSA_JOSE_SIGNATURE_LEN;
@@ -50,6 +52,6 @@ pub(crate) fn verify_p256_jose_signature(
 
     let der = p256_ecdsa_jose_signature_to_der(signature)
         .map_err(|_| P256JoseVerifyError::new(P256JoseVerifyErrorReason::BadRawSignature))?;
-    verify_p256_der_prehash(&der, signing_input, public_key_sec1)
+    verify_p256_sha256_message_der_interoperable(&der, signing_input, public_key_sec1)
         .map_err(|_| P256JoseVerifyError::new(P256JoseVerifyErrorReason::InvalidSignature))
 }

@@ -8,7 +8,7 @@ service or transport. Use the matching `reallyme-jose` release to execute them.
 
 ```toml
 [dependencies]
-reallyme-jose-proto = { version = "0.9.1", features = ["generated"] }
+reallyme-jose-proto = { version = "0.10.0", features = ["generated"] }
 ```
 
 ## Requests and responses
@@ -75,8 +75,8 @@ leaves the original input with the caller.
 Generated code is checked in. Run these commands from the repository root:
 
 ```sh
-cargo install reallyme-protoc-gen-buffa --version '=0.1.4' --locked
-cargo install reallyme-protoc-gen-buffa-packaging --version '=0.1.4' --locked
+cargo install reallyme-protoc-gen-buffa --version '=0.1.5' --locked
+cargo install reallyme-protoc-gen-buffa-packaging --version '=0.1.5' --locked
 node scripts/generate-jose-proto.mjs
 buf lint
 buf breaking --against crates/proto/compatibility/v2.binpb

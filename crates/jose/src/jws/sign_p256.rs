@@ -5,7 +5,7 @@
 //! Primitive signing for fixed-width P-256 JOSE signatures.
 
 use reallyme_crypto::p256::{
-    p256_ecdsa_der_to_jose_signature, sign_p256_der_prehash, P256_ECDSA_JOSE_SIGNATURE_LEN,
+    p256_ecdsa_der_to_jose_signature, sign_p256_sha256_message_der, P256_ECDSA_JOSE_SIGNATURE_LEN,
 };
 use thiserror::Error;
 
@@ -41,7 +41,7 @@ pub(crate) fn sign_p256_jose_signature(
     secret_key: &[u8],
     signing_input: &[u8],
 ) -> Result<[u8; P256_ECDSA_JOSE_SIGNATURE_LEN], P256JoseSignError> {
-    let der_signature = sign_p256_der_prehash(secret_key, signing_input)
+    let der_signature = sign_p256_sha256_message_der(secret_key, signing_input)
         .map_err(|_| P256JoseSignError::new(P256JoseSignErrorReason::SignFailed))?;
     p256_ecdsa_der_to_jose_signature(&der_signature)
         .map_err(|_| P256JoseSignError::new(P256JoseSignErrorReason::BadDerSignature))

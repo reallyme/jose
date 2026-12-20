@@ -41,7 +41,7 @@ public enum JoseSignatureAlgorithm
   JOSE_SIGNATURE_ALGORITHM_ES256(200),
   /**
    * <pre>
-   * Shared identity; compact JWS accepts only EdDSA and ES256.
+   * Shared identity; compact JWS accepts EdDSA, ES256, and ML-DSA.
    * Rust variant: JwtAlgorithm.Es256k; label=ES256K; backend=Secp256k1; curve=secp256k1; key_type=Ec; curve_id=JOSE_NAMED_CURVE_SECP256K1; signature_bytes=64; encoding_id=JOSE_SIGNATURE_ENCODING_FIXED_WIDTH; raw_provider=false
    * </pre>
    *
@@ -203,7 +203,7 @@ public enum JoseSignatureAlgorithm
   public static final int JOSE_SIGNATURE_ALGORITHM_ES256_VALUE = 200;
   /**
    * <pre>
-   * Shared identity; compact JWS accepts only EdDSA and ES256.
+   * Shared identity; compact JWS accepts EdDSA, ES256, and ML-DSA.
    * Rust variant: JwtAlgorithm.Es256k; label=ES256K; backend=Secp256k1; curve=secp256k1; key_type=Ec; curve_id=JOSE_NAMED_CURVE_SECP256K1; signature_bytes=64; encoding_id=JOSE_SIGNATURE_ENCODING_FIXED_WIDTH; raw_provider=false
    * </pre>
    *

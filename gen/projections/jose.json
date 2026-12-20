@@ -31,7 +31,7 @@
     ],
     [
       "packages/ts/src/proto/generated/reallyme/jose/v1/jose_pb.ts",
-      "e8b9d4d18610dd8b8e94871c37a2dc52836f2bc93cbdd707054bccd9c7555008"
+      "f6b71ae2140ea9d35979db43f2948c8ea08f137e7085b17e2934a0f6321fb6f7"
     ],
     [
       "scripts/generate-adapter-proofs.mjs",
@@ -43,7 +43,7 @@
     ],
     [
       "scripts/generate-jose-proto.mjs",
-      "a631db83af8eb534a338e64ef584e71f300a4787ee5150041ca86951e078afa0"
+      "959c522e3d7e6555a54bf5e370ebd17b78e39189cdcd8e68da1cb31b5b0cccc9"
     ],
     [
       "scripts/generate-jwk-projections.mjs",

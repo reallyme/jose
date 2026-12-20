@@ -34,8 +34,8 @@ pub(super) fn p384_epk_from_sec1_public_key(public_key_sec1: &[u8]) -> Result<Js
     ec_epk_from_sec1_public_key(
         public_key_sec1,
         EphemeralCurve::P384,
-        reallyme_crypto::p384::compress_p384,
-        reallyme_crypto::p384::decompress_p384,
+        reallyme_crypto::p384::compress_public_key,
+        reallyme_crypto::p384::decompress_public_key,
     )
 }
 
@@ -44,8 +44,8 @@ pub(super) fn p384_public_key_from_jwk(jwk: &JsonValue) -> Result<Vec<u8>, JweEr
     ec_public_key_from_jwk(
         jwk,
         EphemeralCurve::P384,
-        reallyme_crypto::p384::decompress_p384,
-        reallyme_crypto::p384::compress_p384,
+        reallyme_crypto::p384::decompress_public_key,
+        reallyme_crypto::p384::compress_public_key,
     )
 }
 
@@ -54,8 +54,8 @@ pub(super) fn p521_epk_from_sec1_public_key(public_key_sec1: &[u8]) -> Result<Js
     ec_epk_from_sec1_public_key(
         public_key_sec1,
         EphemeralCurve::P521,
-        reallyme_crypto::p521::compress_p521,
-        reallyme_crypto::p521::decompress_p521,
+        reallyme_crypto::p521::compress_public_key,
+        reallyme_crypto::p521::decompress_public_key,
     )
 }
 
@@ -64,8 +64,8 @@ pub(super) fn p521_public_key_from_jwk(jwk: &JsonValue) -> Result<Vec<u8>, JweEr
     ec_public_key_from_jwk(
         jwk,
         EphemeralCurve::P521,
-        reallyme_crypto::p521::decompress_p521,
-        reallyme_crypto::p521::compress_p521,
+        reallyme_crypto::p521::decompress_public_key,
+        reallyme_crypto::p521::compress_public_key,
     )
 }
 

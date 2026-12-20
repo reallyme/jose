@@ -1,13 +1,13 @@
 {
-  "originHash" : "fdf024b3324654e64ceab591b70ee63ac00c409b34732296b71eb58732078a64",
+  "originHash" : "cf8da2e9b72aec1b4abced46e5aa03c42fc03bd52fff710ccd1e1dc612af103f",
   "pins" : [
     {
       "identity" : "codec",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/reallyme/codec",
       "state" : {
-        "revision" : "0cd895ea08d6400108daea01f45ccf8d5356fe01",
-        "version" : "0.4.9"
+        "revision" : "64b3604636c4b6e7179e27bc35b8346b0b592779",
+        "version" : "0.5.1"
       }
     },
     {
@@ -15,8 +15,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/reallyme/crypto.git",
       "state" : {
-        "revision" : "875ffa454ce6f574596ec3fcbce6bfe9bdff2946",
-        "version" : "0.5.7"
+        "revision" : "4ef6db77e294fd02a79dc7531ecb1cd6b612321a",
+        "version" : "0.6.0"
       }
     },
     {

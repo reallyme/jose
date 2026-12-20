@@ -60,11 +60,7 @@ const assertRawContains = (path, needle, description) => {
   }
 };
 
-// The sibling checkout exercises the upcoming policy before the shared
-// workflow commit is available. CI always enforces its pinned release.
-const localReadiness = process.env.GITHUB_ACTIONS !== "true" &&
-  coreUrl === new URL("../../release-readiness/core.mjs", import.meta.url).href;
-assertReallyMeReleasePackagePolicy({ version: localReadiness ? "0.9.24" : "0.9.18" });
+assertReallyMeReleasePackagePolicy({ version: "0.9.24" });
 assertWorkflowActionsPinned();
 const sdkDependencyPreflights = ".github/workflows/sdk-dependency-preflights.yml";
 assertWorkflowPermissionsPolicy({
@@ -107,11 +103,11 @@ runNodeCheck("scripts/publish_crates_in_order.test.mjs");
 runNodeCheck("scripts/release_crate_archives.test.mjs");
 runNodeCheck("scripts/with_maven_download_retries.test.mjs");
 
-const crateVersion = "0.9.1";
+const crateVersion = "0.10.0";
 const protoCrateVersion = crateVersion;
-const buffaVersion = "0.1.4";
-const cryptoVersion = "0.5.7";
-const codecVersion = "0.4.9";
+const buffaVersion = "0.1.5";
+const cryptoVersion = "0.6.0";
+const codecVersion = "0.5.1";
 const protobufEsVersion = "2.17.0";
 const protobufJvmVersion = "4.37.0";
 const protobufSwiftVersion = "1.44.0";
@@ -146,7 +142,7 @@ function checkGradleLock(directory, coordinate, floor) {
 
 const npmPackageVersion = crateVersion;
 run(process.execPath, ["scripts/verify_sdk_release_version.mjs", crateVersion]);
-const releaseReadinessCommit = "edded9c6625f9fca72dd523fa900989e261f8a5d";
+const releaseReadinessCommit = "bbc691f2c24b5356796f7f6dde605376b3c783ce";
 const releaseReadinessCommand = "node .release-readiness/scripts/run-consumer-check.mjs";
 const releaseRust = "1.100.1";
 const minimumRust = "1.100.0";

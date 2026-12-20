@@ -188,7 +188,7 @@ fn decrypt_content(
                     key: &key,
                     nonce,
                     aad,
-                    ciphertext: &ciphertext,
+                    ciphertext: ciphertext.as_view(),
                 },
             )
             .map_err(|_| JweError::Decrypt)?;
@@ -204,7 +204,7 @@ fn decrypt_content(
                     key: &key,
                     nonce,
                     aad,
-                    ciphertext: &ciphertext,
+                    ciphertext: ciphertext.as_view(),
                 },
             )
             .map_err(|_| JweError::Decrypt)?;
@@ -220,7 +220,7 @@ fn decrypt_content(
                     key: &key,
                     nonce,
                     aad,
-                    ciphertext: &ciphertext,
+                    ciphertext: ciphertext.as_view(),
                 })
                 .map_err(|_| JweError::Decrypt)?;
             Ok(Zeroizing::new(core::mem::take(&mut plaintext)))

@@ -14,10 +14,15 @@ private let providerAlgorithms: [(ReallyMeJOSESignatureAlgorithm, ReallyMeJwkAlg
   (.edDSA, .ed25519, "EdDSA"), (.es256, .p256, "ES256"), (.es256k, .secp256k1, "ES256K"),
 ]
 
+// Crypto permits one installation per process. Parallel tests share its outcome.
+private let codecInstallation = Result<Void, Error> {
+  try ReallyMeCryptoCodecProvider.install(ReallyMeCodec())
+}
+
 private func publicJWK(
   _ provider: ReallyMeJOSECryptoSignatureProvider, _ curve: ReallyMeJwkAlgorithm
 ) throws -> [UInt8] {
-  ReallyMeCryptoCodecProvider.install(try ReallyMeCodec())
+  try codecInstallation.get()
   return Array(
     try ReallyMeJwk.toJcs(ReallyMeJwk.toJwk(algorithm: curve, publicKey: provider.publicKey)).utf8)
 }

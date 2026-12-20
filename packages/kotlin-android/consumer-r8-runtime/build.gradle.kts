@@ -15,7 +15,7 @@ android {
         minSdk = 26
         targetSdk = 37
         versionCode = 1
-        versionName = "0.9.1"
+        versionName = "0.10.0"
     }
 
     compileOptions {
@@ -52,7 +52,7 @@ dependencyLocking {
 }
 
 dependencies {
-    implementation("me.really:crypto-android") { version { strictly("[0.5.7,0.6.0)") } }
+    implementation("me.really:crypto-android") { version { strictly("[0.6.0,0.7.0)") } }
     if (useStagedJose) {
         implementation("me.really:jose-android:${rootProject.version}")
     } else {

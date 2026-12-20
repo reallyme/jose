@@ -443,7 +443,7 @@ fn oversized_jwt_does_not_invoke_external_signer() {
             reallyme_jose::Algorithm::Ed25519
         }
 
-        fn sign(&self, _: &[u8]) -> Result<Vec<u8>, reallyme_crypto::signer::SignerError> {
+        fn sign(&self, _: &[u8]) -> Result<Vec<u8>, reallyme_crypto::core::CryptoError> {
             self.0.set(self.0.get().checked_add(1).unwrap());
             Ok(Vec::new())
         }

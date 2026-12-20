@@ -124,7 +124,7 @@ node .release-readiness/scripts/run-consumer-check.mjs
 ```
 
 The `.release-readiness` checkout is pinned to commit
-`edded9c6625f9fca72dd523fa900989e261f8a5d` (release v0.9.18) before execution.
+`bbc691f2c24b5356796f7f6dde605376b3c783ce` (release v0.9.24) before execution.
 Package preflight checks dependency ranges in the staged publication, along
 with dependency freshness, security advisories, and CI action and tool pins.
 With cargo-audit 0.23.0 and cargo-outdated 0.20.0 installed, run the freshness
@@ -139,7 +139,7 @@ generated bindings locally:
 
 ```sh
 RELEASE_READINESS_PUBLIC_REPO=true node ../release-readiness/scripts/run-consumer-check.mjs --check-workflows
-RELEASE_READINESS_PUBLIC_REPO=true RELEASE_VERSION=0.9.1 \
+RELEASE_READINESS_PUBLIC_REPO=true RELEASE_VERSION=0.10.0 \
   node ../release-readiness/scripts/run-consumer-check.mjs \
   --generated-freshness --release-packages --policy-only
 ```
@@ -165,11 +165,11 @@ service-discovery model. Those concerns belong to the embedding application.
 
 ```toml
 [dependencies]
-reallyme-jose = "^0.9.1"
+reallyme-jose = "^0.10.0"
 ```
 
 ```sh
-npm install "@reallyme/jose@^0.9.1"
+npm install "@reallyme/jose@^0.10.0"
 ```
 
 ## Supported JOSE Surface
@@ -338,9 +338,9 @@ unauthenticated. Codec encoding and JOSE policy remain in the shared Rust core.
 
 | Signing adapter | Key custody | Algorithms |
 | --- | --- | --- |
-| Swift Crypto 0.5.7 | Owned software key or existing Secure Enclave handle | EdDSA, ES256, ES256K, ML-DSA for JWS and JWT, SLH-DSA for JWTs, ES256 for Secure Enclave |
-| Kotlin Crypto 0.5.7 | Owned software key or existing Android hardware Keystore handle | EdDSA, ES256, ES256K, ML-DSA for JWS and JWT, SLH-DSA for JWTs, ES256 for Keystore |
-| npm Crypto 0.5.7 | Owned software key or caller-supplied asynchronous provider | EdDSA, ES256, ES256K, ML-DSA for JWS and JWT, SLH-DSA for JWTs |
+| Swift Crypto 0.6.0 | Owned software key or existing Secure Enclave handle | EdDSA, ES256, ES256K, ML-DSA for JWS and JWT, SLH-DSA for JWTs, ES256 for Secure Enclave |
+| Kotlin Crypto 0.6.0 | Owned software key or existing Android hardware Keystore handle | EdDSA, ES256, ES256K, ML-DSA for JWS and JWT, SLH-DSA for JWTs, ES256 for Keystore |
+| npm Crypto 0.6.0 | Owned software key or caller-supplied asynchronous provider | EdDSA, ES256, ES256K, ML-DSA for JWS and JWT, SLH-DSA for JWTs |
 
 ML-DSA signing imports a 32-byte FIPS 204 seed. SLH-DSA signing imports the
 expanded FIPS 205 private key `SK.seed || SK.prf || PK.seed || PK.root` and uses
@@ -349,7 +349,7 @@ Crypto native or WASM provider before importing a post-quantum key.
 
 Platform handles never enter the JOSE wire request. Provider failure does not
 select a fallback key or backend. Existing raw-key operations retain their
-behavior. No WebCrypto signing provider is supplied by Crypto 0.5.7.
+behavior. No WebCrypto signing provider is supplied by Crypto 0.6.0.
 
 JWT wire header policy is presence-sensitive: an omitted policy requires an
 explicit `typ: JWT` header. To accept tokens from a legacy issuer that omits
@@ -393,7 +393,7 @@ node scripts/generate-jose-proto.mjs
 ```
 
 `api::contract` exposes generated protobuf types and Buffa enum wrappers.
-The Rust runtime accepts compatible ReallyMe Buffa releases from 0.1.4.
+The Rust runtime accepts compatible ReallyMe Buffa releases from 0.1.5.
 The generators remain pinned for reproducible bindings.
 The generator configures cleanup, guarded JSON, and borrowed views in
 `buf.gen.yaml`.

@@ -122,8 +122,8 @@ fn validate_public_key(algorithm: JwtAlgorithm, key: &[u8]) -> JoseWireResult<()
             );
         }
         JwtAlgorithm::Es256k => {
-            let (x, y) =
-                reallyme_crypto::secp256k1::decompress_public_key(key).map_err(|_| invalid())?;
+            let (x, y) = reallyme_crypto::secp256k1::decompress_secp256k1_public_key(key)
+                .map_err(|_| invalid())?;
             let _x = Zeroizing::new(x);
             let _y = Zeroizing::new(y);
         }

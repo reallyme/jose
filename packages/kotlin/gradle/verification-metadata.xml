@@ -799,6 +799,17 @@
             <sha256 value="d16829596dbb452549492195b59130bf462b663ee6ca9d603055266786fd4fd3" origin="Maven Central SHA-256"/>
          </artifact>
       </component>
+      <component group="me.really" name="codec" version="0.5.1">
+         <artifact name="codec-0.5.1.jar">
+            <sha256 value="852d3c1baf0ea557b82c0f4476420de83e71f1a68959b67de993b6def3615182" origin="Verified against Codec 0.5.1 package preflight"/>
+         </artifact>
+         <artifact name="codec-0.5.1.module">
+            <sha256 value="f01d5a83dde6e538cf8d4cdaeebdddccc273d5ae3c250e2e952fe0603aed09f1" origin="Verified against Codec 0.5.1 package preflight"/>
+         </artifact>
+         <artifact name="codec-0.5.1.pom">
+            <sha256 value="e02067230c0dffd0d1229c043d9e916123f567e599f98b78e1e50769ea381032" origin="Verified against Codec 0.5.1 package preflight"/>
+         </artifact>
+      </component>
       <component group="me.really" name="crypto" version="0.5.1">
          <artifact name="crypto-0.5.1.jar">
             <sha256 value="a546ab3a5805399571b53918c1dffdc060bbaf6447d8fcfc5abcaab9b7344fb3" origin="Maven Central SHA-256"/>
@@ -863,6 +874,17 @@
          </artifact>
          <artifact name="crypto-0.5.7.pom">
             <sha256 value="b25ded5116ae0c69e8d7950bf79dea3df0cfb826e0d7c2e9a1a3567a1b66bcea" origin="Maven Central SHA-256"/>
+         </artifact>
+      </component>
+      <component group="me.really" name="crypto" version="0.6.0">
+         <artifact name="crypto-0.6.0.jar">
+            <sha256 value="ccca071d20b23ff459b5c8c320c105b6363b7684f21a8e4d4e1b2e1d01bea676" origin="Verified against Maven Central"/>
+         </artifact>
+         <artifact name="crypto-0.6.0.module">
+            <sha256 value="7749251daf1e33db4ae2f9dfa51ec71b6c0b92fe48a04ed2ab7c5d97aa34a5b7" origin="Verified against Maven Central"/>
+         </artifact>
+         <artifact name="crypto-0.6.0.pom">
+            <sha256 value="71f1e0c4824ca8f4f0a5a11053b4d14e98024d5b5d5a8a9949bd222eea085a0c" origin="Verified against Maven Central"/>
          </artifact>
       </component>
       <component group="net.java.dev.jna" name="jna" version="5.19.1">

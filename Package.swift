@@ -9,7 +9,7 @@ import PackageDescription
 let ffiArtifactChecksum = "cf91f23eafef52d3b6e75a3189cc9d103e3269cd24d19c561a80511cbaedc196"
 let ffiArtifactVersion = "0.7.1"
 // Release preparation binds the candidate XCFramework's checksum and artifact version.
-let ffiReleaseVersion = "0.9.1"
+let ffiReleaseVersion = "0.10.0"
 let ffiArtifactLocalPathOverride = ""
 // Source-tree CI exercises runtime loading before testing the linked release
 // artifact. Require a repository-local marker as a second gate so an inherited
@@ -91,8 +91,8 @@ let package = Package(
   ],
   dependencies: [
     .package(url: "https://github.com/apple/swift-protobuf.git", from: "1.44.0"),
-    .package(url: "https://github.com/reallyme/crypto.git", "0.5.7"..<"0.6.0"),
-    .package(url: "https://github.com/reallyme/codec", "0.4.9"..<"0.5.0"),
+    .package(url: "https://github.com/reallyme/crypto.git", "0.6.0"..<"0.7.0"),
+    .package(url: "https://github.com/reallyme/codec", "0.5.1"..<"0.6.0"),
   ],
   targets: packageTargets
 )

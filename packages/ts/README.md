@@ -47,7 +47,7 @@ and P-521 return `providerUnsupported`.
 support EdDSA, ES256, ES256K and ML-DSA. Install the Crypto WASM provider
 before importing a 32-byte ML-DSA seed. Use
 `createReallyMeCryptoSignatureProvider(algorithm, privateKey)` for the published
-Crypto 0.5.7 software implementation and call `dispose()` when finished. Custom
+Crypto 0.6.0 software implementation and call `dispose()` when finished. Custom
 `ReallyMeJoseSignatureProvider` implementations may sign asynchronously and
 must transfer ownership of the returned signature array. JOSE snapshots caller
 inputs, clears owned buffers after settlement, and verifies the signature before

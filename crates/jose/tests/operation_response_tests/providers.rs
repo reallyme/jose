@@ -79,7 +79,7 @@ fn generated_provider_handles_preserve_signing_and_jwe_capabilities(
         .into(),
     );
     let mut providers = TestProviders {
-        signer: reallyme_crypto::signer::DispatchSigner::new(Algorithm::Ed25519, private),
+        signer: reallyme_crypto::signer::DispatchSigner::new(Algorithm::Ed25519, private)?,
         encryptor: DirectJweKeyEncryptor::new(&PROVIDER_KEY),
         resolver: DirectJweKeyResolver::new(&PROVIDER_KEY),
     };

@@ -1,6 +1,6 @@
 [package]
 name = "reallyme-jose"
-version = "0.9.1"
+version = "0.10.0"
 description = "JOSE, JWT, JWS, and JWE helpers for ReallyMe identity."
 edition.workspace = true
 rust-version.workspace = true
@@ -18,12 +18,11 @@ include = ["/src/**/*.rs", "/Cargo.toml", "/README.md", "/LICENSE", "/NOTICE"]
 # the supported public API.
 allowed_external_types = [
     "buffa::enumeration::EnumValue",
-    "buffa::message::Message",
-    "codec_base64url::error::Base64UrlError",
+    "codec_base64url::Base64UrlError",
     "crypto_core::algorithm::Algorithm",
     "crypto_csprng::rng::SecureRandom",
     "crypto_csprng::rng::OsSecureRandom",
-    "crypto_signer::signer::Signer",
+    "crypto_signer::dispatch_signer::Signer",
     "envelopes_jwk::jwk::Jwk",
     "reallyme_crypto_proto::error_types::CryptoError",
     "reallyme_jose_proto::*",
