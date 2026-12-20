@@ -315,14 +315,15 @@ macro_rules! prove_dispatch_arm {
         #[kani::unwind(2)]
         #[kani::use_stub_set(operation_adapters)]
         fn $proof() {
+            type Outcome = $outcome;
             let request = JoseOperationRequest {
                 operation: Some(RequestOperation::$operation(Box::default())),
             };
             let response = ManuallyDrop::new(execute_operation_request(request, &mut NoRandom));
             let result = matches!(response.response.as_ref(), Some(Response::$operation(value))
-                if matches!(value.outcome, Some(<$outcome>::Result(_))));
+                if matches!(value.outcome, Some(Outcome::Result(_))));
             let error = matches!(response.response.as_ref(), Some(Response::$operation(value))
-                if matches!(value.outcome, Some(<$outcome>::Error(_))));
+                if matches!(value.outcome, Some(Outcome::Error(_))));
             kani::assert(result || error, "the selected operation owns the outcome");
 
             let expected = operation_kind();

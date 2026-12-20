@@ -15,14 +15,13 @@ use crate::api::contract::{
     JoseExternalSignaturePrepareRequest, JoseExternalSignaturePrepareResult,
     JoseInspectedCompactJws, JoseJweDecryptWithProviderRequest, JoseJweDeriveKeyRequest,
     JoseJweEncryptWithProviderRequest, JoseJwkThumbprintSha256Request,
-    JoseJwkThumbprintSha256Result, JoseJwsEncodeX509ProtectedHeaderRequest,
-    JoseJwsEncodeX509ProtectedHeaderResult, JoseJwsInspectRequest, JoseJwsSignWithProviderRequest,
-    JoseJwsTransportCompactResult, JoseJwsTransportComposeRequest, JoseJwsTransportFrameRequest,
-    JoseJwsTransportFrameResult, JoseJwsVerifyWithProviderRequest, JoseJwtClaimsParseRequest,
-    JoseJwtClaimsParseResult, JoseJwtSignWithProviderRequest, JoseSecretBytes,
-    JoseSignatureAlgorithm, JoseSignatureResult, JoseSignatureSignRequest,
-    JoseSignatureSuiteInfoRequest, JoseSignatureSuiteInfoResult, JoseSignatureVerifyRequest,
-    JoseValidationResult,
+    JoseJwkThumbprintSha256Result, JoseJwsEncodeX509ProtectedHeaderRequest, JoseJwsInspectRequest,
+    JoseJwsSignWithProviderRequest, JoseJwsTransportCompactResult, JoseJwsTransportComposeRequest,
+    JoseJwsTransportFrameRequest, JoseJwsTransportFrameResult, JoseJwsVerifyWithProviderRequest,
+    JoseJwsX509ProtectedHeaderResult, JoseJwtClaimsParseRequest, JoseJwtClaimsParseResult,
+    JoseJwtSignWithProviderRequest, JoseSecretBytes, JoseSignatureAlgorithm, JoseSignatureResult,
+    JoseSignatureSignRequest, JoseSignatureSuiteInfoRequest, JoseSignatureSuiteInfoResult,
+    JoseSignatureVerifyRequest, JoseValidationResult,
 };
 use crate::jws::transport::JwsTransportErrorReason;
 use crate::operation_contract::providers::OperationProviders;
@@ -76,10 +75,9 @@ pub(super) fn stub_jws_inspect(
 
 pub(super) fn stub_jws_encode_x509_protected_header(
     _request: &JoseJwsEncodeX509ProtectedHeaderRequest,
-) -> JoseWireResult<JoseJwsEncodeX509ProtectedHeaderResult> {
+) -> JoseWireResult<JoseJwsX509ProtectedHeaderResult> {
     adapter_result_with(|| {
-        JoseJwsEncodeX509ProtectedHeaderResult::default()
-            .with_protected_header_json(b"{}".as_slice())
+        JoseJwsX509ProtectedHeaderResult::default().with_protected_header_json(b"{}".as_slice())
     })
 }
 
@@ -92,7 +90,7 @@ pub(super) fn stub_jws_frame_unauthenticated(
             .with_payload_end(3)
             .with_signature_start(4))
     } else {
-        Err(JwsTransportErrorReason::InvalidStructure)
+        Err(JwsTransportErrorReason::InvalidFraming)
     }
 }
 
@@ -102,7 +100,7 @@ pub(super) fn stub_jws_compose_unauthenticated(
     if kani::any::<bool>() {
         Ok(JoseJwsTransportCompactResult::default())
     } else {
-        Err(JwsTransportErrorReason::InvalidStructure)
+        Err(JwsTransportErrorReason::MissingMember)
     }
 }
 
