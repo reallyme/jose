@@ -67,7 +67,7 @@
     ],
     [
       "scripts/generate-native-selectors.mjs",
-      "159207ed52364d8d31258f71ea86d520afb9b3c2df402c6670a884385b7ccc05"
+      "e165ab1f0b64cf7ff11dd47c3a4b6ea475a1f67019ac981f6e3ac11724af736a"
     ],
     [
       "scripts/generate-policy-presets.mjs",

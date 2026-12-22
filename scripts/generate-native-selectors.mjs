@@ -6,12 +6,28 @@ import { spawnSync } from "node:child_process";
 
 const snake = (value) => value.replace(/([a-z0-9])([A-Z])/gu, "$1_$2").toLowerCase();
 
+// The bytes are part of the signing input. Use the protocol compiler for
+// the exact single-field projection and reject unsafe Rust literal content.
+function compactHeader(label) {
+  if (typeof label !== "string" || !/^[A-Za-z0-9_-]{1,64}$/u.test(label)) {
+    throw new TypeError("invalid compact JWS algorithm label");
+  }
+  const result = spawnSync("buf", ["convert", "contracts", "--type", "reallyme.jose.json.v1.CompactJwsHeader",
+    "--from", "-#format=txtpb", "--to", "-#format=json"], {
+    cwd: new URL("../", import.meta.url), input: `alg: "${label}"`, encoding: "utf8", timeout: 30_000, maxBuffer: 65_536,
+  });
+  if (result.status !== 0 || !result.stdout || /[#\s\\]/u.test(result.stdout)) {
+    throw new TypeError("invalid compact JWS header projection");
+  }
+  return `br#"${result.stdout}"#`;
+}
+
 // Selector declarations and protocol properties share the schema's ownership.
 // In particular, a profile may deliberately accept only a subset of an enum.
 export function nativeSelectors(schema, header, protocol) {
   const compact = protocol.file.flatMap(file => file.messageType).find(message => message.name === "CompactJwsHeader");
   const algorithmMember = compact?.field.find(field => field.name === "alg")?.jsonName;
-  if (!algorithmMember) throw new TypeError("missing compact JWS algorithm member");
+  if (algorithmMember !== "alg") throw new TypeError("missing compact JWS algorithm member");
   const files = new Map();
   const modules = [];
   for (const [, annotations, contract, body] of schema.matchAll(/((?:\/\/ Rust selector: [^\n]+\n)+)enum (\w+) \{([\s\S]*?)\n\}/gu)) {
@@ -64,7 +80,7 @@ export function nativeSelectors(schema, header, protocol) {
       }
       // Compact JWS shares backend and size metadata with the signature selector.
       if (name === "JwsAlgorithm") method("suite", "super::JwtAlgorithm", ({ variant }) => `super::JwtAlgorithm::${variant}`);
-      if (name === "JwsAlgorithm") method("protected_header_json", "&'static [u8]", ({ properties }) => `br#"${JSON.stringify({ [algorithmMember]: properties.label })}"#`);
+      if (name === "JwsAlgorithm") method("protected_header_json", "&'static [u8]", ({ properties }) => compactHeader(properties.label));
       if (cases.every(({ properties }) => properties.backend !== undefined)) method("backend", "crate::Algorithm", ({ properties }) => `crate::Algorithm::${properties.backend}`);
       if (cases.every(({ properties }) => properties.curve_id !== undefined)) method("named_curve", "crate::api::contract::JoseNamedCurve", ({ properties }) => `crate::api::contract::JoseNamedCurve::${properties.curve_id}`);
       if (cases.every(({ properties }) => properties.encoding_id !== undefined)) method("signature_encoding", "crate::api::contract::JoseSignatureEncoding", ({ properties }) => `crate::api::contract::JoseSignatureEncoding::${properties.encoding_id}`);
