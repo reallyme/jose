@@ -2,7 +2,7 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-// Generated from google.protobuf.FileDescriptorSet by generate-descriptor-reader.mjs.
+// Generated from google.protobuf.FileDescriptorSet and jose.proto by generate-descriptor-reader.mjs.
 // Buf resolves extensions. The consuming generators check each custom option.
 const text = value => typeof value === "string";
 const boolean = value => typeof value === "boolean";
@@ -284,5 +284,40 @@ export function decodeDescriptor(source) {
   const input = typeof source === "string" ? source : new TextDecoder("utf-8", { fatal: true }).decode(source);
   const value = JSON.parse(input);
   if (!records[0](value, 0) || !value.file?.length) throw new TypeError("invalid Buf descriptor set");
+  return value;
+}
+
+const canonicalUnsigned = value => unsigned(value) && String(BigInt(value)) === value;
+const required = fields => {
+  const valid = record(false, fields);
+  return value => valid(value, 0) && Object.keys(value).length === Object.keys(fields).length;
+};
+const emptyPolicy = required({});
+const policies = new Map();
+policies.set("JoseJwtHeaderEncodeOptions", required({
+  typ: text,
+}));
+policies.set("JoseJwtTemporalOptions", required({
+  requireExp: boolean,
+  requireNbf: boolean,
+  requireIat: boolean,
+  clockSkewSeconds: canonicalUnsigned,
+  maxFutureIatSkewSeconds: canonicalUnsigned,
+}));
+policies.set("JoseJwtHeaderValidationPolicy", required({
+  allowMissingTyp: boolean,
+  allowEmbeddedKeyHeader: boolean,
+  acceptedTypValues: list(text),
+}));
+policies.set("JoseJwePolicy", required({
+  allowedKeyManagementAlgorithms: list(value => ["JOSE_JWE_HEADER_ALGORITHM_UNSPECIFIED", "JOSE_JWE_HEADER_ALGORITHM_DIRECT", "JOSE_JWE_HEADER_ALGORITHM_ECDH_ES"].includes(value)),
+  allowedContentEncryptionAlgorithms: list(value => ["JOSE_JWE_CONTENT_ENCRYPTION_ALGORITHM_UNSPECIFIED", "JOSE_JWE_CONTENT_ENCRYPTION_ALGORITHM_A128GCM", "JOSE_JWE_CONTENT_ENCRYPTION_ALGORITHM_A192GCM", "JOSE_JWE_CONTENT_ENCRYPTION_ALGORITHM_A256GCM"].includes(value)),
+  headerPolicy: emptyPolicy,
+}));
+
+export function decodePreset(message, source) {
+  const validate = policies.get(message);
+  const value = JSON.parse(source);
+  if (!validate?.(value) || JSON.stringify(value) !== source) throw new TypeError("invalid policy preset");
   return value;
 }

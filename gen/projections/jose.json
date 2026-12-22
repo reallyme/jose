@@ -51,11 +51,11 @@
     ],
     [
       "scripts/generate-descriptor-input.mjs",
-      "e4b2383bdbb67f5d144aad124cc2a82783ddc0000189ae1bca428907a84b6334"
+      "e7347151dce95716b7c14d27ca1110652e0b495647604f59afe8783aa2208aa5"
     ],
     [
       "scripts/generate-descriptor-reader.mjs",
-      "fd0ff50df8b7f65f4e5457fce9ccf3fcee4b9f3d02bb90c32b1b9710e14fa3b2"
+      "5f3e478e913198cd6ca50980a3d74a10536621225588e19293f004524e7c8d7b"
     ],
     [
       "scripts/generate-jose-proto.mjs",
@@ -79,7 +79,7 @@
     ],
     [
       "scripts/generate-policy-presets.mjs",
-      "299698df96e6e65dbf0ee8843379057206c5edb21430ce7d8fc6492fd7124077"
+      "ead2bfbc9779be108afbdfb538bdd950e24b40f3204810baec5414f1f208202b"
     ],
     [
       "scripts/generate-protocol-readers.mjs",

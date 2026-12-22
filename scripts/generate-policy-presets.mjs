@@ -3,13 +3,14 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 import { spawnSync } from "node:child_process";
+import { readPreset } from "./generate-descriptor-reader.mjs";
 import { schemaMessages } from "./read-proto-schema.mjs";
 
 export function policyPresets(schema, header) {
   const presets = new Map();
   for (const [, message, name, json] of schema.matchAll(/^\/\/ Contract preset: (\w+) (\w+) = (.+)$/gmu)) {
-    const value = JSON.parse(json);
-    if (presets.has(name) || JSON.stringify(value) !== json) throw new TypeError("ambiguous policy preset");
+    const value = readPreset(message, json);
+    if (presets.has(name)) throw new TypeError("ambiguous policy preset");
     presets.set(name, { message, json, value });
   }
   const messages = new Map(schemaMessages(schema).map(({ name, body }) => [name, body]));
