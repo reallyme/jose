@@ -89,10 +89,10 @@ if (
 
 const npmCacheDirectory = mkdtempSync(join(tmpdir(), "reallyme-jose-npm-pack-"));
 class PackageMetadataError extends Error {}
-let entries;
+const names = new Set();
 let packFailure;
 try {
-  const result = spawnSync("npm", ["pack", "--json", "--ignore-scripts", "--pack-destination", npmCacheDirectory], {
+  const result = spawnSync("npm", ["pack", "--ignore-scripts", "--pack-destination", npmCacheDirectory], {
     cwd: packageDirectory,
     encoding: "utf8",
     env: { ...process.env, npm_config_cache: npmCacheDirectory },
@@ -102,19 +102,30 @@ try {
     process.stderr.write(result.stderr ?? "");
     throw new PackageMetadataError("npm pack failed.");
   }
-  entries = JSON.parse(result.stdout);
-  const filename = `reallyme-jose-${packageJson.version}.tgz`;
-  if (!Array.isArray(entries) || entries.length !== 1 || entries[0]?.filename !== filename || !Array.isArray(entries[0]?.files)) {
-    throw new PackageMetadataError("npm pack returned an unexpected package manifest.");
+  if (typeof packageJson.version !== "string" || !/^\d+\.\d+\.\d+$/u.test(packageJson.version)) {
+    throw new PackageMetadataError("Invalid package version.");
   }
-  const manifest = spawnSync("tar", ["-xOzf", join(npmCacheDirectory, filename), "package/package.json"], { encoding: "utf8" });
-  if (manifest.status !== 0) throw new PackageMetadataError("Could not read the packed package.json.");
-  const packed = JSON.parse(manifest.stdout);
-  // Compare the tarball manifest rather than assuming that npm's packlist
-  // describes the dependency metadata a consumer's resolver will receive.
-  for (const field of ["dependencies", "optionalDependencies", "peerDependencies", "bundleDependencies", "bundledDependencies", "overrides"]) {
-    if (!isDeepStrictEqual(packed[field], packageJson[field])) {
-      throw new PackageMetadataError(`npm pack changed the ${field} metadata.`);
+  const filename = `reallyme-jose-${packageJson.version}.tgz`;
+  const archives = readdirSync(npmCacheDirectory).filter((file) => file.endsWith(".tgz"));
+  const archive = join(npmCacheDirectory, filename);
+  if (archives.length !== 1 || archives[0] !== filename || !lstatSync(archive).isFile()) {
+    throw new PackageMetadataError("npm pack produced an unexpected archive.");
+  }
+  // Check what consumers receive, including the complete dependency manifest.
+  // Never extract archive paths into the workspace.
+  const inventory = spawnSync("tar", ["-tzf", archive], { encoding: "utf8" });
+  if (inventory.status !== 0) throw new PackageMetadataError("Could not list the npm archive.");
+  for (const member of inventory.stdout.replace(/\n$/u, "").split("\n")) {
+    if (!allowedFiles.has(member) || names.has(member)) {
+      throw new PackageMetadataError("npm package contains an unreviewed or duplicate file.");
+    }
+    names.add(member);
+    const source = join(packageDirectory, member.slice("package/".length));
+    const info = lstatSync(source);
+    if (!info.isFile() || info.size > 64 * 1024 * 1024) throw new PackageMetadataError("Invalid package input.");
+    const packed = spawnSync("tar", ["-xOzf", archive, member], { maxBuffer: info.size + 1 });
+    if (packed.status !== 0 || !packed.stdout.equals(readFileSync(source))) {
+      throw new PackageMetadataError(`npm pack changed ${member}.`);
     }
   }
 } catch (error) {
@@ -123,19 +134,11 @@ try {
   rmSync(npmCacheDirectory, { force: true, recursive: true });
 }
 if (packFailure !== undefined) fail(packFailure);
-const names = new Set(
-  entries[0].files
-    .filter((file) => typeof file?.path === "string")
-    .map((file) => `package/${file.path}`),
-);
 const missingFiles = requiredFiles.filter((file) => !names.has(file));
 if (missingFiles.length !== 0) {
   fail(`npm package is missing required release artifacts:\n- ${missingFiles.join("\n- ")}`);
 }
-const unexpectedFiles = [...names].filter((file) => !allowedFiles.has(file));
-if (unexpectedFiles.length !== 0 || names.size !== allowedFiles.size) {
-  fail(`npm package contains an unreviewed file inventory: ${unexpectedFiles.join(", ")}`);
-}
+if (names.size !== allowedFiles.size) fail("npm package is missing reviewed files.");
 
 assertPublicationPaths([...names].map((file) => file.slice("package/".length)), {
   prefix: "packages/ts", releasePayload: "npm",
@@ -212,4 +215,4 @@ for (const item of WebAssembly.Module.imports(wasmModule)) {
   if (!allowed) fail(`published WASM has an unreviewed import ${item.module}:${item.name}.`);
 }
 
-process.stdout.write(`npm pack contains ${entries[0].files.length} reviewed files.\n`);
+process.stdout.write(`npm pack contains ${names.size} reviewed files.\n`);
