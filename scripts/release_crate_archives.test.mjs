@@ -10,6 +10,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 
+import {
+  decodeCargoMetadata, decodeCrateSource, decodeRegistryIndexEntry, decodeRegistryReply,
+} from "./publication_contract/records.mjs";
 import { assertPackagedDependencies, publishArchives, registryMetadata, registryRequestBody, validateUploadResponse, verifiedArchives } from "./release_crate_archives.mjs";
 
 const version = "0.5.0";
@@ -178,4 +181,32 @@ test("Cargo metadata preserves registry aliases and normalizes the versioned wor
     { message: "packaging-changed-crate-dependencies" });
   assert.throws(() => assertPackagedDependencies(pkg, { ...pkg, dependencies: [runtime, proto] }),
     { message: "unexpected-packaged-crate-dependency-source" });
+});
+
+test("Cargo metadata preserves the difference between null, empty and missing fields", () => {
+  const dep = { name: "local", req: "^1", path: "/workspace/local", source: null };
+  const pkg = { name: "fixture", version, dependencies: [dep], publish: null };
+  const metadata = { target_directory: "target", packages: [pkg, { ...pkg, name: "private", publish: [] }] };
+  const decode = input => decodeCargoMetadata(JSON.stringify(input));
+  assert.deepEqual(decode(metadata), metadata);
+  for (const invalid of [
+    { ...pkg, publish: undefined }, { ...pkg, publish: false }, { ...pkg, publish: [null] },
+    { ...pkg, dependencies: undefined }, { ...pkg, dependencies: [{ ...dep, source: undefined }] },
+    { ...pkg, dependencies: [{ ...dep, path: 1 }] },
+  ]) assert.throws(() => decode({ ...metadata, packages: [invalid] }), TypeError);
+  assert.throws(() => decode({ ...metadata, packages: [] }), TypeError);
+});
+
+test("registry replies, index entries and source revisions are checked before use", () => {
+  const vcs = { git: { sha1: source, dirty: false }, path_in_vcs: "crates/jose" };
+  assert.deepEqual(decodeCrateSource(JSON.stringify(vcs)), vcs);
+  assert.throws(() => decodeCrateSource(JSON.stringify({ git: { sha1: source, dirty: 0 } })), TypeError);
+  const entry = { name: packages[0], vers: version, cksum: archives[0].sha256, yanked: false };
+  assert.deepEqual(decodeRegistryIndexEntry(JSON.stringify(entry)), entry);
+  assert.throws(() => decodeRegistryIndexEntry(JSON.stringify({ ...entry, yanked: "false" })), TypeError);
+  const reply = { warnings: { invalid_categories: [], other: [] } };
+  assert.deepEqual(decodeRegistryReply(JSON.stringify(reply)), reply);
+  assert.throws(() => decodeRegistryReply(JSON.stringify({ warnings: { other: [1] } })), TypeError);
+  const rejected = decodeRegistryReply(JSON.stringify({ errors: [{}] }));
+  assert.throws(() => validateUploadResponse(rejected), { message: "registry-upload-rejected" });
 });

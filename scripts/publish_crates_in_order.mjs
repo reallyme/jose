@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+import { decodeCargoMetadata } from "./publication_contract/records.mjs";
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
@@ -49,7 +50,7 @@ if (metadataResult.status !== 0) {
   process.exit(metadataResult.status ?? 1);
 }
 
-const metadata = JSON.parse(metadataResult.stdout);
+const metadata = decodeCargoMetadata(metadataResult.stdout);
 const packageDirectory = path.join(metadata.target_directory, "package");
 
 function isPublishablePackage(pkg) {
@@ -276,7 +277,12 @@ function inspectPackage(pkg) {
     process.stderr.write(archiveMetadata.stderr);
     process.exit(archiveMetadata.status ?? 1);
   }
-  const [packaged] = JSON.parse(archiveMetadata.stdout).packages;
+  const packages = decodeCargoMetadata(archiveMetadata.stdout).packages;
+  if (packages.length !== 1) {
+    console.error("expected one package in the extracted crate");
+    process.exit(1);
+  }
+  const [packaged] = packages;
   assertPackagedDependencies(pkg, packaged);
   const patchArgs = [];
   for (const dep of pkg.dependencies) {

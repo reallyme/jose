@@ -242,9 +242,12 @@ function publicationRecords(file, header) {
       if (!check) throw new TypeError("unsupported publication field");
       const repeated = field.label === "LABEL_REPEATED";
       if (closed && field.proto3Optional) throw new TypeError("optional field in closed publication record");
-      const optional = field.proto3Optional || (repeated && !closed);
+      const nullable = field.options?.[`[${namespace}.nullable_json]`];
+      if (nullable && field.type !== "TYPE_STRING") throw new TypeError("invalid nullable field");
+      const optional = field.proto3Optional || (repeated && !closed && !nullable);
       const value = `value["${key}"]`;
-      const condition = repeated ? `(Array.isArray(${value}) && ${value}.every(${check}))` : `${check}(${value})`;
+      let condition = repeated ? `(Array.isArray(${value}) && ${value}.every(${check}))` : `${check}(${value})`;
+      if (nullable) condition = `(${value} === null || ${condition})`;
       return optional ? `(!Object.hasOwn(value, "${key}") || ${condition})`
         : `Object.hasOwn(value, "${key}") && ${condition}`;
     });
@@ -257,6 +260,7 @@ function publicationRecords(file, header) {
   }
   for (const name of ["NativeManifest", "GradleUpdate"]) record(name, true);
   for (const name of ["GradleRelease", "GradleModule", "CiEvent", "CiJobsPage", "CiRunsPage"]) record(name, false);
+  for (const name of ["CargoMetadata", "CrateSource", "RegistryIndexEntry", "RegistryReply"]) record(name, false);
   for (const name of messages.keys()) {
     if (!name.startsWith("Privacy") && !name.startsWith("Advisory") && !validators.has("is" + name)) {
       throw new TypeError("unreachable publication record");
@@ -311,6 +315,26 @@ export function decodeCiRunPages(source) {
   if (!Array.isArray(pages) || !pages.length) throw new TypeError("missing CI pages");
   for (const page of pages) checked(page, isCiRunsPage);
   return pages;
+}
+
+export function decodeCargoMetadata(source) {
+  const metadata = checked(JSON.parse(source), isCargoMetadata);
+  if (!metadata.packages?.length || metadata.packages.some(pkg => !Array.isArray(pkg.dependencies))) {
+    throw new TypeError("incomplete Cargo metadata");
+  }
+  return metadata;
+}
+
+export function decodeCrateSource(source) {
+  return checked(JSON.parse(source), isCrateSource);
+}
+
+export function decodeRegistryIndexEntry(line) {
+  return checked(JSON.parse(line), isRegistryIndexEntry);
+}
+
+export function decodeRegistryReply(source) {
+  return checked(JSON.parse(source), isRegistryReply);
 }
 
 export function decodeGradleModule(bytes) {

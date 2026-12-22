@@ -108,6 +108,46 @@ const isCiJobsPage = value => object(value) &&
 const isCiRunsPage = value => object(value) &&
   (!Object.hasOwn(value, "workflow_runs") || (Array.isArray(value["workflow_runs"]) && value["workflow_runs"].every(isCiRun)));
 
+const isCargoDependency = value => object(value) &&
+  Object.hasOwn(value, "name") && text(value["name"]) &&
+  Object.hasOwn(value, "req") && text(value["req"]) &&
+  Object.hasOwn(value, "source") && (value["source"] === null || text(value["source"])) &&
+  (!Object.hasOwn(value, "path") || text(value["path"])) &&
+  (!Object.hasOwn(value, "package") || (value["package"] === null || text(value["package"])));
+
+const isCargoPackage = value => object(value) &&
+  Object.hasOwn(value, "name") && text(value["name"]) &&
+  Object.hasOwn(value, "version") && text(value["version"]) &&
+  Object.hasOwn(value, "publish") && (value["publish"] === null || (Array.isArray(value["publish"]) && value["publish"].every(text))) &&
+  (!Object.hasOwn(value, "dependencies") || (Array.isArray(value["dependencies"]) && value["dependencies"].every(isCargoDependency))) &&
+  (!Object.hasOwn(value, "id") || text(value["id"]));
+
+const isCargoMetadata = value => object(value) &&
+  Object.hasOwn(value, "target_directory") && text(value["target_directory"]) &&
+  (!Object.hasOwn(value, "packages") || (Array.isArray(value["packages"]) && value["packages"].every(isCargoPackage))) &&
+  (!Object.hasOwn(value, "workspace_members") || (Array.isArray(value["workspace_members"]) && value["workspace_members"].every(text)));
+
+const isCrateGitRevision = value => object(value) &&
+  Object.hasOwn(value, "sha1") && text(value["sha1"]) &&
+  (!Object.hasOwn(value, "dirty") || boolean(value["dirty"]));
+
+const isCrateSource = value => object(value) &&
+  Object.hasOwn(value, "git") && isCrateGitRevision(value["git"]);
+
+const isRegistryIndexEntry = value => object(value) &&
+  Object.hasOwn(value, "name") && text(value["name"]) &&
+  Object.hasOwn(value, "vers") && text(value["vers"]) &&
+  Object.hasOwn(value, "cksum") && text(value["cksum"]) &&
+  Object.hasOwn(value, "yanked") && boolean(value["yanked"]);
+
+const isRegistryWarnings = value => object(value) &&
+  (!Object.hasOwn(value, "invalid_categories") || (Array.isArray(value["invalid_categories"]) && value["invalid_categories"].every(text))) &&
+  (!Object.hasOwn(value, "invalid_badges") || (Array.isArray(value["invalid_badges"]) && value["invalid_badges"].every(text))) &&
+  (!Object.hasOwn(value, "other") || (Array.isArray(value["other"]) && value["other"].every(text)));
+
+const isRegistryReply = value => object(value) &&
+  (!Object.hasOwn(value, "warnings") || isRegistryWarnings(value["warnings"]));
+
 function checked(value, validate) {
   if (!validate(value)) throw new TypeError("invalid publication record");
   return value;
@@ -149,6 +189,26 @@ export function decodeCiRunPages(source) {
   if (!Array.isArray(pages) || !pages.length) throw new TypeError("missing CI pages");
   for (const page of pages) checked(page, isCiRunsPage);
   return pages;
+}
+
+export function decodeCargoMetadata(source) {
+  const metadata = checked(JSON.parse(source), isCargoMetadata);
+  if (!metadata.packages?.length || metadata.packages.some(pkg => !Array.isArray(pkg.dependencies))) {
+    throw new TypeError("incomplete Cargo metadata");
+  }
+  return metadata;
+}
+
+export function decodeCrateSource(source) {
+  return checked(JSON.parse(source), isCrateSource);
+}
+
+export function decodeRegistryIndexEntry(line) {
+  return checked(JSON.parse(line), isRegistryIndexEntry);
+}
+
+export function decodeRegistryReply(source) {
+  return checked(JSON.parse(source), isRegistryReply);
 }
 
 export function decodeGradleModule(bytes) {

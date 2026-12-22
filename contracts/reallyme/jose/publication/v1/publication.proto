@@ -14,6 +14,7 @@ extend google.protobuf.EnumValueOptions {
 
 extend google.protobuf.FieldOptions {
   optional bool flatten_paths = 51203;
+  optional bool nullable_json = 51204;
 }
 
 // Only exact paths in the reviewed package may pass the npm release check.
@@ -261,4 +262,54 @@ message CiStep {
   string name = 1;
   string status = 2;
   string conclusion = 3;
+}
+
+// Cargo metadata v1 uses null for unrestricted publication and for path
+// dependency sources. An empty publish array means publication is disabled.
+message CargoMetadata {
+  string target_directory = 1 [json_name = "target_directory"];
+  repeated CargoPackage packages = 2;
+  repeated string workspace_members = 3 [json_name = "workspace_members"];
+}
+
+message CargoPackage {
+  string name = 1;
+  string version = 2;
+  repeated string publish = 3 [(nullable_json) = true];
+  repeated CargoDependency dependencies = 4;
+  optional string id = 5;
+}
+
+message CargoDependency {
+  string name = 1;
+  string req = 2;
+  string source = 3 [(nullable_json) = true];
+  optional string path = 4;
+  optional string package = 5 [(nullable_json) = true];
+}
+
+message CrateSource {
+  CrateGitRevision git = 1;
+}
+
+message CrateGitRevision {
+  string sha1 = 1;
+  optional bool dirty = 2;
+}
+
+message RegistryIndexEntry {
+  string name = 1;
+  string vers = 2;
+  string cksum = 3;
+  bool yanked = 4;
+}
+
+message RegistryReply {
+  optional RegistryWarnings warnings = 1;
+}
+
+message RegistryWarnings {
+  repeated string invalid_categories = 1 [json_name = "invalid_categories"];
+  repeated string invalid_badges = 2 [json_name = "invalid_badges"];
+  repeated string other = 3;
 }

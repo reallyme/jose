@@ -3,6 +3,9 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+import {
+  decodeCargoMetadata, decodeCrateSource, decodeRegistryIndexEntry, decodeRegistryReply,
+} from "./publication_contract/records.mjs";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { copyFileSync, constants, lstatSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
@@ -111,7 +114,10 @@ export function assertPackagedDependencies(source, packaged) {
 
 function seal(input, output, version, sourceSha) {
   if (output === undefined) fail("missing-artifact-directory");
-  const metadata = JSON.parse(run("cargo", ["metadata", "--no-deps", "--locked", "--offline", "--format-version", "1"]));
+  const metadata = decodeCargoMetadata(run("cargo", ["metadata", "--no-deps", "--locked", "--offline", "--format-version", "1"]));
+  if (!metadata.workspace_members?.length || metadata.packages.some(pkg => !pkg.id)) {
+    fail("incomplete-workspace-metadata");
+  }
   const publicPackages = metadata.packages.filter((pkg) =>
     metadata.workspace_members.includes(pkg.id) && pkg.publish?.length !== 0);
   if (publicPackages.length !== packages.length) fail("unexpected-public-crate-inventory");
@@ -122,7 +128,7 @@ function seal(input, output, version, sourceSha) {
     const path = resolve(input, file);
     const bytes = readRegular(path, maxArchiveBytes);
     assertPublicationPrivacy(path, { releasePayload: "crates" });
-    const vcs = JSON.parse(run("tar", ["-xOzf", path, `${name}-${version}/.cargo_vcs_info.json`]));
+    const vcs = decodeCrateSource(run("tar", ["-xOzf", path, `${name}-${version}/.cargo_vcs_info.json`]));
     if (vcs?.git?.sha1 !== sourceSha || (vcs.git.dirty !== undefined && vcs.git.dirty !== false)) {
       fail("archive-source-mismatch");
     }
@@ -192,7 +198,7 @@ async function registryDigest(name, version) {
   if (!response.ok) fail("registry-index-failed");
   for (const line of (await response.text()).split("\n")) {
     if (!line) continue;
-    const entry = JSON.parse(line);
+    const entry = decodeRegistryIndexEntry(line);
     if (entry.vers !== version) continue;
     if (entry.name !== name || entry.yanked !== false || !digestPattern.test(entry.cksum ?? "")) {
       fail("registry-index-invalid-version");
@@ -251,8 +257,18 @@ async function upload(body, token) {
     },
     body,
   });
-  const responseBody = await response.json().catch(() => null);
-  if (response.ok) validateUploadResponse(responseBody);
+  if (response.ok) {
+    let reply;
+    try {
+      reply = decodeRegistryReply(await response.text());
+    } catch {
+      fail("registry-upload-rejected");
+    }
+    validateUploadResponse(reply);
+  } else {
+    // Release the connection before a retry without echoing registry data.
+    await response.body?.cancel();
+  }
   return response.status;
 }
 
