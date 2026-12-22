@@ -9,6 +9,11 @@ import "google/protobuf/descriptor.proto";
 
 extend google.protobuf.EnumValueOptions {
   repeated string npm_file = 51201;
+  optional string diagnostic_code = 51202;
+}
+
+extend google.protobuf.FieldOptions {
+  optional bool flatten_paths = 51203;
 }
 
 // Only exact paths in the reviewed package may pass the npm release check.
@@ -62,4 +67,31 @@ enum ReleasePayload {
   RELEASE_PAYLOAD_MAVEN = 3;
   RELEASE_PAYLOAD_CRATES = 4;
   RELEASE_PAYLOAD_NATIVE = 5;
+}
+
+// Stable diagnostic identifiers are consumed by hooks and publication checks.
+enum PrivacyReason {
+  PRIVACY_REASON_UNSPECIFIED = 0;
+  PRIVACY_REASON_INPUT = 1 [(diagnostic_code) = "privacy-invalid-input"];
+  PRIVACY_REASON_GIT = 2 [(diagnostic_code) = "privacy-git-failed"];
+  PRIVACY_REASON_RULES = 3 [(diagnostic_code) = "privacy-invalid-ignore-policy"];
+  PRIVACY_REASON_CONFLICT = 4 [(diagnostic_code) = "privacy-unmerged-index"];
+  PRIVACY_REASON_IO = 5 [(diagnostic_code) = "privacy-io-failed"];
+  PRIVACY_REASON_VIOLATION = 6 [(diagnostic_code) = "privacy-local-path-tracked"];
+  PRIVACY_REASON_REF = 7 [(diagnostic_code) = "privacy-nonpublic-ref"];
+}
+
+message PrivacyReport {
+  PrivacyReason reason = 1;
+  repeated string findings = 2;
+}
+
+message PrivacyPaths {
+  repeated string paths = 1;
+}
+
+// History diagnostics preserve the existing commit-to-path-array JSON form.
+message PrivacyHistoryReport {
+  PrivacyReason reason = 1;
+  map<string, PrivacyPaths> findings = 2 [(flatten_paths) = true];
 }

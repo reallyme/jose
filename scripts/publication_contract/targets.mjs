@@ -12,7 +12,7 @@ export const payloads = Object.freeze([
     "native",
 ]);
 export const schemaPath = "contracts/reallyme/jose/publication/v1/publication.proto";
-export const schemaDigest = "e76c9be7ccaeb9721bd9d1338a6a189455e9001bcb52d55446b72e86e5fcf524";
+export const schemaDigest = "47b32c1ad04e1f792fbb295d097c6df4b6cb7340bbce828cbf23bf4c5a3547ec";
 export const npmFiles = Object.freeze([
     "LICENSE",
     "NOTICE",

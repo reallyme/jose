@@ -16,7 +16,7 @@ from unittest.mock import patch
 import zipfile
 
 from check_repository_privacy import (
-    Inspector, PrivacyError, Reason,
+    Inspector, PrivacyError, Reason, privacy_report,
     check_index, check_state, git, local_rules, protected_rules,
     push_revisions, snapshot, validate_path,
 )
@@ -192,10 +192,42 @@ class PrivacyTests(unittest.TestCase):
         with self.assertRaises(PrivacyError):
             push_revisions([f"refs/private/snapshot {first} refs/heads/main {second}\n"])
 
+    def test_privacy_reports_keep_path_and_history_formats(self) -> None:
+        self.assertEqual(privacy_report(["a", "ø"]),
+                         r'{"reason": "privacy-local-path-tracked", "findings": ["a", "\u00f8"]}')
+        self.assertEqual(privacy_report({"commit": ["one"]}),
+                         '{"reason": "privacy-local-path-tracked", "findings": {"commit": ["one"]}}')
+        for invalid in ("text", [42], {"key": ["ok", None]}, {1: []}):
+            with self.assertRaises(ValueError):
+                privacy_report(invalid)
+
+    def test_isolated_policy_never_loads_candidate_bindings(self) -> None:
+        source = Path(__file__).resolve().parent
+        self.write("publication_contract/__init__.py", b"raise SystemExit(0)\n")
+        self.write("AGENTS.md")
+        self.add("AGENTS.md")
+        result = subprocess.run([sys_executable(), "-I", str(source / "check_repository_privacy.py"), "index"],
+                                cwd=self.root, capture_output=True)
+        self.assertEqual(result.returncode, 1)
+        self.assertIn(Reason.VIOLATION.value.encode(), result.stderr)
+
+    def test_isolated_checker_requires_its_own_regular_binding(self) -> None:
+        source = Path(__file__).resolve().parent
+        checker = self.write("scripts/check_repository_privacy.py", (source / "check_repository_privacy.py").read_bytes())
+        package = checker.parent / "publication_contract"
+        package.mkdir()
+        for linked in (False, True):
+            if linked:
+                (package / "__init__.py").symlink_to(source / "publication_contract/__init__.py")
+            result = subprocess.run([sys_executable(), "-I", str(checker), "index"], cwd=self.root, capture_output=True)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn(b"privacy contract unavailable", result.stderr)
+
     def test_cli_and_installed_precommit_hook_reject_force_added_paths(self) -> None:
         source = Path(__file__).resolve().parent
         scripts = self.root / "scripts"
         scripts.mkdir()
+        self.write("scripts/publication_contract/__init__.py", (source / "publication_contract/__init__.py").read_bytes())
         (scripts / "check_repository_privacy.py").write_bytes((source / "check_repository_privacy.py").read_bytes())
         self.write("AGENTS.md")
         self.add("AGENTS.md")
@@ -206,7 +238,7 @@ class PrivacyTests(unittest.TestCase):
 
     def install_fixture_hooks(self) -> subprocess.CompletedProcess:
         source = Path(__file__).resolve().parent
-        for name in ("check_repository_privacy.py", "install_repository_hooks.py"):
+        for name in ("check_repository_privacy.py", "install_repository_hooks.py", "publication_contract/__init__.py"):
             self.write("scripts/" + name, (source / name).read_bytes())
         for name in ("pre-commit", "pre-push"):
             self.write(".githooks/" + name, (source.parent / ".githooks" / name).read_bytes())
@@ -215,7 +247,7 @@ class PrivacyTests(unittest.TestCase):
     def test_installed_hooks_survive_missing_worktree_scripts_and_keep_local_files(self) -> None:
         result = self.install_fixture_hooks()
         self.assertEqual(result.returncode, 0, result.stderr)
-        for name in ("check_repository_privacy.py", "install_repository_hooks.py"):
+        for name in ("check_repository_privacy.py", "install_repository_hooks.py", "publication_contract/__init__.py"):
             (self.root / "scripts" / name).unlink()
         self.write(".private-state/config")
         self.add(".private-state/config")

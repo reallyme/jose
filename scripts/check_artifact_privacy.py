@@ -7,11 +7,10 @@
 
 from glob import iglob
 from pathlib import Path
-import json
 import os
 import sys
 
-from check_repository_privacy import Inspector, PrivacyError, Reason, check_index, repository_root
+from check_repository_privacy import Inspector, PrivacyError, Reason, privacy_report, check_index, repository_root
 from check_release_privacy import MAX_ENTRIES, ReleaseInspector
 from release_payloads import ReleasePayload
 
@@ -80,7 +79,7 @@ def main() -> int:
         payload = ReleasePayload(selected) if selected else None
         findings = check_index(root) | check_upload(root, os.environ.get("ARTIFACT_PRIVACY_PATHS", ""), payload)
         if findings:
-            print(json.dumps({"reason": Reason.VIOLATION.value, "findings": sorted(findings)}), file=sys.stderr)
+            print(privacy_report(sorted(findings)), file=sys.stderr)
             return 1
         print("Artifact upload privacy check passed.")
         return 0

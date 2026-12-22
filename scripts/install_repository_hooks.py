@@ -57,7 +57,11 @@ def main() -> int:
                 return 1
             if ownership == marker and marker.stat().st_size != 0:
                 return 1
-        for name in (".gitignore", "pre-commit", "pre-push", "check_repository_privacy.py"):
+        contract = "publication_contract/__init__.py"
+        package = destination / "publication_contract"
+        if package.is_symlink() or (package.exists() and not package.is_dir()):
+            return 1
+        for name in (".gitignore", "pre-commit", "pre-push", "check_repository_privacy.py", contract):
             target = destination / name
             if target.is_symlink() or (target.exists() and not target.is_file()):
                 return 1
@@ -67,10 +71,12 @@ def main() -> int:
         if (destination / ".gitignore").is_file():
             rules |= local_rules((destination / ".gitignore").read_bytes())
         files = {name: root / ".githooks" / name for name in ("pre-commit", "pre-push")}
+        files[contract] = root / "scripts" / contract
         files["check_repository_privacy.py"] = root / "scripts/check_repository_privacy.py"
         if any(not path.is_file() or path.is_symlink() for path in files.values()):
             return 2
         destination.mkdir(mode=0o700, parents=True, exist_ok=True)
+        package.mkdir(mode=0o700, exist_ok=True)
         for name, source in files.items():
             temporary = destination / (name + ".new")
             if temporary.exists() or temporary.is_symlink():

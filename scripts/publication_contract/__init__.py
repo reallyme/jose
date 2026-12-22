@@ -4,7 +4,11 @@
 
 # Derived from the protobuf contract. Change the schema and regenerate.
 
+from __future__ import annotations
+
 from enum import Enum
+import json
+from typing import TypedDict
 
 
 class ReleasePayload(str, Enum):
@@ -15,8 +19,45 @@ class ReleasePayload(str, Enum):
     NATIVE = "native"
 
 
+class PrivacyReason(str, Enum):
+    INPUT = "privacy-invalid-input"
+    GIT = "privacy-git-failed"
+    RULES = "privacy-invalid-ignore-policy"
+    CONFLICT = "privacy-unmerged-index"
+    IO = "privacy-io-failed"
+    VIOLATION = "privacy-local-path-tracked"
+    REF = "privacy-nonpublic-ref"
+
+
+class PrivacyReport(TypedDict):
+    reason: PrivacyReason
+    findings: list[str]
+
+
+class PrivacyHistoryReport(TypedDict):
+    reason: PrivacyReason
+    findings: dict[str, list[str]]
+
+
+def _paths(value: object) -> bool:
+    return isinstance(value, list) and all(isinstance(path, str) for path in value)
+
+
+def privacy_report(findings: list[str] | dict[str, list[str]]) -> str:
+    record: PrivacyReport | PrivacyHistoryReport
+    if isinstance(findings, dict):
+        if not all(isinstance(key, str) and _paths(items) for key, items in findings.items()):
+            raise ValueError(PrivacyReason.INPUT.value)
+        record = PrivacyHistoryReport(reason=PrivacyReason.VIOLATION, findings=findings)
+    elif _paths(findings):
+        record = PrivacyReport(reason=PrivacyReason.VIOLATION, findings=findings)
+    else:
+        raise ValueError(PrivacyReason.INPUT.value)
+    return json.dumps(record, ensure_ascii=True)
+
+
 SCHEMA_PATH = "contracts/reallyme/jose/publication/v1/publication.proto"
-SCHEMA_DIGEST = "e76c9be7ccaeb9721bd9d1338a6a189455e9001bcb52d55446b72e86e5fcf524"
+SCHEMA_DIGEST = "47b32c1ad04e1f792fbb295d097c6df4b6cb7340bbce828cbf23bf4c5a3547ec"
 NPM_FILES = (
     "LICENSE",
     "NOTICE",

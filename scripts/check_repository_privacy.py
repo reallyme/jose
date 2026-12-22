@@ -10,14 +10,14 @@ from __future__ import annotations
 import argparse
 from contextlib import ExitStack
 from dataclasses import dataclass
-from enum import Enum
-import json
+import importlib.util
 import os
 from pathlib import Path, PurePosixPath
 import re
 import subprocess
 import sys
 import tempfile
+from types import ModuleType
 from typing import Iterable
 
 MAX_GIT_BYTES = 64 * 1024 * 1024
@@ -29,14 +29,23 @@ BASE_LOCAL_RULES = frozenset({"AGENTS.md", ".local/", ".build/", ".git/"})
 OBJECT_ID = re.compile(r"[0-9a-f]{40}(?:[0-9a-f]{24})?\Z")
 
 
-class Reason(str, Enum):
-    INPUT = "privacy-invalid-input"
-    GIT = "privacy-git-failed"
-    RULES = "privacy-invalid-ignore-policy"
-    CONFLICT = "privacy-unmerged-index"
-    IO = "privacy-io-failed"
-    VIOLATION = "privacy-local-path-tracked"
-    REF = "privacy-nonpublic-ref"
+def _trusted_contract() -> ModuleType:
+    # The isolated PR job runs from an untrusted candidate checkout. Resolve
+    # only the generated sibling of the trusted script, never the working tree.
+    path = Path(__file__).resolve().parent / "publication_contract" / "__init__.py"
+    if path.parent.is_symlink() or path.is_symlink() or not path.is_file():
+        raise ImportError("privacy contract unavailable")
+    spec = importlib.util.spec_from_file_location("publication_contract", path)
+    if spec is None or spec.loader is None:
+        raise ImportError("privacy contract unavailable")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+_contract = _trusted_contract()
+Reason = _contract.PrivacyReason
+privacy_report = _contract.privacy_report
 
 
 class PrivacyError(Exception):
@@ -359,7 +368,7 @@ def main() -> int:
         if args.mode == "index":
             if args.revisions or args.prefix:
                 raise PrivacyError(Reason.INPUT)
-            findings: object = sorted(check_index(root))
+            findings: list[str] | dict[str, list[str]] = sorted(check_index(root))
         elif args.mode == "tree":
             if len(args.revisions) != 1 or args.prefix:
                 raise PrivacyError(Reason.INPUT)
@@ -387,7 +396,7 @@ def main() -> int:
             with Inspector() as inspector:
                 findings = sorted(inspector.check((prefix + path for path in paths), rules, protected_rules(state.rules, rules)))
         if findings:
-            print(json.dumps({"reason": Reason.VIOLATION.value, "findings": findings}, ensure_ascii=True), file=sys.stderr)
+            print(privacy_report(findings), file=sys.stderr)
             return 1
         print("Repository privacy check passed.")
         return 0

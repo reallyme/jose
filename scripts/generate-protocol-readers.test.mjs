@@ -100,3 +100,19 @@ test("publication choices and the exact npm inventory must agree across both rea
   assert.throws(() => publicationBindings(modified, source, ""), /unexpected npm inventory/u);
   assert.throws(() => publicationBindings(protocol, Buffer.alloc(16_385), ""), /invalid publication schema/u);
 });
+
+test("privacy reports reject ambiguous reasons, incompatible fields and missing history projections", () => {
+  const source = readFileSync(new URL(publicationSchema, root));
+  const code = "[reallyme.jose.publication.v1.diagnostic_code]";
+  for (const mutate of [
+    file => { file.enumType[1].value[1].options[code] = file.enumType[1].value[2].options[code]; },
+    file => { file.enumType[1].value[1].options[code] = 'privacy-"invalid'; },
+    file => { file.messageType[0].field[1].type = "TYPE_INT32"; },
+    file => { file.messageType[2].field[1].jsonName = "other"; },
+    file => { delete file.messageType[2].field[1].options; },
+  ]) {
+    const modified = structuredClone(protocol);
+    mutate(modified.file.find(file => "contracts/" + file.name === publicationSchema));
+    assert.throws(() => publicationBindings(modified, source, ""), /diagnostic code|privacy report/u);
+  }
+});

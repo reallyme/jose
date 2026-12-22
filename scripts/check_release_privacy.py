@@ -10,7 +10,6 @@ from __future__ import annotations
 import argparse
 from dataclasses import dataclass
 import io
-import json
 from pathlib import Path
 import stat
 import struct
@@ -19,7 +18,7 @@ import tarfile
 import zipfile
 
 from check_repository_privacy import (
-    Inspector, PrivacyError, Reason, protected_rules, repository_root,
+    Inspector, PrivacyError, Reason, privacy_report, protected_rules, repository_root,
     snapshot, validate_path, worktree_rules, MAX_GIT_BYTES, decode,
 )
 
@@ -266,7 +265,7 @@ def main() -> int:
                 else:
                     check.file(path, args.prefix)
             if check.findings:
-                print(json.dumps({"reason": Reason.VIOLATION.value, "findings": sorted(check.findings)}), file=sys.stderr)
+                print(privacy_report(sorted(check.findings)), file=sys.stderr)
                 return 1
         print("Release privacy check passed.")
         return 0
