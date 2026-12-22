@@ -10,6 +10,60 @@ pub(super) trait VectorFile: Sized {
     fn decode(bytes: &[u8]) -> Result<Self, serde_json::Error>;
 }
 
+impl EmbeddedDocument {
+    pub(super) fn has_duplicate_members(bytes: &[u8]) -> Result<bool, serde_json::Error> {
+        use serde::de::{MapAccess, SeqAccess, Visitor};
+        struct Report(bool);
+        struct Inspect;
+        impl<'de> serde::Deserialize<'de> for Report {
+            fn deserialize<D: serde::Deserializer<'de>>(input: D) -> Result<Self, D::Error> {
+                input.deserialize_any(Inspect)
+            }
+        }
+        impl<'de> Visitor<'de> for Inspect {
+            type Value = Report;
+            fn expecting(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+                formatter.write_str("a JSON value")
+            }
+            fn visit_bool<E>(self, _: bool) -> Result<Report, E> {
+                Ok(Report(false))
+            }
+            fn visit_i64<E>(self, _: i64) -> Result<Report, E> {
+                Ok(Report(false))
+            }
+            fn visit_u64<E>(self, _: u64) -> Result<Report, E> {
+                Ok(Report(false))
+            }
+            fn visit_f64<E>(self, _: f64) -> Result<Report, E> {
+                Ok(Report(false))
+            }
+            fn visit_str<E>(self, _: &str) -> Result<Report, E> {
+                Ok(Report(false))
+            }
+            fn visit_unit<E>(self) -> Result<Report, E> {
+                Ok(Report(false))
+            }
+            fn visit_seq<A: SeqAccess<'de>>(self, mut seq: A) -> Result<Report, A::Error> {
+                let mut found = false;
+                while let Some(item) = seq.next_element::<Report>()? {
+                    found |= item.0;
+                }
+                Ok(Report(found))
+            }
+            fn visit_map<A: MapAccess<'de>>(self, mut map: A) -> Result<Report, A::Error> {
+                let mut seen = std::collections::HashSet::new();
+                let mut found = false;
+                while let Some(key) = map.next_key::<String>()? {
+                    found |= !seen.insert(key);
+                    found |= map.next_value::<Report>()?.0;
+                }
+                Ok(Report(found))
+            }
+        }
+        serde_json::from_slice::<Report>(bytes).map(|report| report.0)
+    }
+}
+
 #[derive(Clone, PartialEq, serde::Deserialize)]
 #[serde(transparent)]
 pub(super) struct EmbeddedDocument {

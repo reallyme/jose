@@ -14,6 +14,8 @@ extend google.protobuf.MessageOptions {
   optional bool vector_file = 51201;
   optional bool reject_unknown = 51202;
   optional bool transparent = 51203;
+  // Negative fixtures need to distinguish duplicates from malformed input.
+  optional bool report_duplicate_members = 51204;
 }
 
 // A standalone header, claims set or plaintext is compared with the same
@@ -21,6 +23,7 @@ extend google.protobuf.MessageOptions {
 message EmbeddedDocument {
   option (vector_file) = true;
   option (transparent) = true;
+  option (report_duplicate_members) = true;
   required google.protobuf.Value value = 1;
 }
 

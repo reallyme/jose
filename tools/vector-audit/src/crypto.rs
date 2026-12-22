@@ -273,68 +273,8 @@ fn audit_jwk_binding(case: &SignedJwtCase, protected: &EmbeddedDocument) -> Audi
 }
 
 fn has_duplicate_json_member(protected_segment: &str) -> AuditResult<bool> {
-    use serde::de::{DeserializeSeed, MapAccess, SeqAccess, Visitor};
-
-    struct DuplicateState {
-        found: bool,
-    }
-    struct DuplicateSeed<'a>(&'a mut DuplicateState);
-    impl<'de> DeserializeSeed<'de> for DuplicateSeed<'_> {
-        type Value = ();
-        fn deserialize<D: serde::Deserializer<'de>>(
-            self,
-            deserializer: D,
-        ) -> Result<Self::Value, D::Error> {
-            deserializer.deserialize_any(DuplicateVisitor(self.0))
-        }
-    }
-    struct DuplicateVisitor<'a>(&'a mut DuplicateState);
-    impl<'de> Visitor<'de> for DuplicateVisitor<'_> {
-        type Value = ();
-        fn expecting(&self, formatter: &mut Formatter<'_>) -> std::fmt::Result {
-            formatter.write_str("any JSON value")
-        }
-        fn visit_bool<E>(self, _: bool) -> Result<(), E> {
-            Ok(())
-        }
-        fn visit_i64<E>(self, _: i64) -> Result<(), E> {
-            Ok(())
-        }
-        fn visit_u64<E>(self, _: u64) -> Result<(), E> {
-            Ok(())
-        }
-        fn visit_f64<E>(self, _: f64) -> Result<(), E> {
-            Ok(())
-        }
-        fn visit_str<E>(self, _: &str) -> Result<(), E> {
-            Ok(())
-        }
-        fn visit_unit<E>(self) -> Result<(), E> {
-            Ok(())
-        }
-        fn visit_seq<A: SeqAccess<'de>>(self, mut seq: A) -> Result<(), A::Error> {
-            while seq.next_element_seed(DuplicateSeed(self.0))?.is_some() {}
-            Ok(())
-        }
-        fn visit_map<A: MapAccess<'de>>(self, mut map: A) -> Result<(), A::Error> {
-            let mut seen = HashSet::new();
-            while let Some(key) = map.next_key::<String>()? {
-                if !seen.insert(key) {
-                    self.0.found = true;
-                }
-                map.next_value_seed(DuplicateSeed(self.0))?;
-            }
-            Ok(())
-        }
-    }
-
     let bytes = decode_base64url(protected_segment)?;
-    let mut state = DuplicateState { found: false };
-    let mut deserializer = serde_json::Deserializer::from_slice(&bytes);
-    DuplicateSeed(&mut state)
-        .deserialize(&mut deserializer)
-        .map_err(|_| general(AuditReason::HeaderJson))?;
-    Ok(state.found)
+    EmbeddedDocument::has_duplicate_members(&bytes).map_err(|_| general(AuditReason::HeaderJson))
 }
 
 fn is_valid_p256_epk(protected: &EmbeddedDocument) -> AuditResult<bool> {

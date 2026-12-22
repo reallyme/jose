@@ -131,6 +131,17 @@ test("advisory projections reject unknown types and invalid diagnostic codes", (
   }
 });
 
+test("duplicate reporting belongs only to opted-in transparent documents", () => {
+  const document = structuredClone(protocol);
+  const file = document.file.find(item => item.package === "reallyme.jose.vectors.v1");
+  const option = `[${file.package}.report_duplicate_members]`;
+  assert.match(vectorReader(document), /fn has_duplicate_members/u);
+  delete file.messageType.find(item => item.name === "EmbeddedDocument").options[option];
+  assert.doesNotMatch(vectorReader(document), /fn has_duplicate_members/u);
+  file.messageType.find(item => item.name === "Manifest").options[option] = true;
+  assert.throws(() => vectorReader(document), /duplicate reports require a transparent file/u);
+});
+
 test("the fixture writer reproduces the reviewed envelope and rejects missing or unexpected fields", () => {
   const source = readFileSync(new URL("vectors/panva-jose.json", root), "utf8");
   const suite = JSON.parse(source);

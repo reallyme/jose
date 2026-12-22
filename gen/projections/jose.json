@@ -23,7 +23,7 @@
     ],
     [
       "contracts/reallyme/jose/vectors/v1/vectors.proto",
-      "22dfb50fde88accfce4d89857cd37f0a1464cc8f785931cc89e1936e55ab3829"
+      "19264dd95155203b75035813548736f8e4b1da7eefcbbee4e4e13fb0c72c5eff"
     ],
     [
       "crates/ffi/include/reallyme_jose.h",
@@ -99,7 +99,7 @@
     ],
     [
       "scripts/generate-vector-reader.mjs",
-      "af686b6d105068b78fd860ab6dc0e7d746bcaa7c717a351f1d528b128b2a7ffe"
+      "0624c6ccc1821cce20b3732b2994824f95d827cabb13bfd6fb02518028c9f04e"
     ],
     [
       "scripts/read-proto-schema.mjs",

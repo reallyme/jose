@@ -63,3 +63,19 @@ fn panva_metadata_is_closed_and_consistent() -> std::io::Result<()> {
     assert!(super::audit_panva_case(encrypted).is_err());
     Ok(())
 }
+
+#[test]
+fn duplicate_reports_respect_scope_and_consume_the_full_document() {
+    let inspect = EmbeddedDocument::has_duplicate_members;
+    assert_eq!(
+        inspect(br#"[{"a":1},{"a":[null,false,-1,1.25,"a"]}]"#).ok(),
+        Some(false)
+    );
+    assert_eq!(
+        inspect(br#"{"nested":[{"a":1,"\u0061":2}]}"#).ok(),
+        Some(true)
+    );
+    assert!(inspect(br#"{"a":1,"a":2} null"#).is_err());
+    assert!(inspect(br#"{"a":1,"a":[}"#).is_err());
+    assert!(inspect("[".repeat(1024).as_bytes()).is_err());
+}

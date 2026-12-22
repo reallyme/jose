@@ -29,6 +29,52 @@ function fieldDeclaration(field, names) {
   return `pub(super) ${field.name}: ${type},`;
 }
 
+// A value tree has already collapsed repeated keys. Walk the input before
+// that conversion and consume the entire document even after a duplicate.
+function duplicateReport(name) {
+  return `impl ${name} {
+    pub(super) fn has_duplicate_members(bytes: &[u8]) -> Result<bool, serde_json::Error> {
+        use serde::de::{MapAccess, SeqAccess, Visitor};
+        struct Report(bool);
+        struct Inspect;
+        impl<'de> serde::Deserialize<'de> for Report {
+            fn deserialize<D: serde::Deserializer<'de>>(input: D) -> Result<Self, D::Error> {
+                input.deserialize_any(Inspect)
+            }
+        }
+        impl<'de> Visitor<'de> for Inspect {
+            type Value = Report;
+            fn expecting(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+                formatter.write_str("a JSON value")
+            }
+            fn visit_bool<E>(self, _: bool) -> Result<Report, E> { Ok(Report(false)) }
+            fn visit_i64<E>(self, _: i64) -> Result<Report, E> { Ok(Report(false)) }
+            fn visit_u64<E>(self, _: u64) -> Result<Report, E> { Ok(Report(false)) }
+            fn visit_f64<E>(self, _: f64) -> Result<Report, E> { Ok(Report(false)) }
+            fn visit_str<E>(self, _: &str) -> Result<Report, E> { Ok(Report(false)) }
+            fn visit_unit<E>(self) -> Result<Report, E> { Ok(Report(false)) }
+            fn visit_seq<A: SeqAccess<'de>>(self, mut seq: A) -> Result<Report, A::Error> {
+                let mut found = false;
+                while let Some(item) = seq.next_element::<Report>()? {
+                    found |= item.0;
+                }
+                Ok(Report(found))
+            }
+            fn visit_map<A: MapAccess<'de>>(self, mut map: A) -> Result<Report, A::Error> {
+                let mut seen = std::collections::HashSet::new();
+                let mut found = false;
+                while let Some(key) = map.next_key::<String>()? {
+                    found |= !seen.insert(key);
+                    found |= map.next_value::<Report>()?.0;
+                }
+                Ok(Report(found))
+            }
+        }
+        serde_json::from_slice::<Report>(bytes).map(|report| report.0)
+    }
+}`;
+}
+
 export function vectorReader(document) {
   const files = document.file.filter(file => file.package === namespace);
   const [file] = files;
@@ -51,6 +97,12 @@ pub(super) trait VectorFile: Sized {
     const strict = options?.[`[${namespace}.reject_unknown]`];
     if (transparent && (strict || field.length !== 1 || field[0].label !== "LABEL_REQUIRED" ||
         field[0].typeName !== ".google.protobuf.Value")) throw new TypeError("invalid transparent document");
+    if (options?.[`[${namespace}.report_duplicate_members]`]) {
+      if (!transparent || !options[`[${namespace}.vector_file]`]) {
+        throw new TypeError("duplicate reports require a transparent file");
+      }
+      source.push(duplicateReport(name));
+    }
     const traits = transparent ? "Clone, PartialEq, serde::Deserialize" : "serde::Deserialize";
     const attribute = strict ? "#[serde(deny_unknown_fields)]\n" : transparent ? "#[serde(transparent)]\n" : "";
     source.push(`#[derive(${traits})]
