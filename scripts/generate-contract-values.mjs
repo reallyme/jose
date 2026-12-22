@@ -10,6 +10,7 @@ import { publicationBindings, publicationSchema } from "./generate-publication-c
 import { vectorReader, vectorWriter } from "./generate-vector-reader.mjs";
 import { jwkProjections } from "./generate-jwk-projections.mjs";
 import { nativeProjections, protectedHeaders } from "./generate-native-projections.mjs";
+import { createRequire } from "node:module";
 import { createHash } from "node:crypto";
 import { globSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -92,9 +93,11 @@ function projectionInventory(files) {
       { cwd: root, exclude: ["**/*.test.mjs"] }),
   ];
   const digest = (value) => createHash("sha256").update(value).digest("hex");
-  const entries = inputs.sort().map(path => [path, digest(readFileSync(new URL(path, root)))]);
-  const outputs = [...files.keys()].sort().map(path => [path, digest(files.get(path))]);
-  return JSON.stringify({ version: 1, inputs: entries, outputs }, null, 2) + "\n";
+  const entries = inputs.sort().map(path => ({ path, sha256: digest(readFileSync(new URL(path, root))) }));
+  const outputs = [...files.keys()].sort().map(path => ({ path, sha256: digest(files.get(path)) }));
+  // The publication binding has just been regenerated or checked byte for byte.
+  const { encodeProjectionInventory } = createRequire(import.meta.url)("./publication_contract/records.mjs");
+  return encodeProjectionInventory({ version: 1, inputs: entries, outputs });
 }
 
 // The private fields prevent unauthenticated text from being promoted to an
@@ -387,11 +390,11 @@ use reallyme_jose_proto::generated::proto::reallyme::jose::v1::JoseErrorReason;
   // Keep it in the same clean regeneration and byte comparison.
   const reader = header + vectorReader(document);
   const publication = publicationBindings(document, readFileSync(new URL(publicationSchema, root)), header);
-  files.set("gen/projections/jose.json", projectionInventory(files));
+  const projections = new Map(files);
   files.set("tools/vector-audit/src/vector_contract.rs", reader);
   files.set("tools/panva-goldens/bindings/vector_contract.mjs", header + vectorWriter(document));
   for (const [path, content] of publication) files.set(path, content);
-  for (const [relative, content] of files) {
+  function emit(relative, content) {
     const path = fileURLToPath(new URL(relative, root));
     if (check) {
       if (readFileSync(path, "utf8") !== content) throw new TypeError("schema-derived contract values are stale");
@@ -400,6 +403,8 @@ use reallyme_jose_proto::generated::proto::reallyme::jose::v1::JoseErrorReason;
       writeFileSync(path, content);
     }
   }
+  for (const [relative, content] of files) emit(relative, content);
+  emit("gen/projections/jose.json", projectionInventory(projections));
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

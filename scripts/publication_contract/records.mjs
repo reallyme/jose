@@ -79,6 +79,17 @@ const isCrateInventory = value => object(value) &&
   Object.hasOwn(value, "sourceSha") && text(value["sourceSha"]) &&
   Object.hasOwn(value, "entries") && (Array.isArray(value["entries"]) && value["entries"].every(isCrateArchive));
 
+const isProjectionDigest = value => object(value) &&
+  Object.keys(value).length === 2 &&
+  Object.hasOwn(value, "path") && text(value["path"]) &&
+  Object.hasOwn(value, "sha256") && text(value["sha256"]);
+
+const isProjectionInventory = value => object(value) &&
+  Object.keys(value).length === 3 &&
+  Object.hasOwn(value, "version") && uint32(value["version"]) &&
+  Object.hasOwn(value, "inputs") && (Array.isArray(value["inputs"]) && value["inputs"].every(isProjectionDigest)) &&
+  Object.hasOwn(value, "outputs") && (Array.isArray(value["outputs"]) && value["outputs"].every(isProjectionDigest));
+
 const isGradleRelease = value => object(value) &&
   Object.hasOwn(value, "version") && text(value["version"]) &&
   Object.hasOwn(value, "current") && boolean(value["current"]) &&
@@ -208,6 +219,23 @@ function encode(value, validate, indentation) {
   const encoded = JSON.stringify(checked(value, validate), null, indentation);
   checked(JSON.parse(encoded), validate);
   return encoded;
+}
+
+function digestPairs(entries) {
+  if (entries.length === 0) throw new TypeError("empty projection inventory");
+  return Array.from(entries, ({ path, sha256 }, i) => {
+    if (!/^[a-zA-Z0-9_.+@/-]+$/u.test(path) || path.split("/").some(part => !part || part === "." || part === "..") ||
+        (i > 0 && path <= entries[i - 1].path) || !/^[a-f0-9]{64}$/u.test(sha256)) {
+      throw new TypeError("invalid projection digest");
+    }
+    return [path, sha256];
+  });
+}
+
+export function encodeProjectionInventory(value) {
+  if (!isProjectionInventory(value) || value.version !== 1) throw new TypeError("invalid projection inventory");
+  const { version, inputs, outputs } = value;
+  return JSON.stringify({ version, inputs: digestPairs(inputs), outputs: digestPairs(outputs) }, null, 2) + "\n";
 }
 
 export function encodeNativeManifest(value) {

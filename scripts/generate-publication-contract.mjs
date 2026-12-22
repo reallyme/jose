@@ -289,7 +289,7 @@ function publicationRecords(file, header) {
     validators.set(fn, definition);
     return fn;
   }
-  for (const name of ["NativeManifest", "GradleUpdate", "CrateInventory"]) record(name, true);
+  for (const name of ["NativeManifest", "GradleUpdate", "CrateInventory", "ProjectionInventory"]) record(name, true);
   for (const name of ["GradleRelease", "GradleModule", "CiEvent", "CiJobsPage", "CiRunsPage"]) record(name, false);
   for (const name of ["CargoMetadata", "CrateSource", "RegistryIndexEntry", "RegistryReply"]) record(name, false);
   for (const name of messages.keys()) {
@@ -319,6 +319,23 @@ function encode(value, validate, indentation) {
   const encoded = JSON.stringify(checked(value, validate), null, indentation);
   checked(JSON.parse(encoded), validate);
   return encoded;
+}
+
+function digestPairs(entries) {
+  if (entries.length === 0) throw new TypeError("empty projection inventory");
+  return Array.from(entries, ({ path, sha256 }, i) => {
+    if (!/^[a-zA-Z0-9_.+@/-]+$/u.test(path) || path.split("/").some(part => !part || part === "." || part === "..") ||
+        (i > 0 && path <= entries[i - 1].path) || !/^[a-f0-9]{64}$/u.test(sha256)) {
+      throw new TypeError("invalid projection digest");
+    }
+    return [path, sha256];
+  });
+}
+
+export function encodeProjectionInventory(value) {
+  if (!isProjectionInventory(value) || value.version !== 1) throw new TypeError("invalid projection inventory");
+  const { version, inputs, outputs } = value;
+  return JSON.stringify({ version, inputs: digestPairs(inputs), outputs: digestPairs(outputs) }, null, 2) + "\\n";
 }
 
 export function encodeNativeManifest(value) {

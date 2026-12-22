@@ -7,7 +7,7 @@ import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import {
-  decodeGradleModule, decodeGradleRelease, decodeNativeManifest, encodeGradleUpdate, encodeNativeManifest,
+  decodeGradleModule, decodeGradleRelease, decodeNativeManifest, encodeGradleUpdate, encodeNativeManifest, encodeProjectionInventory,
 } from "./publication_contract/records.mjs";
 import { publicationBindings, publicationSchema } from "./generate-publication-contract.mjs";
 import { encodeDocument, encodePanva } from "../tools/panva-goldens/bindings/vector_contract.mjs";
@@ -228,4 +228,18 @@ test("Cargo projections reject unbound accessors and incompatible JSON represent
     field.options = { ...field.options, [`[${file.package}.${option}]`]: value };
     assert.throws(() => publicationBindings(document, source, ""), /invalid Cargo|invalid nullable|invalid string list/u);
   }
+});
+
+test("projection inventories preserve ordered path and digest pairs", () => {
+  const sha256 = "a".repeat(64);
+  const item = { path: "src/a.proto", sha256 };
+  const record = { version: 1, inputs: [item], outputs: [{ ...item, path: "gen/a.rs" }] };
+  assert.equal(encodeProjectionInventory(record), JSON.stringify({
+    version: 1, inputs: [[item.path, sha256]], outputs: [["gen/a.rs", sha256]],
+  }, null, 2) + "\n");
+  for (const inputs of [[], [item, item], [item, { ...item, path: "a" }], [{ ...item, path: "../a" }],
+    [{ ...item, sha256: "0" }], [{ ...item, extra: 1 }], [null], Array(1)]) {
+    assert.throws(() => encodeProjectionInventory({ ...record, inputs }), TypeError);
+  }
+  assert.throws(() => encodeProjectionInventory({ ...record, version: 2 }), TypeError);
 });

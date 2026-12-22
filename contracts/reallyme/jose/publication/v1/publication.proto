@@ -366,3 +366,15 @@ message RegistryDependency {
   google.protobuf.NullValue registry = 8;
   string explicit_name_in_toml = 9 [json_name = "explicit_name_in_toml", (cargo_member) = "rename", (nullable_json) = true];
 }
+
+// The version 1 inventory represents each digest as a [path, sha256] tuple.
+message ProjectionInventory {
+  uint32 version = 1;
+  repeated ProjectionDigest inputs = 2;
+  repeated ProjectionDigest outputs = 3;
+}
+
+message ProjectionDigest {
+  string path = 1;
+  string sha256 = 2;
+}
