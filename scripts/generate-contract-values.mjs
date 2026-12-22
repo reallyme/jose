@@ -5,6 +5,7 @@
 
 import { sdkModels } from "./generate-sdk-models.mjs";
 import { protocolReaders } from "./generate-protocol-readers.mjs";
+import { publicationBindings, publicationSchema } from "./generate-publication-contract.mjs";
 import { vectorReader } from "./generate-vector-reader.mjs";
 import { jwkProjections } from "./generate-jwk-projections.mjs";
 import { nativeProjections, protectedHeaders } from "./generate-native-projections.mjs";
@@ -384,8 +385,10 @@ use reallyme_jose_proto::generated::proto::reallyme::jose::v1::JoseErrorReason;
   // The independent audit reader is outside the SDK projection inventory.
   // Keep it in the same clean regeneration and byte comparison.
   const reader = header + vectorReader(document);
+  const publication = publicationBindings(document, readFileSync(new URL(publicationSchema, root)), header);
   files.set("gen/projections/jose.json", projectionInventory(files));
   files.set("tools/vector-audit/src/vector_contract.rs", reader);
+  for (const [path, content] of publication) files.set(path, content);
   for (const [relative, content] of files) {
     const path = fileURLToPath(new URL(relative, root));
     if (check) {

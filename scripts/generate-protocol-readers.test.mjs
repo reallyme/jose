@@ -6,6 +6,7 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import test from "node:test";
+import { publicationBindings, publicationSchema } from "./generate-publication-contract.mjs";
 import { vectorReader } from "./generate-vector-reader.mjs";
 import { protocolReaders } from "./generate-protocol-readers.mjs";
 import { sdkModels } from "./generate-sdk-models.mjs";
@@ -75,4 +76,27 @@ test("the independent vector reader follows only its declared schema and rejects
   assert.throws(() => vectorReader(document), /unsupported vector field type/u);
   assert.throws(() => vectorReader({ file: [fixture, fixture] }), /expected one vector schema/u);
   assert.throws(() => vectorReader({ file: [] }), /expected one vector schema/u);
+});
+
+test("publication choices and the exact npm inventory must agree across both readers", () => {
+  const source = readFileSync(new URL(publicationSchema, root));
+  const bindings = publicationBindings(protocol, source, "");
+  assert.equal(bindings.size, 2);
+  for (const [path, body] of bindings) {
+    assert.ok(readFileSync(new URL(path, root), "utf8").endsWith(body));
+  }
+  const modified = structuredClone(protocol);
+  const policy = modified.file.find(file => "contracts/" + file.name === publicationSchema);
+  const [, npm, swift] = policy.enumType[0].value;
+  const key = "[reallyme.jose.publication.v1.npm_file]";
+  const files = npm.options[key];
+  for (const invalid of [[], [...files, files[0]], [".."], ["dist/../secret"], ["dist/*"],
+    ["/absolute"], ["dist\\file"], ["dist//file"], ["dist/"], ['dist/inject"'], ["dist/a\nb"]]) {
+    npm.options[key] = invalid;
+    assert.throws(() => publicationBindings(modified, source, ""), /invalid npm publication inventory/u);
+  }
+  npm.options[key] = files;
+  swift.options = npm.options;
+  assert.throws(() => publicationBindings(modified, source, ""), /unexpected npm inventory/u);
+  assert.throws(() => publicationBindings(protocol, Buffer.alloc(16_385), ""), /invalid publication schema/u);
 });

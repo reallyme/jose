@@ -2,6 +2,8 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+import { createHash } from "node:crypto";
+import { npmFiles, payloads, schemaDigest, schemaPath } from "./publication_contract/targets.mjs";
 import { execFileSync } from "node:child_process";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -12,7 +14,7 @@ import { join } from "node:path";
 const root = fileURLToPath(new URL("../", import.meta.url));
 const python = process.platform === "win32" ? "python" : "python3";
 const maximumOutputBytes = 1_048_576;
-const releasePayloads = new Set(["", "npm", "swift", "maven", "crates", "native"]);
+const releasePayloads = new Set(["", ...payloads]);
 
 export class PublicationPrivacyError extends Error {
   constructor() {
@@ -44,16 +46,16 @@ function check(script, args, input) {
 
 export function npmPublicationFiles() {
   try {
-    const path = resolve(root, "scripts/publication_payloads.json");
+    const path = resolve(root, schemaPath);
     const status = lstatSync(path);
     if (!status.isFile() || status.isSymbolicLink() || status.size > 16_384) throw new PublicationPrivacyError();
-    const value = JSON.parse(readFileSync(path, "utf8"));
-    if (value === null || typeof value !== "object" || Object.keys(value).length !== 2 ||
-        value.schema !== 1 || !Array.isArray(value.npm) || value.npm.length === 0 ||
-        value.npm.some((item) => typeof item !== "string" || item.includes("\\") || item.includes("\0") ||
-          item.split("/").some((part) => part === "" || part === "." || part === "..")) ||
-        new Set(value.npm).size !== value.npm.length) throw new PublicationPrivacyError();
-    return Object.freeze([...value.npm]);
+    const digest = createHash("sha256").update(readFileSync(path)).digest("hex");
+    if (digest !== schemaDigest || !npmFiles.length || new Set(npmFiles).size !== npmFiles.length ||
+        npmFiles.some(item => typeof item !== "string" || item.includes("\\") || item.includes("\0") ||
+          item.split("/").some(part => part === "" || part === "." || part === ".."))) {
+      throw new PublicationPrivacyError();
+    }
+    return npmFiles;
   } catch {
     throw new PublicationPrivacyError();
   }

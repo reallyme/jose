@@ -1,0 +1,65 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.jose.publication.v1;
+
+import "google/protobuf/descriptor.proto";
+
+extend google.protobuf.EnumValueOptions {
+  repeated string npm_file = 51201;
+}
+
+// Only exact paths in the reviewed package may pass the npm release check.
+// Repository tracking rules still apply to every publication target.
+enum ReleasePayload {
+  RELEASE_PAYLOAD_UNSPECIFIED = 0;
+  RELEASE_PAYLOAD_NPM = 1 [
+    (npm_file) = "LICENSE",
+    (npm_file) = "NOTICE",
+    (npm_file) = "README.md",
+    (npm_file) = "package.json",
+    (npm_file) = "dist/boundary.d.ts",
+    (npm_file) = "dist/boundary.js",
+    (npm_file) = "dist/contract-verification.d.ts",
+    (npm_file) = "dist/contract-verification.js",
+    (npm_file) = "dist/errors.d.ts",
+    (npm_file) = "dist/errors.js",
+    (npm_file) = "dist/facade-support.d.ts",
+    (npm_file) = "dist/facade-support.js",
+    (npm_file) = "dist/facade.d.ts",
+    (npm_file) = "dist/facade.js",
+    (npm_file) = "dist/facade-shapes.d.ts",
+    (npm_file) = "dist/facade-shapes.js",
+    (npm_file) = "dist/index.d.ts",
+    (npm_file) = "dist/index.js",
+    (npm_file) = "dist/memory.d.ts",
+    (npm_file) = "dist/memory.js",
+    (npm_file) = "dist/proto.d.ts",
+    (npm_file) = "dist/proto.js",
+    (npm_file) = "dist/proto/contract-values.d.ts",
+    (npm_file) = "dist/proto/contract-values.js",
+    (npm_file) = "dist/proto/generated/reallyme/jose/v1/jose_pb.d.ts",
+    (npm_file) = "dist/proto/generated/reallyme/jose/v1/jose_pb.js",
+    (npm_file) = "dist/provider.d.ts",
+    (npm_file) = "dist/provider.js",
+    (npm_file) = "dist/sdk-models.d.ts",
+    (npm_file) = "dist/sdk-models.js",
+    (npm_file) = "dist/sign-external.d.ts",
+    (npm_file) = "dist/sign-external.js",
+    (npm_file) = "dist/signature-provider.d.ts",
+    (npm_file) = "dist/signature-provider.js",
+    (npm_file) = "dist/validate.d.ts",
+    (npm_file) = "dist/validate.js",
+    (npm_file) = "dist/wasm/LICENSE",
+    (npm_file) = "dist/wasm/reallyme_jose_wasm_bg.wasm",
+    (npm_file) = "dist/wasm/reallyme_jose_wasm.js",
+    (npm_file) = "dist/wasmModuleTypes.d.ts",
+    (npm_file) = "dist/wasmModuleTypes.js"
+  ];
+  RELEASE_PAYLOAD_SWIFT = 2;
+  RELEASE_PAYLOAD_MAVEN = 3;
+  RELEASE_PAYLOAD_CRATES = 4;
+  RELEASE_PAYLOAD_NATIVE = 5;
+}

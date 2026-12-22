@@ -1,6 +1,23 @@
-{
-  "schema": 1,
-  "npm": [
+# SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+#
+# SPDX-License-Identifier: MIT OR Apache-2.0
+
+# Derived from the protobuf contract. Change the schema and regenerate.
+
+from enum import Enum
+
+
+class ReleasePayload(str, Enum):
+    NPM = "npm"
+    SWIFT = "swift"
+    MAVEN = "maven"
+    CRATES = "crates"
+    NATIVE = "native"
+
+
+SCHEMA_PATH = "contracts/reallyme/jose/publication/v1/publication.proto"
+SCHEMA_DIGEST = "e76c9be7ccaeb9721bd9d1338a6a189455e9001bcb52d55446b72e86e5fcf524"
+NPM_FILES = (
     "LICENSE",
     "NOTICE",
     "README.md",
@@ -41,6 +58,5 @@
     "dist/wasm/reallyme_jose_wasm_bg.wasm",
     "dist/wasm/reallyme_jose_wasm.js",
     "dist/wasmModuleTypes.d.ts",
-    "dist/wasmModuleTypes.js"
-  ]
-}
+    "dist/wasmModuleTypes.js",
+)

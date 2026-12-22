@@ -4,20 +4,12 @@
 
 """Reviewed compiler outputs are publication capabilities, never tracking exceptions."""
 
-from enum import Enum
-import json
+from hashlib import sha256
 from pathlib import Path
 import re
 
 from check_repository_privacy import Inspector, PrivacyError, Reason, validate_path
-
-
-class ReleasePayload(str, Enum):
-    NPM = "npm"
-    SWIFT = "swift"
-    MAVEN = "maven"
-    CRATES = "crates"
-    NATIVE = "native"
+from publication_contract import NPM_FILES, SCHEMA_DIGEST, SCHEMA_PATH, ReleasePayload
 
 
 BUILD_CONTAINERS = frozenset({b"/target", b"/target/", b"target/", b"**/target/",
@@ -32,21 +24,16 @@ MAVEN_FILE = re.compile(
 
 
 def npm_files() -> frozenset[str]:
-    policy = Path(__file__).with_name("publication_payloads.json")
+    policy = Path(__file__).resolve().parents[1] / SCHEMA_PATH
     try:
-        if policy.is_symlink():
+        if policy.is_symlink() or not policy.is_file():
             raise PrivacyError(Reason.RULES)
         with policy.open("rb") as source:
             data = source.read(16385)
-        if len(data) > 16384:
+        if len(data) > 16384 or sha256(data).hexdigest() != SCHEMA_DIGEST:
             raise PrivacyError(Reason.RULES)
-        value = json.loads(data)
-        if (not isinstance(value, dict) or set(value) != {"schema", "npm"}
-                or value["schema"] != 1 or not isinstance(value["npm"], list)
-                or any(not isinstance(path, str) for path in value["npm"])):
-            raise PrivacyError(Reason.RULES)
-        paths = frozenset(validate_path(path) for path in value["npm"])
-        if len(paths) != len(value["npm"]):
+        paths = frozenset(validate_path(path) for path in NPM_FILES)
+        if not paths or len(paths) != len(NPM_FILES):
             raise PrivacyError(Reason.RULES)
         return paths
     except (OSError, UnicodeError, ValueError):

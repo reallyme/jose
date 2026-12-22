@@ -22,7 +22,7 @@ from check_repository_privacy import (
 )
 from check_release_privacy import Budget, MAX_DEPTH, MAX_ENTRIES, MAX_MEMBER_BYTES, ReleaseInspector, validate_zip_metadata
 from check_artifact_privacy import check_upload
-from release_payloads import ReleasePayload
+from release_payloads import ReleasePayload, npm_files
 
 POLICY = b"""# BEGIN LOCAL-ONLY PATHS
 AGENTS.md
@@ -302,6 +302,15 @@ class PrivacyTests(unittest.TestCase):
             check = self.checker(inspector)
             check.archive("wrapper.zip", self.zip_bytes({"payload.jar": inner}))
             self.assertIn("nested/AGENTS.md", check.findings)
+
+    def test_publication_inventory_is_bound_to_the_reviewed_schema(self) -> None:
+        self.assertIn("dist/index.js", npm_files())
+        with patch("release_payloads.SCHEMA_DIGEST", "0" * 64), self.assertRaises(PrivacyError):
+            npm_files()
+        with patch("release_payloads.NPM_FILES", ("same", "same")), self.assertRaises(PrivacyError):
+            npm_files()
+        with patch("release_payloads.NPM_FILES", ("../escape",)), self.assertRaises(PrivacyError):
+            npm_files()
 
     def test_npm_dist_is_rejected_without_a_release_capability(self) -> None:
         with Inspector() as inspector:
