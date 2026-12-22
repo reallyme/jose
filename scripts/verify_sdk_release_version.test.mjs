@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 import assert from "node:assert/strict";
-import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, mkdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { spawnSync } from "node:child_process";
@@ -46,10 +46,11 @@ const writeFixture = (root, overrides = new Map()) => {
   }
 };
 
-const runVerifier = (overrides = new Map(), version = releaseVersion) => {
+const runVerifier = (overrides = new Map(), version = releaseVersion, prepare = () => {}) => {
   const root = mkdtempSync(join(tmpdir(), "reallyme-jose-version-test-"));
   try {
     writeFixture(root, overrides);
+    prepare(root);
     return spawnSync(process.execPath, [verifier, version], {
       cwd: root,
       encoding: "utf8",
@@ -135,4 +136,19 @@ test("rejects a non-semantic release input", () => {
   const result = runVerifier(new Map(), "v0.3.0");
   assert.equal(result.status, 1);
   assert.match(result.stderr, /expected one semantic version without a leading v/u);
+});
+
+test("rejects malformed, empty, oversized, or linked npm lockfiles before trusting versions", () => {
+  const path = "packages/ts/package-lock.json";
+  for (const invalid of ["{", "", " ".repeat(1_048_577), "null"]) {
+    const result = runVerifier(new Map([[path, invalid]]));
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /package-lock\.json/u);
+  }
+  const result = runVerifier(new Map(), releaseVersion, (root) => {
+    rmSync(join(root, path));
+    symlinkSync("package.json", join(root, path));
+  });
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /bounded regular file/u);
 });

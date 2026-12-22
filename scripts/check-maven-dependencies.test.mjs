@@ -43,3 +43,17 @@ test("published metadata rejects lost ranges, scope changes, and relaxed Gradle 
   delete metadata.variants[1].dependencies[0].version.strictly;
   assert.match(checkMavenDependencies(pom, metadata, "jose-android", build), /Gradle dependency range differs/u);
 });
+
+test("Maven checks reject ambiguous XML, malformed input, and optional dependencies", () => {
+  const { pom, metadata, build } = fixture("crypto");
+  for (const invalid of [
+    "<project>",
+    pom.replace("</version>", "</version><version>1</version>"),
+    pom.replace("</scope>", "</scope><optional>true</optional>"),
+    pom.replace("</scope>", "</scope><optional/>"),
+    pom.replace("<version>", "<version><value/>"),
+    pom.replace(/<dependency>.*?<\/dependency>/u, "$&$&"),
+  ]) {
+    assert.match(checkMavenDependencies(invalid, metadata, "jose", build), /invalid Maven dependency/u);
+  }
+});
