@@ -69,3 +69,60 @@ ${attribute}pub(super) struct ${name} {
   if (result.status !== 0 || !result.stdout) throw new TypeError("formatting vector reader failed");
   return result.stdout;
 }
+
+// Preserve the producer's field order and the original snake_case fixture
+// keys. Embedded documents belong to the independent interoperability tool.
+function writerFields(message) {
+  if (!message?.options?.[`[${namespace}.reject_unknown]`] || !message.field?.length) {
+    throw new TypeError("expected a closed fixture layout");
+  }
+  return message.field.map(field => {
+    fieldDeclaration(field, new Map([[`.${namespace}.EmbeddedDocument`, "document"], [`.${namespace}.PanvaCase`, "entry"]]));
+    let check;
+    if (field.type === "TYPE_STRING") check = "text";
+    else if (field.type === "TYPE_BOOL") check = "boolean";
+    else if (field.typeName === `.${namespace}.EmbeddedDocument`) check = "object";
+    else if (field.typeName === `.${namespace}.PanvaCase` && message.name === "PanvaSuite") check = "cases";
+    if (!check || (check === "cases") !== (field.label === "LABEL_REPEATED")) {
+      throw new TypeError("unsupported fixture writer field");
+    }
+    return `  { key: "${field.name}", check: ${check}, required: ${field.label !== "LABEL_OPTIONAL"} },`;
+  }).join("\n");
+}
+
+export function vectorWriter(document) {
+  const messages = document.file.filter(file => file.package === namespace).flatMap(file => file.messageType);
+  const embedded = messages.find(message => message.name === "EmbeddedDocument");
+  if (!embedded?.options?.[`[${namespace}.transparent]`] || embedded.field.length !== 1 ||
+      embedded.field[0].typeName !== ".google.protobuf.Value") throw new TypeError("invalid embedded document");
+  const entry = writerFields(messages.find(message => message.name === "PanvaCase"));
+  const suite = writerFields(messages.find(message => message.name === "PanvaSuite"));
+  return `const text = value => typeof value === "string";
+const boolean = value => typeof value === "boolean";
+const object = value => value !== null && typeof value === "object" && !Array.isArray(value);
+const entry = [
+${entry}
+];
+const cases = values => Array.isArray(values) && values.length > 0 && values.every(value => valid(value, entry));
+const suite = [
+${suite}
+];
+
+function valid(value, fields) {
+  return object(value) && Object.keys(value).every(key => fields.some(field => field.key === key)) &&
+    fields.every(({ key, check, required }) => Object.hasOwn(value, key) ? check(value[key]) : !required);
+}
+
+export function encodeDocument(value) {
+  if (!object(value)) throw new TypeError("invalid fixture document");
+  return JSON.stringify(value);
+}
+
+export function encodePanva(value) {
+  if (!valid(value, suite)) throw new TypeError("invalid interoperability fixture");
+  const encoded = JSON.stringify(value, null, 2);
+  if (!valid(JSON.parse(encoded), suite)) throw new TypeError("invalid encoded fixture");
+  return encoded + "\\n";
+}
+`;
+}

@@ -48,6 +48,12 @@ fn audit_manifest(
     // The manifest is an inventory, not merely a list of optional checks.
     // Requiring every suite and its previous minimum count prevents an empty
     // manifest from certifying a repository with missing vectors.
+    ensure(
+        !panva.source.is_empty()
+            && !panva.note.is_empty()
+            && panva.cases.iter().all(|case| case.source == panva.source),
+        AuditReason::MissingField,
+    )?;
     let expected = [
         ("jws-compact", "jws-compact.json", 26_usize, jws.cases.len()),
         ("signed-jwt", "signed-jwt.json", 32, signed_jwt.cases.len()),
@@ -88,6 +94,43 @@ fn audit_manifest(
 }
 
 fn audit_panva_case(case: &PanvaCase) -> AuditResult<()> {
+    // These are positive fixtures. An explicit failure expectation cannot
+    // silently turn into a successful verification during projection.
+    let expected = (case.format == "jws-compact").then_some(true);
+    ensure(case.expected_valid == expected, AuditReason::MissingField)?;
+    if case.format == "jwe-compact" {
+        let text = case
+            .plaintext_json_utf8
+            .as_deref()
+            .ok_or_else(|| general(AuditReason::MissingField))?;
+        let document = EmbeddedDocument::decode(text.as_bytes())
+            .map_err(|_| general(AuditReason::PayloadJson))?;
+        ensure(
+            Some(&document) == case.expected_plaintext_json.as_ref(),
+            AuditReason::JwePlaintextMismatch,
+        )?;
+        // The independent auditor uses the published CEK. Recipient metadata
+        // must still be present and well-formed in the public P-256 fixture.
+        for (value, bytes) in [
+            (case.recipient_private_key_hex.as_deref(), 32_usize),
+            (case.recipient_public_key_sec1_hex.as_deref(), 33_usize),
+        ] {
+            ensure(
+                value.is_some_and(|hex| {
+                    bytes.checked_mul(2) == Some(hex.len())
+                        && hex.bytes().all(|byte| byte.is_ascii_hexdigit())
+                }),
+                AuditReason::Hex,
+            )?;
+        }
+    } else {
+        ensure(
+            case.recipient_private_key_hex.is_none()
+                && case.recipient_public_key_sec1_hex.is_none()
+                && case.plaintext_json_utf8.is_none(),
+            AuditReason::MissingField,
+        )?;
+    }
     match case.format.as_str() {
         "jws-compact" => audit_jws_case(&JwsCase {
             id: case.id.clone(),
@@ -98,7 +141,7 @@ fn audit_panva_case(case: &PanvaCase) -> AuditResult<()> {
                 .clone()
                 .ok_or_else(|| general(AuditReason::MissingField))?,
             payload_utf8: case.payload_utf8.clone(),
-            expected_valid: Some(true),
+            expected_valid: case.expected_valid,
             expected_error: None,
         }),
         "jwt-compact" => audit_signed_jwt_case(&SignedJwtCase {

@@ -6,7 +6,7 @@
 import { sdkModels } from "./generate-sdk-models.mjs";
 import { protocolReaders } from "./generate-protocol-readers.mjs";
 import { publicationBindings, publicationSchema } from "./generate-publication-contract.mjs";
-import { vectorReader } from "./generate-vector-reader.mjs";
+import { vectorReader, vectorWriter } from "./generate-vector-reader.mjs";
 import { jwkProjections } from "./generate-jwk-projections.mjs";
 import { nativeProjections, protectedHeaders } from "./generate-native-projections.mjs";
 import { createHash } from "node:crypto";
@@ -388,6 +388,7 @@ use reallyme_jose_proto::generated::proto::reallyme::jose::v1::JoseErrorReason;
   const publication = publicationBindings(document, readFileSync(new URL(publicationSchema, root)), header);
   files.set("gen/projections/jose.json", projectionInventory(files));
   files.set("tools/vector-audit/src/vector_contract.rs", reader);
+  files.set("tools/panva-goldens/bindings/vector_contract.mjs", header + vectorWriter(document));
   for (const [path, content] of publication) files.set(path, content);
   for (const [relative, content] of files) {
     const path = fileURLToPath(new URL(relative, root));

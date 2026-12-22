@@ -39,3 +39,27 @@ fn required_case_fields_cannot_be_omitted() -> std::io::Result<()> {
     assert!(JwsSuite::decode(changed.as_bytes()).is_err());
     Ok(())
 }
+
+#[test]
+fn panva_metadata_is_closed_and_consistent() -> std::io::Result<()> {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let input = std::fs::read_to_string(root.join(super::PANVA_FILE))?;
+    let extra = input.replacen('{', r#"{"extra": true,"#, 1);
+    assert!(super::PanvaSuite::decode(extra.as_bytes()).is_err());
+    let mut suite = super::PanvaSuite::decode(input.as_bytes())?;
+    let signed = suite
+        .cases
+        .iter_mut()
+        .find(|item| item.format == "jws-compact")
+        .unwrap();
+    signed.expected_valid = Some(false);
+    assert!(super::audit_panva_case(signed).is_err());
+    let encrypted = suite
+        .cases
+        .iter_mut()
+        .find(|item| item.format == "jwe-compact")
+        .unwrap();
+    encrypted.plaintext_json_utf8 = Some("{}".to_owned());
+    assert!(super::audit_panva_case(encrypted).is_err());
+    Ok(())
+}

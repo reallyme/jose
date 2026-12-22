@@ -7,7 +7,8 @@ import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { publicationBindings, publicationSchema } from "./generate-publication-contract.mjs";
-import { vectorReader } from "./generate-vector-reader.mjs";
+import { encodeDocument, encodePanva } from "../tools/panva-goldens/bindings/vector_contract.mjs";
+import { vectorReader, vectorWriter } from "./generate-vector-reader.mjs";
 import { protocolReaders } from "./generate-protocol-readers.mjs";
 import { sdkModels } from "./generate-sdk-models.mjs";
 
@@ -128,4 +129,21 @@ test("advisory projections reject unknown types and invalid diagnostic codes", (
     mutate(modified.file.find(file => "contracts/" + file.name === publicationSchema));
     assert.throws(() => publicationBindings(modified, source, ""), /invalid advisory|invalid diagnostic code/u);
   }
+});
+
+test("the fixture writer reproduces the reviewed envelope and rejects missing or unexpected fields", () => {
+  const source = readFileSync(new URL("vectors/panva-jose.json", root), "utf8");
+  const suite = JSON.parse(source);
+  const generated = readFileSync(new URL("tools/panva-goldens/bindings/vector_contract.mjs", root), "utf8");
+  assert.ok(generated.endsWith(vectorWriter(protocol)));
+  assert.equal(encodePanva(suite), source);
+  const encrypted = suite.cases.find(item => item.format === "jwe-compact");
+  assert.equal(encodeDocument(encrypted.expected_plaintext_json), encrypted.plaintext_json_utf8);
+  for (const invalid of [
+    { ...suite, cases: [] }, { ...suite, note: null }, { ...suite, extra: true },
+    { ...suite, cases: [{ ...encrypted, expected_valid: "yes" }] },
+    { ...suite, cases: [{ ...encrypted, compact: undefined }] },
+    { ...suite, cases: Array(1) },
+  ]) assert.throws(() => encodePanva(invalid), TypeError);
+  assert.throws(() => encodeDocument(null), TypeError);
 });

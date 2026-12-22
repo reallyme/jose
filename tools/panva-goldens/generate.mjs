@@ -7,7 +7,8 @@ import { createECDH, createHash } from "node:crypto";
 import { mkdir, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { CompactEncrypt, CompactSign, SignJWT, importJWK } from "jose";
+import { CompactEncrypt, CompactSign, SignJWT, decodeProtectedHeader, importJWK } from "jose";
+import { encodeDocument, encodePanva } from "./bindings/vector_contract.mjs";
 import josePackage from "jose/package.json" with { type: "json" };
 
 const source = `panva/jose@${josePackage.version}`;
@@ -164,10 +165,8 @@ const eddsaJws = await new CompactSign(Buffer.from(payloadUtf8, "utf8"))
 const es256Jwt = await new SignJWT(claims)
   .setProtectedHeader({ alg: "ES256", typ: "JWT", kid: es256Jwk.kid })
   .sign(es256PrivateKey);
-const jwePlaintext = Buffer.from(
-  JSON.stringify({ source: "panva", kind: "ecdh-es" }),
-  "utf8",
-);
+const plaintext = { source: "panva", kind: "ecdh-es" };
+const jwePlaintext = Buffer.from(encodeDocument(plaintext), "utf8");
 const p256Jwe = await new CompactEncrypt(jwePlaintext)
   .setProtectedHeader({
     alg: "ECDH-ES",
@@ -179,9 +178,7 @@ const p256Jwe = await new CompactEncrypt(jwePlaintext)
     apv: Buffer.from("issuer", "utf8"),
   })
   .encrypt(jwePublicKey);
-const p256JweProtectedHeader = JSON.parse(
-  Buffer.from(p256Jwe.split(".")[0], "base64url").toString("utf8"),
-);
+const p256JweProtectedHeader = decodeProtectedHeader(p256Jwe);
 const p256JweSharedSecret = p256SharedSecret(
   "0000000000000000000000000000000000000000000000000000000000000005",
   p256JweProtectedHeader.epk,
@@ -248,7 +245,7 @@ const suite = {
       protected_header: p256JweProtectedHeader,
       compact: p256Jwe,
       plaintext_json_utf8: jwePlaintext.toString("utf8"),
-      expected_plaintext_json: JSON.parse(jwePlaintext.toString("utf8")),
+      expected_plaintext_json: plaintext,
       recipient_private_key_hex:
         "0000000000000000000000000000000000000000000000000000000000000005",
       recipient_public_key_sec1_hex: publicEcP256CompressedHex(
@@ -260,5 +257,5 @@ const suite = {
 };
 
 await mkdir(dirname(outputPath), { recursive: true });
-await writeFile(outputPath, `${JSON.stringify(suite, null, 2)}\n`);
+await writeFile(outputPath, encodePanva(suite));
 console.log(`wrote ${outputPath}`);

@@ -142,10 +142,13 @@ pub(super) struct JweCase {
 }
 
 #[derive(serde::Deserialize)]
+#[serde(deny_unknown_fields)]
 pub(super) struct PanvaSuite {
     pub(super) schema: String,
     pub(super) suite: String,
     pub(super) cases: Vec<PanvaCase>,
+    pub(super) source: String,
+    pub(super) note: String,
 }
 
 impl VectorFile for PanvaSuite {
@@ -155,6 +158,7 @@ impl VectorFile for PanvaSuite {
 }
 
 #[derive(serde::Deserialize)]
+#[serde(deny_unknown_fields)]
 pub(super) struct PanvaCase {
     pub(super) id: String,
     pub(super) format: String,
@@ -168,4 +172,9 @@ pub(super) struct PanvaCase {
     pub(super) protected_header: Option<EmbeddedDocument>,
     pub(super) expected_plaintext_json: Option<EmbeddedDocument>,
     pub(super) derived_cek_hex: Option<String>,
+    pub(super) source: String,
+    pub(super) expected_valid: Option<bool>,
+    pub(super) plaintext_json_utf8: Option<String>,
+    pub(super) recipient_private_key_hex: Option<String>,
+    pub(super) recipient_public_key_sec1_hex: Option<String>,
 }

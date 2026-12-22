@@ -109,13 +109,17 @@ message JweCase {
 }
 
 message PanvaSuite {
+  option (reject_unknown) = true;
   option (vector_file) = true;
   required string schema = 1;
   required string suite = 2;
   repeated PanvaCase cases = 3;
+  required string source = 4;
+  required string note = 5;
 }
 
 message PanvaCase {
+  option (reject_unknown) = true;
   required string id = 1;
   required string format = 2;
   required string alg = 3;
@@ -128,4 +132,9 @@ message PanvaCase {
   optional EmbeddedDocument protected_header = 10;
   optional EmbeddedDocument expected_plaintext_json = 11;
   optional string derived_cek_hex = 12;
+  required string source = 13;
+  optional bool expected_valid = 14;
+  optional string plaintext_json_utf8 = 15;
+  optional string recipient_private_key_hex = 16;
+  optional string recipient_public_key_sec1_hex = 17;
 }
