@@ -81,7 +81,7 @@ test("the independent vector reader follows only its declared schema and rejects
 test("publication choices and the exact npm inventory must agree across both readers", () => {
   const source = readFileSync(new URL(publicationSchema, root));
   const bindings = publicationBindings(protocol, source, "");
-  assert.equal(bindings.size, 2);
+  assert.equal(bindings.size, 3);
   for (const [path, body] of bindings) {
     assert.ok(readFileSync(new URL(path, root), "utf8").endsWith(body));
   }
@@ -114,5 +114,18 @@ test("privacy reports reject ambiguous reasons, incompatible fields and missing 
     const modified = structuredClone(protocol);
     mutate(modified.file.find(file => "contracts/" + file.name === publicationSchema));
     assert.throws(() => publicationBindings(modified, source, ""), /diagnostic code|privacy report/u);
+  }
+});
+
+test("advisory projections reject unknown types and invalid diagnostic codes", () => {
+  const source = readFileSync(new URL(publicationSchema, root));
+  for (const mutate of [
+    file => { file.messageType.find(item => item.name === "AdvisoryRequest").field[0].typeName = ".other.Query"; },
+    file => { file.messageType.find(item => item.name === "AdvisoryPackage").field[0].jsonName = "bad-name"; },
+    file => { delete file.enumType.find(item => item.name === "AdvisoryReason").value[1].options; },
+  ]) {
+    const modified = structuredClone(protocol);
+    mutate(modified.file.find(file => "contracts/" + file.name === publicationSchema));
+    assert.throws(() => publicationBindings(modified, source, ""), /invalid advisory|invalid diagnostic code/u);
   }
 });

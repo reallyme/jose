@@ -5,14 +5,17 @@
 
 """Reject advisories in the resolved JVM and Android dependency locks."""
 
-from enum import Enum
-import json
 from pathlib import Path
 import re
 import sys
 import time
 import urllib.error
 import urllib.request
+
+from publication_contract.advisories import (
+    AdvisoryFinding, AdvisoryPackage, AdvisoryQuery, AdvisoryReason, AdvisoryResponse,
+    AdvisoryResult, advisory_report, decode_batch, encode_queries,
+)
 
 MAX_BYTES = 4194304
 MAX_PACKAGES = 1000
@@ -28,21 +31,13 @@ VERSION = re.compile(r"[A-Za-z0-9_.+\[\],()-]+\Z")
 ADVISORY = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]{4,127}\Z")
 
 
-class AdvisoryReason(str, Enum):
-    INPUT = "jvm-advisory-invalid-lockfile"
-    IO = "jvm-advisory-input-unreadable"
-    NETWORK = "jvm-advisory-service-unavailable"
-    RESPONSE = "jvm-advisory-invalid-response"
-    VULNERABLE = "jvm-advisory-vulnerable-dependency"
-
-
 class AdvisoryError(Exception):
     def __init__(self, reason: AdvisoryReason) -> None:
         self.reason = reason
         super().__init__(reason.value)
 
 
-def parse_locks(sources: list[str]) -> list[dict[str, object]]:
+def parse_locks(sources: list[str]) -> list[AdvisoryQuery]:
     packages = set()
     for source in sources:
         populated = False
@@ -64,20 +59,23 @@ def parse_locks(sources: list[str]) -> list[dict[str, object]]:
             raise AdvisoryError(AdvisoryReason.INPUT)
     if not packages:
         raise AdvisoryError(AdvisoryReason.INPUT)
-    return [{"package": {"ecosystem": "Maven", "name": name}, "version": version}
+    return [AdvisoryQuery(package=AdvisoryPackage(ecosystem="Maven", name=name), version=version)
             for name, version in sorted(packages)]
 
 
-def findings(queries: list[dict[str, object]], response: object) -> list[dict[str, object]]:
-    if not isinstance(response, dict) or not isinstance(response.get("results"), list):
+def findings(queries: list[AdvisoryQuery], response: object) -> list[AdvisoryFinding]:
+    # An error alongside partial results cannot establish complete coverage.
+    if (not isinstance(response, dict) or response.keys() != AdvisoryResponse.__required_keys__
+            or not isinstance(response.get("results"), list)):
         raise AdvisoryError(AdvisoryReason.RESPONSE)
     results = response["results"]
     if len(results) != len(queries):
         raise AdvisoryError(AdvisoryReason.RESPONSE)
     failures = []
     for query, result in zip(queries, results):
-        if (not isinstance(result, dict) or "error" in result or "errors" in result
-                or result.get("next_page_token") or result.get("nextPageToken")):
+        if (not isinstance(result, dict) or result.keys() - AdvisoryResult.__optional_keys__ - {"next_page_token"}
+                or ("next_page_token" in result and "nextPageToken" in result)
+                or result.get("next_page_token", "") != "" or result.get("nextPageToken", "") != ""):
             raise AdvisoryError(AdvisoryReason.RESPONSE)
         vulnerabilities = result.get("vulns", [])
         if not isinstance(vulnerabilities, list):
@@ -85,18 +83,19 @@ def findings(queries: list[dict[str, object]], response: object) -> list[dict[st
         ids = []
         for vulnerability in vulnerabilities:
             if (not isinstance(vulnerability, dict) or not isinstance(vulnerability.get("id"), str)
-                    or not ADVISORY.fullmatch(vulnerability["id"])):
+                    or not ADVISORY.fullmatch(vulnerability["id"])
+                    or not isinstance(vulnerability.get("modified", ""), str)):
                 raise AdvisoryError(AdvisoryReason.RESPONSE)
             ids.append(vulnerability["id"])
         if ids:
-            failures.append({"package": query["package"], "version": query["version"], "advisories": ids})
+            failures.append(AdvisoryFinding(package=query["package"], version=query["version"], advisories=ids))
     return failures
 
 
-def query_registry(queries: list[dict[str, object]]) -> object:
+def query_registry(queries: list[AdvisoryQuery]) -> object:
     request = urllib.request.Request(
         "https://api.osv.dev/v1/querybatch",
-        data=json.dumps({"queries": queries}).encode("utf-8"),
+        data=encode_queries(queries),
         headers={"Content-Type": "application/json"}, method="POST")
     for attempt in range(3):
         try:
@@ -105,8 +104,8 @@ def query_registry(queries: list[dict[str, object]]) -> object:
             if len(raw) > MAX_BYTES:
                 raise AdvisoryError(AdvisoryReason.RESPONSE)
             try:
-                return json.loads(raw)
-            except (UnicodeError, ValueError):
+                return decode_batch(raw)
+            except (UnicodeError, ValueError, RecursionError):
                 raise AdvisoryError(AdvisoryReason.RESPONSE) from None
         except (urllib.error.URLError, TimeoutError, OSError):
             if attempt == 2:
@@ -140,7 +139,7 @@ def main() -> int:
         queries = parse_locks(read_locks(root))
         vulnerable = findings(queries, query_registry(queries))
         if vulnerable:
-            print(json.dumps({"reason": AdvisoryReason.VULNERABLE.value, "dependencies": vulnerable}), file=sys.stderr)
+            print(advisory_report(vulnerable), file=sys.stderr)
             return 1
         print(f"JVM advisory check passed: {len(queries)} locked packages, no advisories.")
         return 0

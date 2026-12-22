@@ -95,3 +95,53 @@ message PrivacyHistoryReport {
   PrivacyReason reason = 1;
   map<string, PrivacyPaths> findings = 2 [(flatten_paths) = true];
 }
+
+// JVM release gate. The query and result messages describe the subset of
+// the OSV batch API used to match each resolved Maven coordinate.
+enum AdvisoryReason {
+  ADVISORY_REASON_UNSPECIFIED = 0;
+  ADVISORY_REASON_INPUT = 1 [(diagnostic_code) = "jvm-advisory-invalid-lockfile"];
+  ADVISORY_REASON_IO = 2 [(diagnostic_code) = "jvm-advisory-input-unreadable"];
+  ADVISORY_REASON_NETWORK = 3 [(diagnostic_code) = "jvm-advisory-service-unavailable"];
+  ADVISORY_REASON_RESPONSE = 4 [(diagnostic_code) = "jvm-advisory-invalid-response"];
+  ADVISORY_REASON_VULNERABLE = 5 [(diagnostic_code) = "jvm-advisory-vulnerable-dependency"];
+}
+
+message AdvisoryPackage {
+  string ecosystem = 1;
+  string name = 2;
+}
+
+message AdvisoryQuery {
+  AdvisoryPackage package = 1;
+  string version = 2;
+}
+
+message AdvisoryRequest {
+  repeated AdvisoryQuery queries = 1;
+}
+
+message AdvisoryReference {
+  string id = 1;
+  string modified = 2;
+}
+
+message AdvisoryResult {
+  repeated AdvisoryReference vulns = 1;
+  string next_page_token = 2;
+}
+
+message AdvisoryResponse {
+  repeated AdvisoryResult results = 1;
+}
+
+message AdvisoryFinding {
+  AdvisoryPackage package = 1;
+  string version = 2;
+  repeated string advisories = 3;
+}
+
+message AdvisoryReport {
+  AdvisoryReason reason = 1;
+  repeated AdvisoryFinding dependencies = 2;
+}

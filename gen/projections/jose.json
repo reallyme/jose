@@ -19,7 +19,7 @@
     ],
     [
       "contracts/reallyme/jose/publication/v1/publication.proto",
-      "47b32c1ad04e1f792fbb295d097c6df4b6cb7340bbce828cbf23bf4c5a3547ec"
+      "bf09697b13d4620aca6c5649551969c98bb477c0893669798169d0538f271b6b"
     ],
     [
       "contracts/reallyme/jose/vectors/v1/vectors.proto",
@@ -79,7 +79,7 @@
     ],
     [
       "scripts/generate-publication-contract.mjs",
-      "23fd9109b08dbbc65fd403d6c8793c5ed6a1d60d8d7397e9295288311582d173"
+      "766e234c0cf6320de07623252586a64962d7efdf47026b46469fc6640264ece1"
     ],
     [
       "scripts/generate-sdk-capabilities.mjs",

@@ -23,7 +23,7 @@ export function publicationBindings(document, source, header) {
   const [file] = files;
   const payload = file?.enumType?.find(type => type.name === "ReleasePayload");
   if (files.length !== 1 || "contracts/" + file.name !== publicationSchema ||
-      file.enumType?.length !== 2 || !payload ||
+      file.enumType?.length !== 3 || !payload ||
       source.length === 0 || source.length > 16_384) throw new TypeError("invalid publication schema");
   const [sentinel, ...values] = payload.value;
   const option = `[${namespace}.npm_file]`;
@@ -72,29 +72,31 @@ ${entries}
   return new Map([
     ["scripts/publication_contract/__init__.py", python],
     ["scripts/publication_contract/targets.mjs", javascript],
+    ["scripts/publication_contract/advisories.py", advisoryBindings(file, header)],
   ]);
 }
 
-function diagnosticReasons(reason) {
-  if (reason?.name !== "PrivacyReason" || reason.value[0]?.name !== "PRIVACY_REASON_UNSPECIFIED" ||
+function diagnosticReasons(reason, kind, prefix, wirePrefix, required) {
+  if (reason?.name !== kind || reason.value[0]?.name !== prefix + "UNSPECIFIED" ||
       reason.value[0].number !== 0) throw new TypeError("invalid diagnostic reason");
   const codes = new Set();
   const names = new Set();
   const members = reason.value.slice(1).map(item => {
-    const name = /^PRIVACY_REASON_([A-Z][A-Z0-9_]*)$/u.exec(item.name)?.[1];
+    const name = item.name.startsWith(prefix) ? item.name.slice(prefix.length) : "";
     const code = item.options?.[`[${namespace}.diagnostic_code]`];
-    if (!name || names.has(name) || item.number <= 0 || typeof code !== "string" ||
-        !/^privacy-[a-z]+(?:-[a-z]+)*$/u.test(code) || codes.has(code)) throw new TypeError("invalid diagnostic code");
+    if (!/^[A-Z][A-Z0-9_]*$/u.test(name) || names.has(name) || item.number <= 0 || typeof code !== "string" ||
+        !code.startsWith(wirePrefix) || !/^[a-z]+(?:-[a-z]+)+$/u.test(code) || codes.has(code)) throw new TypeError("invalid diagnostic code");
     codes.add(code);
     names.add(name);
     return `    ${name} = "${code}"`;
   });
-  if (!names.has("VIOLATION")) throw new TypeError("missing privacy violation reason");
+  if (!required.every(name => names.has(name))) throw new TypeError("missing diagnostic reason");
   return members.join("\n");
 }
 
 function diagnosticWriter(file) {
-  const messages = new Map(file.messageType.map(message => [message.name, message]));
+  const messages = new Map(file.messageType.filter(message => message.name.startsWith("Privacy"))
+    .map(message => [message.name, message]));
   const report = messages.get("PrivacyReport");
   const history = messages.get("PrivacyHistoryReport");
   const paths = messages.get("PrivacyPaths");
@@ -117,7 +119,8 @@ function diagnosticWriter(file) {
       history.field[0].jsonName !== reasonKey || history.field[1].jsonName !== findingsKey) {
     throw new TypeError("inconsistent privacy report keys");
   }
-  const reasons = diagnosticReasons(file.enumType.find(type => type.name === "PrivacyReason"));
+  const reasons = diagnosticReasons(file.enumType.find(type => type.name === "PrivacyReason"),
+    "PrivacyReason", "PRIVACY_REASON_", "privacy-", ["INPUT", "GIT", "RULES", "CONFLICT", "IO", "VIOLATION", "REF"]);
   return `class PrivacyReason(str, Enum):
 ${reasons}
 
@@ -147,5 +150,69 @@ def privacy_report(findings: list[str] | dict[str, list[str]]) -> str:
     else:
         raise ValueError(PrivacyReason.INPUT.value)
     return json.dumps(record, ensure_ascii=True)
+`;
+}
+
+function advisoryType(field, messages) {
+  if (field.type === "TYPE_STRING" && !field.typeName) return "str";
+  if (field.type === "TYPE_ENUM" && field.typeName === `.${namespace}.AdvisoryReason`) return "AdvisoryReason";
+  const target = messages.find(item => field.typeName === `.${namespace}.${item.name}`);
+  if (field.type !== "TYPE_MESSAGE" || !target) throw new TypeError("invalid advisory field type");
+  return target.name;
+}
+
+// The batch endpoint can omit empty vulnerability lists. A missing results
+// list, an error envelope, or another page must never certify a clean graph.
+function advisoryBindings(file, header) {
+  const reasons = diagnosticReasons(file.enumType.find(type => type.name === "AdvisoryReason"),
+    "AdvisoryReason", "ADVISORY_REASON_", "jvm-advisory-", ["INPUT", "IO", "NETWORK", "RESPONSE", "VULNERABLE"]);
+  const messages = file.messageType.filter(message => message.name.startsWith("Advisory"));
+  if (messages.length !== 8 || file.messageType.length !== 11) throw new TypeError("invalid publication message set");
+  const declarations = messages.map(message => {
+    if (!/^Advisory[A-Z][A-Za-z]*$/u.test(message.name) || !Array.isArray(message.field) || !message.field.length) {
+      throw new TypeError("invalid advisory message");
+    }
+    const fields = message.field.map(field => {
+      const key = field.jsonName;
+      if (typeof key !== "string" || !/^[a-z][A-Za-z0-9]*$/u.test(key) || field.oneofIndex !== undefined ||
+          !["LABEL_OPTIONAL", "LABEL_REPEATED"].includes(field.label)) throw new TypeError("invalid advisory field");
+      const type = advisoryType(field, messages);
+      const annotation = field.label === "LABEL_REPEATED" ? `list[${type}]` : type;
+      const optional = message.name === "AdvisoryResult" || message.name === "AdvisoryReference" && key === "modified";
+      return `    ${key}: ${optional ? `NotRequired[${annotation}]` : annotation}`;
+    });
+    return `class ${message.name}(TypedDict):\n${fields.join("\n")}`;
+  });
+  return header.replace(/^\/\//gmu, "#") + `from enum import Enum
+import json
+from typing import NotRequired, TypedDict
+
+
+class AdvisoryReason(str, Enum):
+${reasons}
+
+
+${declarations.join("\n\n\n")}
+
+
+def encode_queries(queries: list[AdvisoryQuery]) -> bytes:
+    return json.dumps(AdvisoryRequest(queries=queries)).encode("utf-8")
+
+
+def advisory_report(dependencies: list[AdvisoryFinding]) -> str:
+    return json.dumps(AdvisoryReport(reason=AdvisoryReason.VULNERABLE, dependencies=dependencies))
+
+
+def _unique(pairs: list[tuple[str, object]]) -> dict[str, object]:
+    record: dict[str, object] = {}
+    for key, value in pairs:
+        if key in record:
+            raise ValueError(AdvisoryReason.RESPONSE.value)
+        record[key] = value
+    return record
+
+
+def decode_batch(raw: bytes) -> object:
+    return json.loads(raw.decode("utf-8"), object_pairs_hook=_unique)
 `;
 }

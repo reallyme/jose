@@ -3,10 +3,12 @@
 # SPDX-License-Identifier: MIT OR Apache-2.0
 
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 import tempfile
 
-from check_jvm_advisories import AdvisoryError, LOCKFILES, findings, parse_locks, read_locks
+from check_jvm_advisories import AdvisoryError, LOCKFILES, MAX_BYTES, findings, parse_locks, query_registry, read_locks
+from publication_contract.advisories import AdvisoryReason, advisory_report, encode_queries
 
 
 class AdvisoryTests(unittest.TestCase):
@@ -50,3 +52,37 @@ class AdvisoryTests(unittest.TestCase):
                        {"results": [{"next_page_token": "more"}]}]:
             with self.assertRaises(AdvisoryError):
                 findings(queries, result)
+
+    def test_wire_output_preserves_coordinates_and_advisories(self) -> None:
+        queries = parse_locks(["org.example:library:1.2.3=tools\n"])
+        package = '{"ecosystem": "Maven", "name": "org.example:library"}'
+        self.assertEqual(encode_queries(queries), ('{"queries": [{"package": ' + package +
+                                                    ', "version": "1.2.3"}]}').encode())
+        affected = findings(queries, {"results": [{"vulns": [{"id": "GHSA-1234-abcd-5678"}]}]})
+        self.assertEqual(advisory_report(affected), '{"reason": "jvm-advisory-vulnerable-dependency", '
+                         '"dependencies": [{"package": ' + package +
+                         ', "version": "1.2.3", "advisories": ["GHSA-1234-abcd-5678"]}]}')
+
+    def test_duplicate_or_invalid_response_bytes_cannot_certify_coverage(self) -> None:
+        queries = parse_locks(["org.example:library:1.2.3=tools\n"])
+        with patch("urllib.request.urlopen") as request:
+            read = request.return_value.__enter__.return_value.read
+            for payload in (b'{"results":[],"results":[{}]}', b'{"results":[{"vulns":[{}],"vulns":[]}]}',
+                            b"[" * 5000, b"\xff", b" " * (MAX_BYTES + 1)):
+                read.return_value = payload
+                with self.assertRaises(AdvisoryError) as failure:
+                    query_registry(queries)
+                self.assertEqual(failure.exception.reason, AdvisoryReason.RESPONSE)
+            read.return_value = b'{"results":[{"nextPageToken":""}]}'
+            self.assertEqual(findings(queries, query_registry(queries)), [])
+            read.assert_called_with(MAX_BYTES + 1)
+
+    def test_partial_results_and_ambiguous_pagination_are_rejected(self) -> None:
+        queries = parse_locks(["org.example:library:1.2.3=tools\n"])
+        invalid = [{"error": "denied", "results": [{}]}, {"errors": [], "results": [{}]}]
+        for item in [{"nextPageToken": False}, {"next_page_token": None}, {"next_page_token": "", "nextPageToken": ""},
+                     {"nextPageToken": "more"}, {"vulnerabilities": []}, {"vulns": [{"id": "GHSA-1234", "modified": 1}]}]:
+            invalid.append({"results": [item]})
+        for response in invalid:
+            with self.assertRaises(AdvisoryError):
+                findings(queries, response)
