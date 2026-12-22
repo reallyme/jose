@@ -55,7 +55,7 @@ const snapshotDist = () => {
     }
   };
   visit(resolve(packageDirectory, "dist"), "");
-  return JSON.stringify(files);
+  return files;
 };
 
 const beforeBuild = snapshotDist();
@@ -68,11 +68,11 @@ if (build.status !== 0) {
   process.stderr.write(build.stderr);
   fail("package rebuild failed.");
 }
-if (beforeBuild !== snapshotDist()) {
+if (!isDeepStrictEqual(beforeBuild, snapshotDist())) {
   fail("dist differs from a clean rebuild of the source tree.");
 }
 
-const packageJson = JSON.parse(readUtf8(resolve(packageDirectory, "package.json")));
+const { default: packageJson } = await import("../package.json", { with: { type: "json" } });
 const packageExports = packageJson.exports;
 if (
   typeof packageExports !== "object" ||

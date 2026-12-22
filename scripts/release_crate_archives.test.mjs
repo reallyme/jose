@@ -156,6 +156,24 @@ test("Cargo metadata preserves registry aliases and normalizes the versioned wor
   const { path: _path, ...normalizedProto } = proto;
   const normalized = { ...normalizedProto, source: runtime.source };
   assert.doesNotThrow(() => assertPackagedDependencies(pkg, { ...pkg, dependencies: [normalized, runtime] }));
+  const reordered = { ...runtime, features: ["zeroize", "json"] };
+  const original = { ...pkg, dependencies: [proto, reordered] };
+  assert.doesNotThrow(() => assertPackagedDependencies(original, {
+    ...pkg, dependencies: [{ ...runtime, features: ["json", "zeroize"] }, normalized],
+  }));
+  assert.deepEqual(reordered.features, ["zeroize", "json"]);
+  for (const dependencies of [
+    [runtime, normalized],
+    [reordered, normalized, normalized],
+    [reordered, { ...normalized, optional: !normalized.optional }],
+    [reordered, { ...normalized, target: "cfg(unix)" }],
+    [reordered, { ...normalized, rename: "renamed" }],
+  ]) {
+    assert.throws(() => assertPackagedDependencies(original, { ...pkg, dependencies }),
+      { message: "packaging-changed-crate-dependencies" });
+  }
+  assert.throws(() => assertPackagedDependencies({ ...pkg, dependencies: [runtime, runtime, proto] },
+    { ...pkg, dependencies: [runtime, normalized, normalized] }), { message: "packaging-changed-crate-dependencies" });
   assert.throws(() => assertPackagedDependencies(pkg, { ...pkg, dependencies: [runtime, { ...normalized, req: "=0.5.0" }] }),
     { message: "packaging-changed-crate-dependencies" });
   assert.throws(() => assertPackagedDependencies(pkg, { ...pkg, dependencies: [runtime, proto] }),

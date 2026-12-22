@@ -102,8 +102,10 @@ export function assertPackagedDependencies(source, packaged) {
       packaged.dependencies.some((dependency) => dependency.source !== registrySource)) {
     fail("unexpected-packaged-crate-dependency-source");
   }
-  const canonical = (pkg) => registryMetadata(pkg, source.version, "").deps
-    .map((dependency) => JSON.stringify({ ...dependency, features: [...dependency.features].sort() })).sort();
+  // Cargo can reorder dependencies and features during normalization.
+  // Each fresh record retains one occurrence, including repeated entries.
+  const canonical = (pkg) => new Set(registryMetadata(pkg, source.version, "").deps
+    .map((dependency) => ({ ...dependency, features: [...dependency.features].sort() })));
   if (!isDeepStrictEqual(canonical(source), canonical(packaged))) fail("packaging-changed-crate-dependencies");
 }
 
