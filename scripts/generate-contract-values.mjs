@@ -34,13 +34,21 @@ function enumeration(schema, name, prefix) {
     .filter((value) => value.name !== "UNSPECIFIED");
 }
 
-function postQuantumSignatures(schema) {
+export function postQuantumSignatures(schema) {
   const annotation = /\/\/ Rust variant: JwtAlgorithm\.\w+; label=((?:ML|SLH)-DSA-[^;]+); [^\n]*?public_key_bytes=(\d+);[^\n]*\n\s+JOSE_SIGNATURE_ALGORITHM_([A-Z_0-9]+) = /gu;
-  const suites = [...schema.matchAll(annotation)].map(([, label, publicBytes, name]) => ({
-    name,
-    label,
-    slhSeedBytes: label.startsWith("SLH-DSA-") ? Number(publicBytes) / 2 : null,
-  }));
+  const suites = [...schema.matchAll(annotation)].map(([, label, publicBytes, name]) => {
+    // All three SDKs emit the same ASCII label. Reject interpolation,
+    // escapes and annotations attached to a different enum member.
+    if (!/^[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*$/u.test(label) || label.toUpperCase().replaceAll("-", "_") !== name) {
+      throw new TypeError("invalid signature label binding");
+    }
+    const width = Number(publicBytes);
+    const slh = label.startsWith("SLH-DSA-");
+    if (!Number.isSafeInteger(width) || width < 1 || (slh && width % 2 !== 0)) {
+      throw new TypeError("invalid signature width binding");
+    }
+    return { name, label, slhSeedBytes: slh ? width / 2 : null };
+  });
   const cases = enumeration(schema, "JoseSignatureAlgorithm", "JOSE_SIGNATURE_ALGORITHM_")
     .filter(({ name }) => /^(?:ML|SLH)_DSA_/u.test(name));
   if (suites.length !== cases.length || cases.some(({ name }) => !suites.some((suite) => suite.name === name))) {
@@ -62,7 +70,7 @@ function typescriptSdkErrorCodes(schema) {
     throw new TypeError("invalid TypeScript SDK error code binding");
   }
   return `/** Stable TypeScript error labels declared by the SDK contract. */\nexport const ReallyMeJoseSdkErrorCode = Object.freeze({\n` +
-    entries.map(([, code, name]) => `  ${name}: ${JSON.stringify(code)},`).join("\n") +
+    entries.map(([, code, name]) => `  ${name}: "${code}",`).join("\n") +
     `\n});\n\nexport type ReallyMeJoseSdkErrorCode =\n  typeof ReallyMeJoseSdkErrorCode[keyof typeof ReallyMeJoseSdkErrorCode];\n\n` +
     `export const sdkErrorSchemaCodes: Readonly<Record<ReallyMeJoseSdkErrorCode, JoseSdkErrorCode>> = Object.freeze({\n` +
     entries.map(([, , name]) => `  [ReallyMeJoseSdkErrorCode.${name}]: JoseSdkErrorCode.${name},`).join("\n") +
@@ -241,7 +249,7 @@ use reallyme_jose_proto::generated::proto::reallyme::jose::v1::JoseErrorReason;
     "\n\n/// Returns the branch assigned by the schema's reason family.\n#[must_use]\npub const fn error_branch(reason: JoseErrorReason) -> Option<JoseErrorBranch> {\n    match reason {\n" +
     reasons.map(({ name }) => `        JoseErrorReason::JOSE_ERROR_REASON_${name} => Some(JoseErrorBranch::${title(branch(name))}),`).join("\n") +
     "\n        JoseErrorReason::Unspecified => None,\n    }\n}\n";
-  const temporalDefaults = JSON.parse(/\/\/ Contract preset: JoseJwtTemporalOptions strict_temporal = (.+)/u.exec(schema)[1]);
+  const { temporalDefaults, files: policyFiles } = policyPresets(schema, header);
   const postQuantum = postQuantumSignatures(schema);
   const external = new Set(enumeration(schema, "JoseExternalJwsAlgorithm", "JOSE_EXTERNAL_JWS_ALGORITHM_").map(value => value.name));
   const shared = enumeration(schema, "JoseSignatureAlgorithm", "JOSE_SIGNATURE_ALGORITHM_").filter(value => external.has(value.name));
@@ -258,7 +266,7 @@ use reallyme_jose_proto::generated::proto::reallyme::jose::v1::JoseErrorReason;
     `export const JWE_COMPRESSION_ALGORITHMS = Object.freeze([${jweCompression.map(({ name }) => `JoseJweCompressionAlgorithm.${name}`).join(", ")}]);\n` +
     'export const externalJwsAlgorithm = (value: JoseSignatureAlgorithm): JoseExternalJwsAlgorithm | undefined => externalAlgorithms.get(value);\n\n' +
     'const postQuantumSignatures = new Map<JoseSignatureAlgorithm, Readonly<{ name: ReallyMeSignatureAlgorithm; slhSeedBytes: number | null }>>([\n' +
-    postQuantum.map(({ name, label, slhSeedBytes }) => `  [JoseSignatureAlgorithm.${name}, { name: ${JSON.stringify(label)}, slhSeedBytes: ${slhSeedBytes} }],`).join("\n") +
+    postQuantum.map(({ name, label, slhSeedBytes }) => `  [JoseSignatureAlgorithm.${name}, { name: "${label}", slhSeedBytes: ${slhSeedBytes} }],`).join("\n") +
     '\n]);\n\nexport const postQuantumSignature = (algorithm: JoseSignatureAlgorithm) => postQuantumSignatures.get(algorithm);\n\n' +
     typescriptSdkErrorCodes(schema) +
     `export type ReallyMeJoseErrorBranch = ${branches.map(({ name }) => `"${name.toLowerCase()}"`).join(" | ")};\n\n` +
@@ -320,11 +328,11 @@ use reallyme_jose_proto::generated::proto::reallyme::jose::v1::JoseErrorReason;
       values.map(({ name }) => `    ${sdkKotlin}.${kotlinCase(name)} -> me.really.jose.v1.${schemaName}.${prefix}${name}`).join("\n") + "\n}\n\n";
   }
   swiftAlgorithms += "func postQuantumSignature(_ algorithm: ReallyMeJOSESignatureAlgorithm) -> (\n  name: String, slhSeedBytes: Int?\n)? {\n  switch algorithm {\n" +
-    postQuantum.map(({ name, label, slhSeedBytes }) => `  case .${camel(name)}: (${JSON.stringify(label)}, ${slhSeedBytes ?? "nil"})`).join("\n") +
+    postQuantum.map(({ name, label, slhSeedBytes }) => `  case .${camel(name)}: ("${label}", ${slhSeedBytes ?? "nil"})`).join("\n") +
     "\n  default: nil\n  }\n}\n";
   kotlinAlgorithms += "internal data class PostQuantumSignature(val name: String, val slhSeedBytes: Int?)\n\n" +
     "internal fun postQuantumSignature(algorithm: ReallyMeJoseSignatureAlgorithm): PostQuantumSignature? = when (algorithm) {\n" +
-    postQuantum.map(({ name, label, slhSeedBytes }) => `    ReallyMeJoseSignatureAlgorithm.${name} -> PostQuantumSignature(${JSON.stringify(label)}, ${slhSeedBytes})`).join("\n") +
+    postQuantum.map(({ name, label, slhSeedBytes }) => `    ReallyMeJoseSignatureAlgorithm.${name} -> PostQuantumSignature("${label}", ${slhSeedBytes})`).join("\n") +
     "\n    else -> null\n}\n";
   const tsGenerated = readFileSync(new URL("packages/ts/src/proto/generated/reallyme/jose/v1/jose_pb.ts", root), "utf8");
   const tsTypes = [...tsGenerated.matchAll(/^export type (\w+)/gmu)].map((value) => value[1]);
@@ -345,19 +353,20 @@ use reallyme_jose_proto::generated::proto::reallyme::jose::v1::JoseErrorReason;
   const transport = spawnSync("buf", ["build", "--exclude-source-info", "--as-file-descriptor-set", "-o", "-#format=json"], {cwd: root, encoding: "utf8"});
   if (transport.status !== 0) throw new TypeError("cannot compile JOSE operation schema");
   const document = JSON.parse(protocol.stdout);
+  const operations = JSON.parse(transport.stdout);
   const files = new Map([
     ...adapterProofs(schema, header),
     ...jwsOwners(schema),
     ...nativeAbi(schema, header,
       readFileSync(new URL("crates/ffi/include/reallyme_jose.h", root), "utf8"),
       readFileSync(new URL("packages/kotlin/src/main/kotlin/me/really/jose/ReallyMeJoseNative.kt", root), "utf8")),
-    ...sdkModels(JSON.parse(transport.stdout), header, schema),
-    ...protocolReaders(document, JSON.parse(transport.stdout), header),
-    ...jwkProjections(JSON.parse(transport.stdout), document, header),
+    ...sdkModels(operations, header, schema),
+    ...protocolReaders(document, operations, header),
+    ...jwkProjections(operations, document, header),
     ...protectedHeaders(document, header),
     ...nativeProjections(schema, header),
     ...nativeSelectors(schema, header, document),
-    ...policyPresets(schema, header),
+    ...policyFiles,
     ...sdkVerification(schema, header),
     ["crates/jose/src/map_failure.rs", formattedFailures.stdout],
     ["crates/jose/src/jws/transport/map_reason.rs", formattedTransportReasons.stdout],

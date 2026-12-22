@@ -32,16 +32,23 @@ export function policyPresets(schema, header) {
   const jwe = preset("openid4vp", "JoseJwePolicy",
     ["allowedKeyManagementAlgorithms", "allowedContentEncryptionAlgorithms", "headerPolicy"]);
   // An unimplemented restriction must never silently become a permissive default.
-  if (presets.size !== 4 || JSON.stringify(jwe.headerPolicy) !== "{}" ||
+  const { headerPolicy } = jwe;
+  const { acceptedTypValues } = jwt;
+  if (presets.size !== 4 || headerPolicy === null || typeof headerPolicy !== "object" ||
+      Array.isArray(headerPolicy) || Object.keys(headerPolicy).length !== 0 ||
       ![jwe.allowedKeyManagementAlgorithms, jwe.allowedContentEncryptionAlgorithms].every(list =>
         Array.isArray(list) && list.length > 0 && list.every(item => typeof item === "string") && new Set(list).size === list.length) ||
-      encode.typ !== "JWT" || JSON.stringify(jwt.acceptedTypValues) !== '["JWT"]' ||
+      encode.typ !== "JWT" || !Array.isArray(acceptedTypValues) ||
+      acceptedTypValues.length !== 1 || acceptedTypValues[0] !== encode.typ ||
       jwt.allowMissingTyp !== false || jwt.allowEmbeddedKeyHeader !== false ||
       temporal.requireExp !== true || typeof temporal.requireIat !== "boolean" || typeof temporal.requireNbf !== "boolean") {
     throw new TypeError("unsupported policy preset");
   }
   const nativeVariant = (identity, selector) => {
-    const prefix = schema.slice(0, schema.indexOf(`  ${identity} =`));
+    if (!/^[A-Z][A-Z0-9_]*$/u.test(identity)) throw new TypeError("invalid policy selector identity");
+    const start = schema.indexOf(`  ${identity} =`);
+    if (start < 0) throw new TypeError("policy selector not found");
+    const prefix = schema.slice(0, start);
     const variant = new RegExp(`// Rust variant: ${selector}\\.(\\w+)[^\\n]*\\n$`, "u").exec(prefix)?.[1];
     if (variant === undefined) throw new TypeError("policy preset lacks a native selector binding");
     return `${selector}::${variant}`;
@@ -59,7 +66,7 @@ impl crate::jwt::JwtHeaderEncodeOptions {
     #[must_use]
     pub fn jwt() -> Self {
         Self::new(Some(
-            ${JSON.stringify(encode.typ)}.to_owned(),
+            "${encode.typ}".to_owned(),
         ))
     }
 }
@@ -75,7 +82,7 @@ impl crate::jwt::JwtHeaderValidationOptions<'_> {
         Self::new(
             ${jwt.allowMissingTyp},
             ${jwt.allowEmbeddedKeyHeader},
-            &${JSON.stringify(jwt.acceptedTypValues)},
+            &["${acceptedTypValues[0]}"],
         )
     }
 }
@@ -149,5 +156,5 @@ impl crate::jwe::CompactJwePolicy<'_> {
     if (formatted.status !== 0) throw new TypeError("formatting policy presets failed");
     files.set(`crates/jose/src/generated_contract/${name}`, formatted.stdout);
   }
-  return files;
+  return { files, temporalDefaults: temporal };
 }

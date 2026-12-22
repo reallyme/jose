@@ -39,7 +39,7 @@
     ],
     [
       "scripts/generate-contract-values.mjs",
-      "086d8ee5de1768e7b4f5dea038b32d8ecb3595cbfa6068d0f4e4d4411289c7bb"
+      "6d885b2759a7297a639405e00e914a70ea94ce3ff93328c6ec01c47496e109f6"
     ],
     [
       "scripts/generate-jose-proto.mjs",
@@ -63,7 +63,7 @@
     ],
     [
       "scripts/generate-policy-presets.mjs",
-      "7401e1a6c9365f10612121771a65e0843ab907b0ace98dbaff4ecca4d82f6495"
+      "299698df96e6e65dbf0ee8843379057206c5edb21430ce7d8fc6492fd7124077"
     ],
     [
       "scripts/generate-protocol-readers.mjs",
