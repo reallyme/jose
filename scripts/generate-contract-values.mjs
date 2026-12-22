@@ -5,6 +5,7 @@
 
 import { sdkModels } from "./generate-sdk-models.mjs";
 import { protocolReaders } from "./generate-protocol-readers.mjs";
+import { vectorReader } from "./generate-vector-reader.mjs";
 import { jwkProjections } from "./generate-jwk-projections.mjs";
 import { nativeProjections, protectedHeaders } from "./generate-native-projections.mjs";
 import { createHash } from "node:crypto";
@@ -380,7 +381,11 @@ use reallyme_jose_proto::generated::proto::reallyme::jose::v1::JoseErrorReason;
     ["packages/ts/src/proto.ts", exports],
     ...swiftCleanup(schema, header),
   ]);
+  // The independent audit reader is outside the SDK projection inventory.
+  // Keep it in the same clean regeneration and byte comparison.
+  const reader = header + vectorReader(document);
   files.set("gen/projections/jose.json", projectionInventory(files));
+  files.set("tools/vector-audit/src/vector_contract.rs", reader);
   for (const [relative, content] of files) {
     const path = fileURLToPath(new URL(relative, root));
     if (check) {

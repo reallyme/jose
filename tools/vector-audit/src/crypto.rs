@@ -140,9 +140,9 @@ fn parse_jwe(input: &str) -> AuditResult<CompactJwe> {
     })
 }
 
-fn decode_json_segment(segment: &str) -> AuditResult<Value> {
+fn decode_json_segment(segment: &str) -> AuditResult<EmbeddedDocument> {
     let bytes = decode_base64url(segment)?;
-    serde_json::from_slice(&bytes).map_err(|_| general(AuditReason::HeaderJson))
+    EmbeddedDocument::decode(&bytes).map_err(|_| general(AuditReason::HeaderJson))
 }
 
 fn jws_signing_input(protected: &str, payload: &str) -> String {
@@ -230,22 +230,24 @@ fn attach_case(error: AuditError, id: &str) -> AuditError {
     }
 }
 
-fn audit_alg_header(protected: &Value, expected_alg: &str) -> AuditResult<()> {
+fn audit_alg_header(protected: &EmbeddedDocument, expected_alg: &str) -> AuditResult<()> {
     ensure(
-        protected.get("alg").and_then(Value::as_str) == Some(expected_alg),
+        protected.value.get("alg").and_then(|item| item.as_str()) == Some(expected_alg),
         AuditReason::HeaderMismatch,
     )
 }
 
-fn audit_jwk_binding(case: &SignedJwtCase, protected: &Value) -> AuditResult<()> {
+fn audit_jwk_binding(case: &SignedJwtCase, protected: &EmbeddedDocument) -> AuditResult<()> {
     let jwk_alg = case
         .verification_jwk
+        .value
         .get("alg")
-        .and_then(Value::as_str)
+        .and_then(|item| item.as_str())
         .ok_or_else(|| general(AuditReason::MissingField))?;
     let header_alg = protected
+        .value
         .get("alg")
-        .and_then(Value::as_str)
+        .and_then(|item| item.as_str())
         .ok_or_else(|| general(AuditReason::HeaderMismatch))?;
     if case.expected_error.as_deref() == Some("AlgorithmMismatch") {
         ensure(
@@ -254,13 +256,15 @@ fn audit_jwk_binding(case: &SignedJwtCase, protected: &Value) -> AuditResult<()>
         )
     } else if case.expected_error.as_deref() == Some("KeyIdMismatch") {
         let header_kid = protected
+            .value
             .get("kid")
-            .and_then(Value::as_str)
+            .and_then(|item| item.as_str())
             .ok_or_else(|| general(AuditReason::HeaderMismatch))?;
         let jwk_kid = case
             .verification_jwk
+            .value
             .get("kid")
-            .and_then(Value::as_str)
+            .and_then(|item| item.as_str())
             .ok_or_else(|| general(AuditReason::MissingField))?;
         ensure(header_kid != jwk_kid, AuditReason::HeaderMismatch)
     } else {
@@ -333,21 +337,22 @@ fn has_duplicate_json_member(protected_segment: &str) -> AuditResult<bool> {
     Ok(state.found)
 }
 
-fn is_valid_p256_epk(protected: &Value) -> AuditResult<bool> {
+fn is_valid_p256_epk(protected: &EmbeddedDocument) -> AuditResult<bool> {
     let epk = protected
+        .value
         .get("epk")
-        .and_then(Value::as_object)
+        .and_then(|item| item.as_object())
         .ok_or_else(|| general(AuditReason::NegativeHeaderShape))?;
-    Ok(epk.get("kty").and_then(Value::as_str) == Some("EC")
-        && epk.get("crv").and_then(Value::as_str) == Some("P-256")
+    Ok(epk.get("kty").and_then(|item| item.as_str()) == Some("EC")
+        && epk.get("crv").and_then(|item| item.as_str()) == Some("P-256")
         && epk.get("d").is_none()
         && epk
             .get("x")
-            .and_then(Value::as_str)
+            .and_then(|item| item.as_str())
             .and_then(|value| decode_base64url(value).ok())
             .zip(
                 epk.get("y")
-                    .and_then(Value::as_str)
+                    .and_then(|item| item.as_str())
                     .and_then(|value| decode_base64url(value).ok()),
             )
             .is_some_and(|(x, y)| {

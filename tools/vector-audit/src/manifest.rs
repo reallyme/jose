@@ -9,36 +9,32 @@ fn repo_root() -> AuditResult<PathBuf> {
         std::env::current_dir().map_err(|_| general(AuditReason::CurrentDirectory))
     }
 }
-fn read_json<T: for<'de> Deserialize<'de>>(
-    repo_root: &Path,
-    path: &str,
-    context: AuditContext,
-) -> AuditResult<T> {
+fn read_json<T: VectorFile>(repo_root: &Path, path: &str, context: AuditContext) -> AuditResult<T> {
     let bytes = std::fs::read(repo_root.join(path)).map_err(|_| AuditError {
         context,
         reason: AuditReason::ReadFile,
     })?;
-    serde_json::from_slice(&bytes).map_err(|_| AuditError {
+    T::decode(&bytes).map_err(|_| AuditError {
         context,
         reason: AuditReason::Json,
     })
 }
 
-fn audit_suite_header<T>(suite: &Suite<T>, expected_suite: &str) -> AuditResult<()> {
+fn audit_suite_header(schema: &str, suite: &str, expected_suite: &str) -> AuditResult<()> {
     ensure(
-        suite.schema == "reallyme.identity.conformance.vectors.v1",
+        schema == "reallyme.identity.conformance.vectors.v1",
         AuditReason::SuiteName,
     )?;
-    ensure(suite.suite == expected_suite, AuditReason::SuiteName)
+    ensure(suite == expected_suite, AuditReason::SuiteName)
 }
 
 fn audit_manifest(
     manifest: &Manifest,
-    jws: &Suite<JwsCase>,
-    signed_jwt: &Suite<SignedJwtCase>,
-    unsigned_jwt: &Suite<UnsignedJwtCase>,
-    jwe: &Suite<JweCase>,
-    panva: &Suite<PanvaCase>,
+    jws: &JwsSuite,
+    signed_jwt: &SignedJwtSuite,
+    unsigned_jwt: &UnsignedJwtSuite,
+    jwe: &JweSuite,
+    panva: &PanvaSuite,
 ) -> AuditResult<()> {
     ensure(
         manifest.schema == "reallyme.jose.conformance.vector_manifest.v1",
@@ -55,7 +51,12 @@ fn audit_manifest(
     let expected = [
         ("jws-compact", "jws-compact.json", 26_usize, jws.cases.len()),
         ("signed-jwt", "signed-jwt.json", 32, signed_jwt.cases.len()),
-        ("unsigned-jwt", "unsigned-jwt.json", 6, unsigned_jwt.cases.len()),
+        (
+            "unsigned-jwt",
+            "unsigned-jwt.json",
+            6,
+            unsigned_jwt.cases.len(),
+        ),
         ("jwe-compact", "jwe-compact.json", 36, jwe.cases.len()),
         ("panva-jose", "panva-jose.json", 4, panva.cases.len()),
     ];
@@ -65,19 +66,15 @@ fn audit_manifest(
     )
     .map_err(|error| manifest_error(error.reason))?;
 
-    for ((id, path, minimum_count, actual_count), suite) in
-        expected.iter().zip(&manifest.suites)
-    {
+    for ((id, path, minimum_count, actual_count), suite) in expected.iter().zip(&manifest.suites) {
         ensure(suite.id == *id, AuditReason::UnknownManifestSuite)
             .map_err(|error| manifest_error(error.reason))?;
-        ensure(suite.path == *path, AuditReason::ManifestPath).map_err(|error| {
-            AuditError {
-                context: AuditContext::Manifest,
-                reason: error.reason,
-            }
+        ensure(suite.path == *path, AuditReason::ManifestPath).map_err(|error| AuditError {
+            context: AuditContext::Manifest,
+            reason: error.reason,
         })?;
         ensure(
-            suite.case_count == *actual_count && suite.case_count >= *minimum_count,
+            usize::try_from(suite.case_count) == Ok(*actual_count) && actual_count >= minimum_count,
             AuditReason::ManifestCaseCount,
         )
         .map_err(|error| AuditError {

@@ -6,6 +6,7 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import test from "node:test";
+import { vectorReader } from "./generate-vector-reader.mjs";
 import { protocolReaders } from "./generate-protocol-readers.mjs";
 import { sdkModels } from "./generate-sdk-models.mjs";
 
@@ -54,4 +55,24 @@ test("SDK signer and WASM adapters fail closed on incompatible schema changes", 
   fields(altered, "JoseExternalSignatureCompleteRequest").find(field => field.name === "signature").type = "TYPE_STRING";
   assert.throws(() => sdkModels(altered, "", schema), TypeError);
   assert.throws(() => sdkModels(transport, "", schema.replace("executeOperationJson = protojson", "executeOperation = protobuf")), TypeError);
+});
+
+test("the independent vector reader follows only its declared schema and rejects unsupported fields", () => {
+  const expected = readFileSync(new URL("tools/vector-audit/src/vector_contract.rs", root), "utf8");
+  assert.ok(expected.endsWith(vectorReader(protocol)));
+  const document = structuredClone(protocol);
+  const fixture = document.file.find(file => file.package === "reallyme.jose.vectors.v1");
+  const rootField = fixture.messageType.find(message => message.name === "EmbeddedDocument").field[0];
+  const invalid = structuredClone(document);
+  const rootFields = invalid.file.find(file => file.package === fixture.package).messageType
+    .find(message => message.name === "EmbeddedDocument").field;
+  rootFields.push({ ...rootField, name: "extra" });
+  assert.throws(() => vectorReader(invalid), /invalid transparent document/u);
+  const field = fixture.messageType.find(message => message.name === "JwsCase").field[0];
+  field.name = "fixture_id";
+  assert.match(vectorReader(document), /fixture_id: String/u);
+  field.type = "TYPE_BYTES";
+  assert.throws(() => vectorReader(document), /unsupported vector field type/u);
+  assert.throws(() => vectorReader({ file: [fixture, fixture] }), /expected one vector schema/u);
+  assert.throws(() => vectorReader({ file: [] }), /expected one vector schema/u);
 });

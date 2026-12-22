@@ -1,0 +1,41 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+//
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+use super::{EmbeddedDocument, JwsSuite, Manifest, VectorFile, JWS_FILE, MANIFEST_FILE};
+use std::path::Path;
+
+#[test]
+fn manifest_rejects_unknown_fields_and_invalid_counts() -> std::io::Result<()> {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let input = std::fs::read_to_string(root.join(MANIFEST_FILE))?;
+    assert!(Manifest::decode(input.as_bytes()).is_ok());
+    for changed in [
+        input.replacen('{', r#"{"extra": true,"#, 1),
+        input.replacen(r#""id":"#, r#""extra": true, "id":"#, 1),
+        input.replacen(r#""case_count": "#, r#""case_count": -"#, 1),
+    ] {
+        assert!(Manifest::decode(changed.as_bytes()).is_err());
+    }
+    Ok(())
+}
+
+#[test]
+fn embedded_values_retain_integer_precision_and_reject_trailing_input() {
+    let decoded = EmbeddedDocument::decode(b"9007199254740993");
+    assert_eq!(
+        decoded.ok().and_then(|doc| doc.value.as_u64()),
+        Some(9_007_199_254_740_993)
+    );
+    assert!(EmbeddedDocument::decode(b"true false").is_err());
+}
+
+#[test]
+fn required_case_fields_cannot_be_omitted() -> std::io::Result<()> {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let input = std::fs::read_to_string(root.join(JWS_FILE))?;
+    assert!(JwsSuite::decode(input.as_bytes()).is_ok());
+    let changed = input.replacen("public_key_hex", "unknown", 1);
+    assert!(JwsSuite::decode(changed.as_bytes()).is_err());
+    Ok(())
+}

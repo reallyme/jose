@@ -144,7 +144,7 @@ fn audit_unsigned_jwt_case(case: &UnsignedJwtCase) -> AuditResult<()> {
     ) {
         (Some(expected_claims), None) => {
             ensure(
-                protected.get("alg").and_then(Value::as_str) == Some("none"),
+                protected.value.get("alg").and_then(|item| item.as_str()) == Some("none"),
                 AuditReason::HeaderMismatch,
             )?;
             ensure(
@@ -154,10 +154,12 @@ fn audit_unsigned_jwt_case(case: &UnsignedJwtCase) -> AuditResult<()> {
             ensure(&payload == expected_claims, AuditReason::ClaimsMismatch)
         }
         (None, Some("InvalidJwtFormat")) => {
-            let invalid_alg = protected.get("alg").and_then(Value::as_str) != Some("none");
+            let invalid_alg =
+                protected.value.get("alg").and_then(|item| item.as_str()) != Some("none");
             let invalid_typ = protected
+                .value
                 .get("typ")
-                .and_then(Value::as_str)
+                .and_then(|item| item.as_str())
                 .is_some_and(|typ| typ != "JWT");
             let non_empty_signature = !compact.signature.is_empty();
             ensure(
@@ -190,15 +192,10 @@ fn audit_jwe_case(case: &JweCase) -> AuditResult<()> {
         case.expected_plaintext_json.as_ref(),
         case.expected_error.as_deref(),
     ) {
-        (Some(expected_plaintext), None) => {
+        (Some(_), None) => {
             if case.alg == "dir" {
                 let plaintext = decrypt_direct_jwe(case, &compact)?;
-                let decoded: Value = serde_json::from_slice(&plaintext)
-                    .map_err(|_| general(AuditReason::PayloadJson))?;
-                ensure(
-                    &decoded == expected_plaintext,
-                    AuditReason::JwePlaintextMismatch,
-                )
+                assert_expected_plaintext(case, &plaintext)
             } else if case.alg == "ECDH-ES" {
                 audit_ecdh_es_positive(case, &compact, &protected)
             } else {
@@ -215,14 +212,14 @@ fn audit_jwe_case(case: &JweCase) -> AuditResult<()> {
 fn audit_ecdh_es_positive(
     case: &JweCase,
     compact: &CompactJwe,
-    protected: &Value,
+    protected: &EmbeddedDocument,
 ) -> AuditResult<()> {
     ensure(
         compact.encrypted_key.is_empty(),
         AuditReason::DirectEncryptedKey,
     )?;
     ensure(
-        protected.get("epk").is_some(),
+        protected.value.get("epk").is_some(),
         AuditReason::NegativeHeaderShape,
     )?;
     let iv = decode_base64url(&compact.iv)?;
@@ -247,8 +244,8 @@ fn assert_expected_plaintext(case: &JweCase, plaintext: &[u8]) -> AuditResult<()
         .expected_plaintext_json
         .as_ref()
         .ok_or_else(|| general(AuditReason::MissingField))?;
-    let decoded: Value =
-        serde_json::from_slice(plaintext).map_err(|_| general(AuditReason::PayloadJson))?;
+    let decoded =
+        EmbeddedDocument::decode(plaintext).map_err(|_| general(AuditReason::PayloadJson))?;
     ensure(
         &decoded == expected_plaintext,
         AuditReason::JwePlaintextMismatch,
@@ -257,7 +254,7 @@ fn assert_expected_plaintext(case: &JweCase, plaintext: &[u8]) -> AuditResult<()
 
 fn audit_jws_negative(
     expected_error: &str,
-    protected: &Value,
+    protected: &EmbeddedDocument,
     has_duplicate_header: bool,
     expected_alg: Option<&str>,
     signature_ok: bool,
@@ -276,8 +273,8 @@ fn audit_jws_negative(
 
 fn audit_signed_jwt_negative(
     expected_error: &str,
-    protected: &Value,
-    payload: Option<&Value>,
+    protected: &EmbeddedDocument,
+    payload: Option<&EmbeddedDocument>,
     now_unix: Option<i64>,
     has_duplicate_header: bool,
     expected_alg: Option<&str>,
@@ -301,8 +298,8 @@ fn audit_signed_jwt_negative(
             ensure(signature_ok, AuditReason::SignatureDidNotVerify)?;
             let now = now_unix.ok_or_else(|| general(AuditReason::MissingField))?;
             let exp = payload
-                .and_then(|value| value.get("exp"))
-                .and_then(Value::as_i64)
+                .and_then(|claims| claims.value.get("exp"))
+                .and_then(|item| item.as_i64())
                 .ok_or_else(|| general(AuditReason::PayloadJson))?;
             ensure(exp < now, AuditReason::ClaimsMismatch)
         }
@@ -310,8 +307,8 @@ fn audit_signed_jwt_negative(
             ensure(signature_ok, AuditReason::SignatureDidNotVerify)?;
             let now = now_unix.ok_or_else(|| general(AuditReason::MissingField))?;
             let nbf = payload
-                .and_then(|value| value.get("nbf"))
-                .and_then(Value::as_i64)
+                .and_then(|claims| claims.value.get("nbf"))
+                .and_then(|item| item.as_i64())
                 .ok_or_else(|| general(AuditReason::PayloadJson))?;
             ensure(nbf > now, AuditReason::ClaimsMismatch)
         }
@@ -319,20 +316,24 @@ fn audit_signed_jwt_negative(
             ensure(signature_ok, AuditReason::SignatureDidNotVerify)?;
             let now = now_unix.ok_or_else(|| general(AuditReason::MissingField))?;
             let iat = payload
-                .and_then(|value| value.get("iat"))
-                .and_then(Value::as_i64)
+                .and_then(|claims| claims.value.get("iat"))
+                .and_then(|item| item.as_i64())
                 .ok_or_else(|| general(AuditReason::PayloadJson))?;
             ensure(iat > now, AuditReason::ClaimsMismatch)
         }
         "MissingRequiredTemporalClaim:Exp" => {
             ensure(signature_ok, AuditReason::SignatureDidNotVerify)?;
             let claims = payload.ok_or_else(|| general(AuditReason::PayloadJson))?;
-            ensure(claims.get("exp").is_none(), AuditReason::ClaimsMismatch)
+            ensure(
+                claims.value.get("exp").is_none(),
+                AuditReason::ClaimsMismatch,
+            )
         }
         "InvalidTemporalClaimValue:Exp" => {
             ensure(signature_ok, AuditReason::SignatureDidNotVerify)?;
             let claims = payload.ok_or_else(|| general(AuditReason::PayloadJson))?;
             let exp = claims
+                .value
                 .get("exp")
                 .ok_or_else(|| general(AuditReason::PayloadJson))?;
             ensure(
@@ -346,16 +347,16 @@ fn audit_signed_jwt_negative(
 }
 
 fn audit_unsafe_or_mismatched_header(
-    protected: &Value,
+    protected: &EmbeddedDocument,
     has_duplicate_header: bool,
     expected_alg: Option<&str>,
 ) -> AuditResult<()> {
-    let alg = protected.get("alg").and_then(Value::as_str);
-    let typ = protected.get("typ").and_then(Value::as_str);
+    let alg = protected.value.get("alg").and_then(|item| item.as_str());
+    let typ = protected.value.get("typ").and_then(|item| item.as_str());
     let alg_mismatch = expected_alg.is_some_and(|expected| alg != Some(expected));
     let has_unsafe = ["crit", "b64", "jku", "jwk", "x5u", "x5c", "zip"]
         .iter()
-        .any(|name| protected.get(*name).is_some());
+        .any(|name| protected.value.get(*name).is_some());
     ensure(
         has_unsafe
             || has_duplicate_header
@@ -367,10 +368,11 @@ fn audit_unsafe_or_mismatched_header(
     )
 }
 
-fn audit_unsupported_algorithm_header(protected: &Value) -> AuditResult<()> {
+fn audit_unsupported_algorithm_header(protected: &EmbeddedDocument) -> AuditResult<()> {
     let alg = protected
+        .value
         .get("alg")
-        .and_then(Value::as_str)
+        .and_then(|item| item.as_str())
         .ok_or_else(|| general(AuditReason::HeaderMismatch))?;
     ensure(
         !matches!(alg, "ES256" | "ES256K" | "EdDSA" | "none"),
@@ -381,7 +383,7 @@ fn audit_unsupported_algorithm_header(protected: &Value) -> AuditResult<()> {
 fn audit_jwe_negative(
     case: &JweCase,
     compact: &CompactJwe,
-    protected: &Value,
+    protected: &EmbeddedDocument,
     expected_error: &str,
 ) -> AuditResult<()> {
     match expected_error {
@@ -429,7 +431,7 @@ fn audit_jwe_negative(
             )
         }
         "MissingRequiredHeaderParameter" => ensure(
-            case.alg == "ECDH-ES" && protected.get("epk").is_none(),
+            case.alg == "ECDH-ES" && protected.value.get("epk").is_none(),
             AuditReason::NegativeHeaderShape,
         ),
         "InvalidKeyAgreementKey" => ensure(

@@ -983,7 +983,7 @@ assertReallyMeProtobufReleasePolicy({
   generatedFreshnessMode,
   generatedFreshness: {
     generatedPaths: [
-      "crates/proto/src/generated", "crates/jose/src", "crates/ffi/src/generated_contract", "crates/wasm/src/generated_contract", "gen/swift", "gen/java", "gen/kotlin", "gen/projections",
+      "tools/vector-audit/src", "crates/proto/src/generated", "crates/jose/src", "crates/ffi/src/generated_contract", "crates/wasm/src/generated_contract", "gen/swift", "gen/java", "gen/kotlin", "gen/projections",
       "packages/ts/src", "packages/swift/Sources/ReallyMeJOSE", "packages/kotlin/src/main/kotlin/me/really/jose",
     ],
     commands: [

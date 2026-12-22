@@ -24,9 +24,13 @@ use base64::Engine;
 use ed25519_dalek::{Signature as Ed25519Signature, Verifier, VerifyingKey};
 use k256::ecdsa::{Signature as K256Signature, VerifyingKey as K256VerifyingKey};
 use p256::ecdsa::{Signature as P256Signature, VerifyingKey as P256VerifyingKey};
-use serde::Deserialize;
-use serde_json::Value;
 use thiserror::Error;
+
+mod vector_contract;
+use vector_contract::{
+    EmbeddedDocument, JweCase, JweSuite, JwsCase, JwsSuite, Manifest, PanvaCase, PanvaSuite,
+    SignedJwtCase, SignedJwtSuite, UnsignedJwtCase, UnsignedJwtSuite, VectorFile,
+};
 
 const CASE_ID_BYTES: usize = 96;
 const CASE_ID_BYTES_U8: u8 = 96;
@@ -176,90 +180,6 @@ enum AuditReason {
 
 type AuditResult<T> = Result<T, AuditError>;
 
-#[derive(Debug, Deserialize)]
-struct Suite<T> {
-    schema: String,
-    suite: String,
-    cases: Vec<T>,
-}
-
-#[derive(Debug, Deserialize)]
-#[serde(deny_unknown_fields)]
-struct Manifest {
-    schema: String,
-    suites: Vec<ManifestSuite>,
-}
-
-#[derive(Debug, Deserialize)]
-#[serde(deny_unknown_fields)]
-struct ManifestSuite {
-    id: String,
-    path: String,
-    case_count: usize,
-    source: String,
-}
-
-#[derive(Debug, Deserialize)]
-struct JwsCase {
-    id: String,
-    alg: String,
-    compact: String,
-    public_key_hex: String,
-    payload_utf8: Option<String>,
-    expected_valid: Option<bool>,
-    expected_error: Option<String>,
-}
-
-#[derive(Debug, Deserialize)]
-struct SignedJwtCase {
-    id: String,
-    alg: String,
-    compact: String,
-    public_key_hex: String,
-    verification_jwk: Value,
-    now_unix: Option<i64>,
-    expected_claims_json: Option<Value>,
-    expected_error: Option<String>,
-}
-
-#[derive(Debug, Deserialize)]
-struct UnsignedJwtCase {
-    id: String,
-    compact: String,
-    expected_claims_json: Option<Value>,
-    expected_error: Option<String>,
-}
-
-#[derive(Debug, Deserialize)]
-struct JweCase {
-    id: String,
-    alg: String,
-    enc: String,
-    zip: Option<String>,
-    cek_hex: Option<String>,
-    protected_header: Value,
-    compact: String,
-    expected_plaintext_json: Option<Value>,
-    expected_error: Option<String>,
-    derived_cek_hex: Option<String>,
-}
-
-#[derive(Debug, Deserialize)]
-struct PanvaCase {
-    id: String,
-    format: String,
-    alg: String,
-    enc: Option<String>,
-    compact: String,
-    public_key_hex: Option<String>,
-    payload_utf8: Option<String>,
-    verification_jwk: Option<Value>,
-    expected_claims_json: Option<Value>,
-    protected_header: Option<Value>,
-    expected_plaintext_json: Option<Value>,
-    derived_cek_hex: Option<String>,
-}
-
 #[derive(Debug)]
 struct AuditSummary {
     jws_cases: usize,
@@ -332,19 +252,18 @@ fn main() -> ExitCode {
 fn run() -> AuditResult<AuditSummary> {
     let repo_root = repo_root()?;
     let manifest: Manifest = read_json(&repo_root, MANIFEST_FILE, AuditContext::Manifest)?;
-    let jws: Suite<JwsCase> = read_json(&repo_root, JWS_FILE, AuditContext::General)?;
-    let signed_jwt: Suite<SignedJwtCase> =
-        read_json(&repo_root, SIGNED_JWT_FILE, AuditContext::General)?;
-    let unsigned_jwt: Suite<UnsignedJwtCase> =
+    let jws: JwsSuite = read_json(&repo_root, JWS_FILE, AuditContext::General)?;
+    let signed_jwt: SignedJwtSuite = read_json(&repo_root, SIGNED_JWT_FILE, AuditContext::General)?;
+    let unsigned_jwt: UnsignedJwtSuite =
         read_json(&repo_root, UNSIGNED_JWT_FILE, AuditContext::General)?;
-    let jwe: Suite<JweCase> = read_json(&repo_root, JWE_FILE, AuditContext::General)?;
-    let panva: Suite<PanvaCase> = read_json(&repo_root, PANVA_FILE, AuditContext::General)?;
+    let jwe: JweSuite = read_json(&repo_root, JWE_FILE, AuditContext::General)?;
+    let panva: PanvaSuite = read_json(&repo_root, PANVA_FILE, AuditContext::General)?;
 
-    audit_suite_header(&jws, "jws-compact")?;
-    audit_suite_header(&signed_jwt, "signed-jwt")?;
-    audit_suite_header(&unsigned_jwt, "unsigned-jwt")?;
-    audit_suite_header(&jwe, "jwe-compact")?;
-    audit_suite_header(&panva, "panva-jose")?;
+    audit_suite_header(&jws.schema, &jws.suite, "jws-compact")?;
+    audit_suite_header(&signed_jwt.schema, &signed_jwt.suite, "signed-jwt")?;
+    audit_suite_header(&unsigned_jwt.schema, &unsigned_jwt.suite, "unsigned-jwt")?;
+    audit_suite_header(&jwe.schema, &jwe.suite, "jwe-compact")?;
+    audit_suite_header(&panva.schema, &panva.suite, "panva-jose")?;
     audit_manifest(&manifest, &jws, &signed_jwt, &unsigned_jwt, &jwe, &panva)?;
 
     let mut ids = HashSet::new();
@@ -382,3 +301,6 @@ fn run() -> AuditResult<AuditSummary> {
 include!("manifest.rs");
 include!("cases.rs");
 include!("crypto.rs");
+
+#[cfg(test)]
+mod fixture_tests;

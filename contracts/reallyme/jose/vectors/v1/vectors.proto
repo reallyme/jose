@@ -1,0 +1,131 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto2";
+
+package reallyme.jose.vectors.v1;
+
+import "google/protobuf/descriptor.proto";
+import "google/protobuf/struct.proto";
+
+// Only the fixture envelope is shared. Claims and headers are independently
+// inspected by the auditor without importing production JOSE implementations.
+extend google.protobuf.MessageOptions {
+  optional bool vector_file = 51201;
+  optional bool reject_unknown = 51202;
+  optional bool transparent = 51203;
+}
+
+// A standalone header, claims set or plaintext is compared with the same
+// JSON value embedded in a case. The wrapper adds no on-wire member.
+message EmbeddedDocument {
+  option (vector_file) = true;
+  option (transparent) = true;
+  required google.protobuf.Value value = 1;
+}
+
+message Manifest {
+  option (vector_file) = true;
+  option (reject_unknown) = true;
+  required string schema = 1;
+  repeated ManifestSuite suites = 2;
+}
+
+message ManifestSuite {
+  option (reject_unknown) = true;
+  required string id = 1;
+  required string path = 2;
+  required uint64 case_count = 3;
+  required string source = 4;
+}
+
+message JwsSuite {
+  option (vector_file) = true;
+  required string schema = 1;
+  required string suite = 2;
+  repeated JwsCase cases = 3;
+}
+
+message JwsCase {
+  required string id = 1;
+  required string alg = 2;
+  required string compact = 3;
+  required string public_key_hex = 4;
+  optional string payload_utf8 = 5;
+  optional bool expected_valid = 6;
+  optional string expected_error = 7;
+}
+
+message SignedJwtSuite {
+  option (vector_file) = true;
+  required string schema = 1;
+  required string suite = 2;
+  repeated SignedJwtCase cases = 3;
+}
+
+message SignedJwtCase {
+  required string id = 1;
+  required string alg = 2;
+  required string compact = 3;
+  required string public_key_hex = 4;
+  required EmbeddedDocument verification_jwk = 5;
+  optional int64 now_unix = 6;
+  optional EmbeddedDocument expected_claims_json = 7;
+  optional string expected_error = 8;
+}
+
+message UnsignedJwtSuite {
+  option (vector_file) = true;
+  required string schema = 1;
+  required string suite = 2;
+  repeated UnsignedJwtCase cases = 3;
+}
+
+message UnsignedJwtCase {
+  required string id = 1;
+  required string compact = 2;
+  optional EmbeddedDocument expected_claims_json = 3;
+  optional string expected_error = 4;
+}
+
+message JweSuite {
+  option (vector_file) = true;
+  required string schema = 1;
+  required string suite = 2;
+  repeated JweCase cases = 3;
+}
+
+message JweCase {
+  required string id = 1;
+  required string alg = 2;
+  required string enc = 3;
+  optional string zip = 4;
+  optional string cek_hex = 5;
+  required EmbeddedDocument protected_header = 6;
+  required string compact = 7;
+  optional EmbeddedDocument expected_plaintext_json = 8;
+  optional string expected_error = 9;
+  optional string derived_cek_hex = 10;
+}
+
+message PanvaSuite {
+  option (vector_file) = true;
+  required string schema = 1;
+  required string suite = 2;
+  repeated PanvaCase cases = 3;
+}
+
+message PanvaCase {
+  required string id = 1;
+  required string format = 2;
+  required string alg = 3;
+  optional string enc = 4;
+  required string compact = 5;
+  optional string public_key_hex = 6;
+  optional string payload_utf8 = 7;
+  optional EmbeddedDocument verification_jwk = 8;
+  optional EmbeddedDocument expected_claims_json = 9;
+  optional EmbeddedDocument protected_header = 10;
+  optional EmbeddedDocument expected_plaintext_json = 11;
+  optional string derived_cek_hex = 12;
+}
