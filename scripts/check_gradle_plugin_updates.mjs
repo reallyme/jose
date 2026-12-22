@@ -3,6 +3,7 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+import { decodeGradleRelease, encodeGradleUpdate } from "./publication_contract/jvm.mjs";
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -174,9 +175,8 @@ export async function checkGradleWrapperUpdates(source, { fetchImpl = fetch, pau
   const current = wrapperVersion(source);
   const text = await registryText(gradleMetadata, fetchImpl, pause);
   let metadata;
-  try { metadata = JSON.parse(text); } catch { fail(GradleUpdateReason.INVALID_METADATA); }
-  if (metadata === null || typeof metadata !== "object" || Array.isArray(metadata) ||
-      typeof metadata.version !== "string" || metadata.version.length > 256 || !stableVersion.test(metadata.version) ||
+  try { metadata = decodeGradleRelease(text); } catch { fail(GradleUpdateReason.INVALID_METADATA); }
+  if (metadata.version.length > 256 || !stableVersion.test(metadata.version) ||
       metadata.current !== true || metadata.snapshot !== false) fail(GradleUpdateReason.INVALID_METADATA);
   const latest = metadata.version;
   if (compare(current, latest) > 0) fail(GradleUpdateReason.REGISTRY_BEHIND);
@@ -208,7 +208,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
       ...await checkGradleWrapperUpdates(readFileSync(resolve(root, "packages/kotlin/gradle/wrapper/gradle-wrapper.properties"), "utf8")),
     ];
     if (updates.length !== 0) {
-      for (const update of updates) console.error(JSON.stringify(update));
+      for (const update of updates) console.error(encodeGradleUpdate(update));
       fail(GradleUpdateReason.OUTDATED);
     }
     console.log("Gradle and locally managed plugins match their latest stable releases");

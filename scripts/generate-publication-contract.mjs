@@ -72,6 +72,7 @@ ${entries}
   return new Map([
     ["scripts/publication_contract/__init__.py", python],
     ["scripts/publication_contract/targets.mjs", javascript],
+    ["scripts/publication_contract/jvm.mjs", jvmBindings(file, header)],
     ["scripts/publication_contract/advisories.py", advisoryBindings(file, header)],
   ]);
 }
@@ -167,7 +168,7 @@ function advisoryBindings(file, header) {
   const reasons = diagnosticReasons(file.enumType.find(type => type.name === "AdvisoryReason"),
     "AdvisoryReason", "ADVISORY_REASON_", "jvm-advisory-", ["INPUT", "IO", "NETWORK", "RESPONSE", "VULNERABLE"]);
   const messages = file.messageType.filter(message => message.name.startsWith("Advisory"));
-  if (messages.length !== 8 || file.messageType.length !== 11) throw new TypeError("invalid publication message set");
+  if (messages.length !== 8) throw new TypeError("invalid publication message set");
   const declarations = messages.map(message => {
     if (!/^Advisory[A-Z][A-Za-z]*$/u.test(message.name) || !Array.isArray(message.field) || !message.field.length) {
       throw new TypeError("invalid advisory message");
@@ -214,5 +215,90 @@ def _unique(pairs: list[tuple[str, object]]) -> dict[str, object]:
 
 def decode_batch(raw: bytes) -> object:
     return json.loads(raw.decode("utf-8"), object_pairs_hook=_unique)
+`;
+}
+
+// Emit validators only for the records reachable from JVM publication roots.
+// Gradle owns its other metadata. Locally produced records are closed.
+function jvmBindings(file, header) {
+  const messages = new Map(file.messageType.map(item => [item.name, item]));
+  const validators = new Map();
+  const scalar = new Map([["TYPE_STRING", "text"], ["TYPE_BOOL", "boolean"], ["TYPE_UINT32", "uint32"]]);
+  function record(name, closed, stack = []) {
+    const message = messages.get(name);
+    if (!message?.field?.length || !/^[A-Z][A-Za-z0-9]*$/u.test(name) || stack.includes(name) ||
+        message.nestedType || message.enumType || message.extensionRange) throw new TypeError("invalid JVM record");
+    const fields = new Set();
+    const checks = message.field.map(field => {
+      const key = field.jsonName;
+      if (typeof key !== "string" || !/^[a-z][a-zA-Z0-9]*(?:\.[a-zA-Z0-9]+)*$/u.test(key) || fields.has(key) ||
+          !["LABEL_OPTIONAL", "LABEL_REPEATED"].includes(field.label) ||
+          (field.oneofIndex !== undefined && !field.proto3Optional)) throw new TypeError("invalid JVM field");
+      fields.add(key);
+      let check = scalar.get(field.type);
+      if (field.type === "TYPE_MESSAGE" && field.typeName?.startsWith("." + namespace + ".")) {
+        check = record(field.typeName.slice(namespace.length + 2), closed, [...stack, name]);
+      }
+      if (!check) throw new TypeError("unsupported JVM field");
+      const repeated = field.label === "LABEL_REPEATED";
+      if (closed && field.proto3Optional) throw new TypeError("optional field in closed publication record");
+      const optional = field.proto3Optional || (repeated && !closed);
+      const value = `value["${key}"]`;
+      const condition = repeated ? `(Array.isArray(${value}) && ${value}.every(${check}))` : `${check}(${value})`;
+      return optional ? `(!Object.hasOwn(value, "${key}") || ${condition})`
+        : `Object.hasOwn(value, "${key}") && ${condition}`;
+    });
+    if (closed) checks.unshift(`Object.keys(value).length === ${fields.size}`);
+    const fn = "is" + name;
+    const definition = `const ${fn} = value => object(value) &&\n  ${checks.join(" &&\n  ")};`;
+    if (validators.has(fn) && validators.get(fn) !== definition) throw new TypeError("inconsistent JVM record");
+    validators.set(fn, definition);
+    return fn;
+  }
+  for (const name of ["NativeManifest", "GradleUpdate"]) record(name, true);
+  for (const name of ["GradleRelease", "GradleModule"]) record(name, false);
+  for (const name of messages.keys()) {
+    if (!name.startsWith("Privacy") && !name.startsWith("Advisory") && !validators.has("is" + name)) {
+      throw new TypeError("unreachable publication record");
+    }
+  }
+  return header + `const object = value => value !== null && typeof value === "object" && !Array.isArray(value);
+const text = value => typeof value === "string";
+const boolean = value => typeof value === "boolean";
+const uint32 = value => Number.isInteger(value) && value >= 0 && value <= 0xffffffff;
+
+${[...validators.values()].join("\n\n")}
+
+function checked(value, validate) {
+  if (!validate(value)) throw new TypeError("invalid JVM publication record");
+  return value;
+}
+
+export function encodeNativeManifest(value) {
+  const encoded = JSON.stringify(checked(value, isNativeManifest), null, 2);
+  checked(JSON.parse(encoded), isNativeManifest);
+  return encoded + "\\n";
+}
+
+export function decodeNativeManifest(bytes) {
+  const source = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bytes);
+  const value = JSON.parse(source);
+  // The archive must contain the exact writer format, including unique keys.
+  if (encodeNativeManifest(value) !== source) throw new TypeError("noncanonical native manifest");
+  return value;
+}
+
+export function encodeGradleUpdate(value) {
+  return JSON.stringify(checked(value, isGradleUpdate));
+}
+
+export function decodeGradleRelease(source) {
+  return checked(JSON.parse(source), isGradleRelease);
+}
+
+export function decodeGradleModule(bytes) {
+  const source = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+  return checked(JSON.parse(source), isGradleModule);
+}
 `;
 }

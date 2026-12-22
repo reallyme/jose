@@ -6,6 +6,9 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import test from "node:test";
+import {
+  decodeGradleModule, decodeGradleRelease, decodeNativeManifest, encodeGradleUpdate, encodeNativeManifest,
+} from "./publication_contract/jvm.mjs";
 import { publicationBindings, publicationSchema } from "./generate-publication-contract.mjs";
 import { encodeDocument, encodePanva } from "../tools/panva-goldens/bindings/vector_contract.mjs";
 import { vectorReader, vectorWriter } from "./generate-vector-reader.mjs";
@@ -82,7 +85,7 @@ test("the independent vector reader follows only its declared schema and rejects
 test("publication choices and the exact npm inventory must agree across both readers", () => {
   const source = readFileSync(new URL(publicationSchema, root));
   const bindings = publicationBindings(protocol, source, "");
-  assert.equal(bindings.size, 3);
+  assert.equal(bindings.size, 4);
   for (const [path, body] of bindings) {
     assert.ok(readFileSync(new URL(path, root), "utf8").endsWith(body));
   }
@@ -157,4 +160,56 @@ test("the fixture writer reproduces the reviewed envelope and rejects missing or
     { ...suite, cases: Array(1) },
   ]) assert.throws(() => encodePanva(invalid), TypeError);
   assert.throws(() => encodeDocument(null), TypeError);
+});
+
+test("the native archive manifest is closed, canonical and byte compatible", () => {
+  const library = { path: "linux/lib.so", sha256: "a".repeat(64), size: 4 };
+  const value = { schemaVersion: 1, package: "reallyme-jose-native", commitSha: "c".repeat(40), entries: [library] };
+  const source = encodeNativeManifest(value);
+  assert.equal(source, JSON.stringify(value, null, 2) + "\n");
+  assert.deepEqual(decodeNativeManifest(Buffer.from(source)), value);
+  for (const invalid of [
+    { ...value, extra: true }, { ...value, commitSha: undefined },
+    { ...value, entries: [null] }, { ...value, entries: Array(1) },
+    { ...value, entries: [{ ...library, extra: true }] },
+    ...[-1, 1.5, 2 ** 32, "4"].map(size => ({ ...value, entries: [{ ...library, size }] })),
+  ]) assert.throws(() => encodeNativeManifest(invalid), TypeError);
+  const duplicate = source.replace("{", '{"schemaVersion":1,');
+  assert.throws(() => decodeNativeManifest(Buffer.from(duplicate)), TypeError);
+  assert.throws(() => decodeNativeManifest(Buffer.from([0xff])), TypeError);
+});
+
+test("Gradle metadata retains external fields and validates the consumed projection", () => {
+  const release = { version: "9.9.3", current: true, snapshot: false, other: "detail" };
+  assert.deepEqual(decodeGradleRelease(JSON.stringify(release)), release);
+  assert.throws(() => decodeGradleRelease(JSON.stringify({ ...release, current: 1 })), TypeError);
+  const component = { group: "me.really", module: "jose", version: "0.10.0" };
+  const version = { strictly: "[1,2)", requires: "[1,2)" };
+  const variant = { attributes: { "org.gradle.usage": "java-api" }, dependencies: [{ ...component, version }] };
+  const bytes = value => Buffer.from(JSON.stringify(value));
+  const metadata = { component, variants: [variant], formatVersion: "1.1" };
+  assert.deepEqual(decodeGradleModule(bytes(metadata)), metadata);
+  for (const invalid of [
+    { dependencies: [null] }, { attributes: { "org.gradle.usage": 2 } },
+    { dependencies: [{ ...component, version: { ...version, strictly: true } }] },
+  ]) assert.throws(() => decodeGradleModule(bytes({ component, variants: [invalid] })), TypeError);
+  const update = { path: "build.gradle.kts", plugin: "kotlin", current: "1", latest: "2" };
+  assert.equal(encodeGradleUpdate(update), JSON.stringify(update));
+  assert.throws(() => encodeGradleUpdate({ ...update, extra: true }), TypeError);
+});
+
+test("JVM bindings reject unknown records, unsafe keys and cyclic layouts", () => {
+  const source = readFileSync(new URL(publicationSchema, root));
+  for (const mutate of [
+    file => file.messageType.push({ name: "Unbound" }),
+    file => { file.messageType.find(item => item.name === "GradleUpdate").field[0].jsonName = "bad-key"; },
+    file => {
+      file.messageType.find(item => item.name === "NativeManifest").field[3].typeName =
+        ".reallyme.jose.publication.v1.NativeManifest";
+    },
+  ]) {
+    const document = structuredClone(protocol);
+    mutate(document.file.find(file => "contracts/" + file.name === publicationSchema));
+    assert.throws(() => publicationBindings(document, source, ""), /unreachable publication|invalid JVM/u);
+  }
 });

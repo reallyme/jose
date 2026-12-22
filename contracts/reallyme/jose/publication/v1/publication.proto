@@ -145,3 +145,65 @@ message AdvisoryReport {
   AdvisoryReason reason = 1;
   repeated AdvisoryFinding dependencies = 2;
 }
+
+// Native archives use the same closed JSON document at staging and verification.
+message NativeManifest {
+  uint32 schema_version = 1;
+  string package = 2;
+  string commit_sha = 3;
+  repeated NativeLibrary entries = 4;
+}
+
+message NativeLibrary {
+  string path = 1;
+  string sha256 = 2;
+  uint32 size = 3;
+}
+
+message GradleUpdate {
+  string path = 1;
+  string plugin = 2;
+  string current = 3;
+  string latest = 4;
+}
+
+// These are projections of Gradle-owned metadata. Preserve unrelated fields.
+message GradleRelease {
+  string version = 1;
+  bool current = 2;
+  bool snapshot = 3;
+}
+
+message GradleModule {
+  GradleComponent component = 1;
+  repeated GradleVariant variants = 2;
+}
+
+message GradleComponent {
+  string group = 1;
+  string module = 2;
+  string version = 3;
+}
+
+message GradleVariant {
+  optional GradleAttributes attributes = 1;
+  repeated GradleDependency dependencies = 2;
+}
+
+message GradleAttributes {
+  optional string category = 1 [json_name = "org.gradle.category"];
+  optional string usage = 2 [json_name = "org.gradle.usage"];
+}
+
+message GradleDependency {
+  string group = 1;
+  string module = 2;
+  optional GradleVersion version = 3;
+}
+
+message GradleVersion {
+  optional string requires = 1;
+  optional string strictly = 2;
+  optional string prefers = 3;
+  repeated string rejects = 4;
+}

@@ -3,10 +3,12 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+import { decodeGradleModule, decodeNativeManifest } from "./publication_contract/jvm.mjs";
 import { createHash, timingSafeEqual } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { lstatSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { isDeepStrictEqual } from "node:util";
 import { checkMavenDependencies } from "./check-maven-dependencies.mjs";
 import { assertPublicationPrivacy } from "./check-publication-privacy.mjs";
 
@@ -116,9 +118,7 @@ const readArchiveEntry = (path, entry, maximumBytes) => {
 const verifyNativeManifest = (archive, entry, packageName, archivePrefix, expectedLibraries) => {
   let manifest;
   try {
-    manifest = JSON.parse(
-      readArchiveEntry(archive, entry, MAX_MANIFEST_BYTES).toString("utf8"),
-    );
+    manifest = decodeNativeManifest(readArchiveEntry(archive, entry, MAX_MANIFEST_BYTES));
   } catch {
     fail(`${packageName} native manifest is malformed`);
   }
@@ -126,7 +126,6 @@ const verifyNativeManifest = (archive, entry, packageName, archivePrefix, expect
     manifest?.schemaVersion !== 1 ||
     manifest?.package !== "reallyme-jose-native" ||
     manifest?.commitSha !== sourceSha ||
-    !Array.isArray(manifest?.entries) ||
     manifest.entries.length === 0
   ) {
     fail(`${packageName} native manifest is not bound to the release source SHA`);
@@ -137,13 +136,7 @@ const verifyNativeManifest = (archive, entry, packageName, archivePrefix, expect
   const manifestPaths = [];
   for (const manifestEntry of manifest.entries) {
     if (
-      manifestEntry === null ||
-      typeof manifestEntry !== "object" ||
-      Array.isArray(manifestEntry) ||
-      Object.keys(manifestEntry).sort().join(",") !== "path,sha256,size" ||
-      typeof manifestEntry.path !== "string" ||
       !SHA256_PATTERN.test(manifestEntry.sha256) ||
-      !Number.isSafeInteger(manifestEntry.size) ||
       manifestEntry.size < 1 ||
       manifestEntry.size > MAX_NATIVE_LIBRARY_BYTES
     ) {
@@ -212,7 +205,7 @@ if (verifiesJvm) {
   const actualJvmNativeEntries = [...jvmEntries]
     .filter((entry) => entry.startsWith("me/really/jose/native/") && !entry.endsWith("/"))
     .sort();
-  if (JSON.stringify(actualJvmNativeEntries) !== JSON.stringify(exactJvmNativeEntries)) {
+  if (!isDeepStrictEqual(actualJvmNativeEntries, exactJvmNativeEntries)) {
     fail("JVM artifact native inventory is not exact");
   }
   verifyNativeManifest(
@@ -240,7 +233,7 @@ if (verifiesAndroid) {
   const actualAndroidLibraries = [...androidEntries]
     .filter((entry) => entry.startsWith("jni/") && entry.endsWith(".so"))
     .sort();
-  if (JSON.stringify(actualAndroidLibraries) !== JSON.stringify(expectedAndroidLibraries)) {
+  if (!isDeepStrictEqual(actualAndroidLibraries, expectedAndroidLibraries)) {
     fail("Android artifact native inventory is not exact");
   }
   verifyNativeManifest(
@@ -278,7 +271,7 @@ for (const [prefix, artifact] of packages) {
     if (!pom.includes(value)) fail(`${artifact} POM is missing required release metadata`);
   }
   let moduleMetadata;
-  try { moduleMetadata = JSON.parse(readRegularBytes(`${prefix}.module`, 4_194_304).toString("utf8")); }
+  try { moduleMetadata = decodeGradleModule(readRegularBytes(`${prefix}.module`, 4_194_304)); }
   catch { fail(`${artifact} Gradle module metadata is malformed`); }
   if (
     moduleMetadata?.component?.group !== "me.really" ||
