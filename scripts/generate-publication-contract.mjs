@@ -72,7 +72,7 @@ ${entries}
   return new Map([
     ["scripts/publication_contract/__init__.py", python],
     ["scripts/publication_contract/targets.mjs", javascript],
-    ["scripts/publication_contract/jvm.mjs", jvmBindings(file, header)],
+    ["scripts/publication_contract/records.mjs", publicationRecords(file, header)],
     ["scripts/publication_contract/advisories.py", advisoryBindings(file, header)],
   ]);
 }
@@ -218,28 +218,28 @@ def decode_batch(raw: bytes) -> object:
 `;
 }
 
-// Emit validators only for the records reachable from JVM publication roots.
-// Gradle owns its other metadata. Locally produced records are closed.
-function jvmBindings(file, header) {
+// Emit validators only for the records reachable from publication roots.
+// External records may include other fields. Locally produced records are closed.
+function publicationRecords(file, header) {
   const messages = new Map(file.messageType.map(item => [item.name, item]));
   const validators = new Map();
-  const scalar = new Map([["TYPE_STRING", "text"], ["TYPE_BOOL", "boolean"], ["TYPE_UINT32", "uint32"]]);
+  const scalar = new Map([["TYPE_STRING", "text"], ["TYPE_BOOL", "boolean"], ["TYPE_UINT32", "uint32"], ["TYPE_UINT64", "safeId"]]);
   function record(name, closed, stack = []) {
     const message = messages.get(name);
     if (!message?.field?.length || !/^[A-Z][A-Za-z0-9]*$/u.test(name) || stack.includes(name) ||
-        message.nestedType || message.enumType || message.extensionRange) throw new TypeError("invalid JVM record");
+        message.nestedType || message.enumType || message.extensionRange) throw new TypeError("invalid publication record");
     const fields = new Set();
     const checks = message.field.map(field => {
       const key = field.jsonName;
-      if (typeof key !== "string" || !/^[a-z][a-zA-Z0-9]*(?:\.[a-zA-Z0-9]+)*$/u.test(key) || fields.has(key) ||
+      if (typeof key !== "string" || !/^[a-z][a-zA-Z0-9_]*(?:\.[a-zA-Z0-9]+)*$/u.test(key) || fields.has(key) ||
           !["LABEL_OPTIONAL", "LABEL_REPEATED"].includes(field.label) ||
-          (field.oneofIndex !== undefined && !field.proto3Optional)) throw new TypeError("invalid JVM field");
+          (field.oneofIndex !== undefined && !field.proto3Optional)) throw new TypeError("invalid publication field");
       fields.add(key);
       let check = scalar.get(field.type);
       if (field.type === "TYPE_MESSAGE" && field.typeName?.startsWith("." + namespace + ".")) {
         check = record(field.typeName.slice(namespace.length + 2), closed, [...stack, name]);
       }
-      if (!check) throw new TypeError("unsupported JVM field");
+      if (!check) throw new TypeError("unsupported publication field");
       const repeated = field.label === "LABEL_REPEATED";
       if (closed && field.proto3Optional) throw new TypeError("optional field in closed publication record");
       const optional = field.proto3Optional || (repeated && !closed);
@@ -251,12 +251,12 @@ function jvmBindings(file, header) {
     if (closed) checks.unshift(`Object.keys(value).length === ${fields.size}`);
     const fn = "is" + name;
     const definition = `const ${fn} = value => object(value) &&\n  ${checks.join(" &&\n  ")};`;
-    if (validators.has(fn) && validators.get(fn) !== definition) throw new TypeError("inconsistent JVM record");
+    if (validators.has(fn) && validators.get(fn) !== definition) throw new TypeError("inconsistent publication record");
     validators.set(fn, definition);
     return fn;
   }
   for (const name of ["NativeManifest", "GradleUpdate"]) record(name, true);
-  for (const name of ["GradleRelease", "GradleModule"]) record(name, false);
+  for (const name of ["GradleRelease", "GradleModule", "CiEvent", "CiJobsPage", "CiRunsPage"]) record(name, false);
   for (const name of messages.keys()) {
     if (!name.startsWith("Privacy") && !name.startsWith("Advisory") && !validators.has("is" + name)) {
       throw new TypeError("unreachable publication record");
@@ -265,12 +265,13 @@ function jvmBindings(file, header) {
   return header + `const object = value => value !== null && typeof value === "object" && !Array.isArray(value);
 const text = value => typeof value === "string";
 const boolean = value => typeof value === "boolean";
+const safeId = value => Number.isSafeInteger(value) && value >= 0;
 const uint32 = value => Number.isInteger(value) && value >= 0 && value <= 0xffffffff;
 
 ${[...validators.values()].join("\n\n")}
 
 function checked(value, validate) {
-  if (!validate(value)) throw new TypeError("invalid JVM publication record");
+  if (!validate(value)) throw new TypeError("invalid publication record");
   return value;
 }
 
@@ -294,6 +295,22 @@ export function encodeGradleUpdate(value) {
 
 export function decodeGradleRelease(source) {
   return checked(JSON.parse(source), isGradleRelease);
+}
+
+export function decodeCiEvent(bytes) {
+  const source = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+  return checked(JSON.parse(source), isCiEvent);
+}
+
+export function decodeCiJobs(source) {
+  return checked(JSON.parse(source), isCiJobsPage);
+}
+
+export function decodeCiRunPages(source) {
+  const pages = JSON.parse(source);
+  if (!Array.isArray(pages) || !pages.length) throw new TypeError("missing CI pages");
+  for (const page of pages) checked(page, isCiRunsPage);
+  return pages;
 }
 
 export function decodeGradleModule(bytes) {

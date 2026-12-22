@@ -8,6 +8,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
 import { test } from "node:test";
+import { decodeCiEvent, decodeCiJobs, decodeCiRunPages } from "./publication_contract/records.mjs";
 import { hasDependencyUpdateEvidence, qualifyingPushRun, waitForIndexedCiRun } from "./plan-sdk-preflights.mjs";
 
 const repository = "reallyme/jose";
@@ -176,4 +177,26 @@ test("handles duplicates and refuses stale candidates or privileged targets", (t
     assert.ok(Number.isInteger(result.status) && result.status !== 0, result.stderr);
     assert.equal(dispatches, "");
   }
+});
+
+test("CI projections preserve exact run identity and reject malformed evidence", () => {
+  const event = { ...githubEvent, sender: { login: "fixture" } };
+  assert.deepEqual(qualifyingPushRun(decodeCiEvent(Buffer.from(JSON.stringify(event)))), run);
+  for (const change of [{ id: 2 ** 53 }, { head_sha: 1 }, { run_attempt: -1 }, { head_repository: null }]) {
+    const invalid = { ...event, workflow_run: { ...event.workflow_run, ...change } };
+    assert.throws(() => decodeCiEvent(Buffer.from(JSON.stringify(invalid))), TypeError);
+  }
+  assert.throws(() => decodeCiEvent(Buffer.from([0xff])), TypeError);
+  const pages = [{ workflow_runs: [] }, { workflow_runs: [event.workflow_run] }];
+  assert.deepEqual(decodeCiRunPages(JSON.stringify(pages)), pages);
+  for (const input of [[], {}, [null], [{ workflow_runs: true }], [{ workflow_runs: [null] }]]) {
+    assert.throws(() => decodeCiRunPages(JSON.stringify(input)), TypeError);
+  }
+  const job = { name: "Required CI", status: "completed", conclusion: "success", run_id: run.id, head_sha: sha };
+  const response = { total_count: 1, jobs: [job] };
+  assert.deepEqual(decodeCiJobs(JSON.stringify(response)), response);
+  for (const input of [
+    { ...response, total_count: "1" }, { ...response, jobs: [{ ...job, steps: [null] }] },
+    { ...response, jobs: [{ ...job, run_id: 2 ** 53 }] },
+  ]) assert.throws(() => decodeCiJobs(JSON.stringify(input)), TypeError);
 });

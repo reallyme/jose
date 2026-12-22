@@ -3,7 +3,7 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-import { decodeGradleRelease, encodeGradleUpdate } from "./publication_contract/jvm.mjs";
+import { decodeGradleRelease, encodeGradleUpdate } from "./publication_contract/records.mjs";
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";

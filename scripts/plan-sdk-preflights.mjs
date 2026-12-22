@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+import { decodeCiEvent, decodeCiJobs, decodeCiRunPages } from "./publication_contract/records.mjs";
 import { execFileSync } from "node:child_process";
 import { appendFileSync, readFileSync } from "node:fs";
 import { setTimeout as delay } from "node:timers/promises";
@@ -63,7 +64,7 @@ async function plan() {
   if (process.env.GITHUB_REPOSITORY !== repositoryName || process.env.GITHUB_EVENT_NAME !== "workflow_run") {
     throw new PreflightPlanError("unexpected-workflow-context");
   }
-  const event = JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH, "utf8"));
+  const event = decodeCiEvent(readFileSync(process.env.GITHUB_EVENT_PATH));
   const run = qualifyingPushRun(event);
   if (run === null) throw new PreflightPlanError("invalid-ci-trigger");
   const commandOptions = { encoding: "utf8", timeout: 30_000, stdio: ["ignore", "pipe", "ignore"] };
@@ -73,7 +74,7 @@ async function plan() {
   // Read the exact CI attempt. The marker was emitted by a read-only job on
   // main after testing the source. No artifacts or PR inputs cross this gate.
   const endpoint = `repos/${repositoryName}/actions/runs/${run.id}/attempts/${run.attempt}/jobs?per_page=100`;
-  const response = JSON.parse(execFileSync("gh", ["api", "--hostname", "github.com", endpoint], commandOptions));
+  const response = decodeCiJobs(execFileSync("gh", ["api", "--hostname", "github.com", endpoint], commandOptions));
   if (!Array.isArray(response?.jobs) || response.total_count !== response.jobs.length) {
     throw new PreflightPlanError("incomplete-ci-evidence");
   }
@@ -85,7 +86,7 @@ async function plan() {
   // The workflow_run event can arrive before this run appears in the
   // status-filtered list that Release Readiness uses to qualify a candidate.
   const runsEndpoint = `repos/${repositoryName}/actions/workflows/ci.yml/runs?branch=main&head_sha=${run.sha}&status=success&per_page=100`;
-  await waitForIndexedCiRun(run, () => JSON.parse(execFileSync(
+  await waitForIndexedCiRun(run, () => decodeCiRunPages(execFileSync(
     "gh", ["api", "--hostname", "github.com", "--paginate", "--slurp", runsEndpoint], commandOptions,
   )));
   appendFileSync(process.env.GITHUB_OUTPUT, `source_sha=${run.sha}\nversion=${version}\n`);

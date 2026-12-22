@@ -8,7 +8,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import {
   decodeGradleModule, decodeGradleRelease, decodeNativeManifest, encodeGradleUpdate, encodeNativeManifest,
-} from "./publication_contract/jvm.mjs";
+} from "./publication_contract/records.mjs";
 import { publicationBindings, publicationSchema } from "./generate-publication-contract.mjs";
 import { encodeDocument, encodePanva } from "../tools/panva-goldens/bindings/vector_contract.mjs";
 import { vectorReader, vectorWriter } from "./generate-vector-reader.mjs";
@@ -210,6 +210,6 @@ test("JVM bindings reject unknown records, unsafe keys and cyclic layouts", () =
   ]) {
     const document = structuredClone(protocol);
     mutate(document.file.find(file => "contracts/" + file.name === publicationSchema));
-    assert.throws(() => publicationBindings(document, source, ""), /unreachable publication|invalid JVM/u);
+    assert.throws(() => publicationBindings(document, source, ""), /unreachable publication|invalid publication/u);
   }
 });

@@ -207,3 +207,58 @@ message GradleVersion {
   optional string prefers = 3;
   repeated string rejects = 4;
 }
+
+// GitHub supplies these fields in workflow_run events and Actions API pages.
+// Numeric IDs must survive conversion to the preflight planner without rounding.
+message CiEvent {
+  string action = 1;
+  CiRepository repository = 2;
+  CiRun workflow_run = 3 [json_name = "workflow_run"];
+}
+
+message CiRepository {
+  string full_name = 1 [json_name = "full_name"];
+  bool private = 2;
+  string default_branch = 3 [json_name = "default_branch"];
+  optional string visibility = 4;
+}
+
+message CiHeadRepository {
+  string full_name = 1 [json_name = "full_name"];
+}
+
+message CiRun {
+  uint64 id = 1;
+  uint32 run_attempt = 2 [json_name = "run_attempt"];
+  string head_sha = 3 [json_name = "head_sha"];
+  CiHeadRepository head_repository = 4 [json_name = "head_repository"];
+  string path = 5;
+  string event = 6;
+  string head_branch = 7 [json_name = "head_branch"];
+  string status = 8;
+  string conclusion = 9;
+}
+
+message CiRunsPage {
+  repeated CiRun workflow_runs = 1 [json_name = "workflow_runs"];
+}
+
+message CiJobsPage {
+  uint32 total_count = 1 [json_name = "total_count"];
+  repeated CiJob jobs = 2;
+}
+
+message CiJob {
+  uint64 run_id = 1 [json_name = "run_id"];
+  string head_sha = 2 [json_name = "head_sha"];
+  string name = 3;
+  string status = 4;
+  string conclusion = 5;
+  repeated CiStep steps = 6;
+}
+
+message CiStep {
+  string name = 1;
+  string status = 2;
+  string conclusion = 3;
+}

@@ -7,6 +7,7 @@
 const object = value => value !== null && typeof value === "object" && !Array.isArray(value);
 const text = value => typeof value === "string";
 const boolean = value => typeof value === "boolean";
+const safeId = value => Number.isSafeInteger(value) && value >= 0;
 const uint32 = value => Number.isInteger(value) && value >= 0 && value <= 0xffffffff;
 
 const isNativeLibrary = value => object(value) &&
@@ -62,8 +63,53 @@ const isGradleModule = value => object(value) &&
   Object.hasOwn(value, "component") && isGradleComponent(value["component"]) &&
   (!Object.hasOwn(value, "variants") || (Array.isArray(value["variants"]) && value["variants"].every(isGradleVariant)));
 
+const isCiRepository = value => object(value) &&
+  Object.hasOwn(value, "full_name") && text(value["full_name"]) &&
+  Object.hasOwn(value, "private") && boolean(value["private"]) &&
+  Object.hasOwn(value, "default_branch") && text(value["default_branch"]) &&
+  (!Object.hasOwn(value, "visibility") || text(value["visibility"]));
+
+const isCiHeadRepository = value => object(value) &&
+  Object.hasOwn(value, "full_name") && text(value["full_name"]);
+
+const isCiRun = value => object(value) &&
+  Object.hasOwn(value, "id") && safeId(value["id"]) &&
+  Object.hasOwn(value, "run_attempt") && uint32(value["run_attempt"]) &&
+  Object.hasOwn(value, "head_sha") && text(value["head_sha"]) &&
+  Object.hasOwn(value, "head_repository") && isCiHeadRepository(value["head_repository"]) &&
+  Object.hasOwn(value, "path") && text(value["path"]) &&
+  Object.hasOwn(value, "event") && text(value["event"]) &&
+  Object.hasOwn(value, "head_branch") && text(value["head_branch"]) &&
+  Object.hasOwn(value, "status") && text(value["status"]) &&
+  Object.hasOwn(value, "conclusion") && text(value["conclusion"]);
+
+const isCiEvent = value => object(value) &&
+  Object.hasOwn(value, "action") && text(value["action"]) &&
+  Object.hasOwn(value, "repository") && isCiRepository(value["repository"]) &&
+  Object.hasOwn(value, "workflow_run") && isCiRun(value["workflow_run"]);
+
+const isCiStep = value => object(value) &&
+  Object.hasOwn(value, "name") && text(value["name"]) &&
+  Object.hasOwn(value, "status") && text(value["status"]) &&
+  Object.hasOwn(value, "conclusion") && text(value["conclusion"]);
+
+const isCiJob = value => object(value) &&
+  Object.hasOwn(value, "run_id") && safeId(value["run_id"]) &&
+  Object.hasOwn(value, "head_sha") && text(value["head_sha"]) &&
+  Object.hasOwn(value, "name") && text(value["name"]) &&
+  Object.hasOwn(value, "status") && text(value["status"]) &&
+  Object.hasOwn(value, "conclusion") && text(value["conclusion"]) &&
+  (!Object.hasOwn(value, "steps") || (Array.isArray(value["steps"]) && value["steps"].every(isCiStep)));
+
+const isCiJobsPage = value => object(value) &&
+  Object.hasOwn(value, "total_count") && uint32(value["total_count"]) &&
+  (!Object.hasOwn(value, "jobs") || (Array.isArray(value["jobs"]) && value["jobs"].every(isCiJob)));
+
+const isCiRunsPage = value => object(value) &&
+  (!Object.hasOwn(value, "workflow_runs") || (Array.isArray(value["workflow_runs"]) && value["workflow_runs"].every(isCiRun)));
+
 function checked(value, validate) {
-  if (!validate(value)) throw new TypeError("invalid JVM publication record");
+  if (!validate(value)) throw new TypeError("invalid publication record");
   return value;
 }
 
@@ -87,6 +133,22 @@ export function encodeGradleUpdate(value) {
 
 export function decodeGradleRelease(source) {
   return checked(JSON.parse(source), isGradleRelease);
+}
+
+export function decodeCiEvent(bytes) {
+  const source = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+  return checked(JSON.parse(source), isCiEvent);
+}
+
+export function decodeCiJobs(source) {
+  return checked(JSON.parse(source), isCiJobsPage);
+}
+
+export function decodeCiRunPages(source) {
+  const pages = JSON.parse(source);
+  if (!Array.isArray(pages) || !pages.length) throw new TypeError("missing CI pages");
+  for (const page of pages) checked(page, isCiRunsPage);
+  return pages;
 }
 
 export function decodeGradleModule(bytes) {

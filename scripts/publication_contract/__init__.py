@@ -57,7 +57,7 @@ def privacy_report(findings: list[str] | dict[str, list[str]]) -> str:
 
 
 SCHEMA_PATH = "contracts/reallyme/jose/publication/v1/publication.proto"
-SCHEMA_DIGEST = "004de0f43bef82ad327b4381b7b822f6e037c211d1c4b2e11de29bc5b3a18b69"
+SCHEMA_DIGEST = "b8a78beedec54a6c030f16092d6c7da03e0b4d70992324dd792e4668d51d271f"
 NPM_FILES = (
     "LICENSE",
     "NOTICE",
