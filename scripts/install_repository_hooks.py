@@ -6,7 +6,6 @@
 """Install repository privacy hooks without replacing an existing hook setup."""
 
 from pathlib import Path
-import json
 import os
 import shutil
 import subprocess
@@ -43,10 +42,26 @@ def main() -> int:
         if configured.returncode == 1 and any((hook_directory / name).exists() for name in ("pre-commit", "pre-push")):
             print("Existing default hooks retained; chain the privacy hooks before installation.", file=sys.stderr)
             return 1
-        if destination.is_symlink() or (destination.exists() and not (destination / "installed.json").is_file()):
-            print("Existing local hook directory retained.", file=sys.stderr)
+        if destination.is_symlink():
             return 1
-        if any((destination / name).is_symlink() for name in (".gitignore", "installed.json", "pre-commit", "pre-push", "check_repository_privacy.py")):
+        marker = destination / "installed-v1"
+        legacy = destination / "installed.json"
+        if any(path.is_symlink() for path in (marker, legacy)):
+            return 1
+        # Older installers used only the presence of a regular file to claim
+        # this directory. Leave their marker intact for older worktrees.
+        if destination.exists():
+            ownership = marker if marker.exists() else legacy
+            if not ownership.is_file() or ownership.stat().st_nlink != 1:
+                print("Existing local hook directory retained.", file=sys.stderr)
+                return 1
+            if ownership == marker and marker.stat().st_size != 0:
+                return 1
+        for name in (".gitignore", "pre-commit", "pre-push", "check_repository_privacy.py"):
+            target = destination / name
+            if target.is_symlink() or (target.exists() and not target.is_file()):
+                return 1
+        if (root / ".gitignore").is_symlink():
             return 1
         rules = local_rules((root / ".gitignore").read_bytes())
         if (destination / ".gitignore").is_file():
@@ -64,8 +79,12 @@ def main() -> int:
             temporary.chmod(0o700)
             os.replace(temporary, destination / name)
         policy = BEGIN_LOCAL + b"\n" + "\n".join(sorted(rules)).encode("utf-8") + b"\n" + END_LOCAL + b"\n"
-        (destination / ".gitignore").write_bytes(policy)
-        (destination / "installed.json").write_text(json.dumps({"schema": 1}) + "\n")
+        temporary = destination / ".gitignore.new"
+        with temporary.open("xb") as stream:
+            stream.write(policy)
+        os.replace(temporary, destination / ".gitignore")
+        if not marker.exists():
+            marker.touch(mode=0o600, exist_ok=False)
         # The shared Git directory survives branch switches and is used by all
         # linked worktrees, including older branches without these scripts.
         subprocess.run(["git", "config", "--local", "core.hooksPath", str(destination)], cwd=root, check=True)

@@ -226,6 +226,31 @@ class PrivacyTests(unittest.TestCase):
         head = subprocess.run(["git", "rev-parse", "--verify", "HEAD"], cwd=self.root, capture_output=True)
         self.assertNotEqual(head.returncode, 0)
 
+    def test_reinstallation_preserves_legacy_hook_ownership(self) -> None:
+        directory = self.root / ".git/privacy-hooks"
+        self.assertEqual(self.install_fixture_hooks().returncode, 0)
+        marker = directory / "installed-v1"
+        self.assertEqual(marker.read_bytes(), b"")
+        self.assertFalse((directory / "installed.json").exists())
+        self.assertEqual(self.install_fixture_hooks().returncode, 0)
+        marker.unlink()
+        legacy = self.write(".git/privacy-hooks/installed.json", b'{"schema": 1}\n')
+        self.assertEqual(self.install_fixture_hooks().returncode, 0)
+        self.assertEqual(legacy.read_bytes(), b'{"schema": 1}\n')
+        self.assertEqual(marker.read_bytes(), b"")
+
+    def test_installer_rejects_unowned_and_invalid_hook_directories(self) -> None:
+        existing = self.write(".git/privacy-hooks/pre-commit")
+        self.assertEqual(self.install_fixture_hooks().returncode, 1)
+        for name in ("installed-v1", "installed.json"):
+            marker = existing.parent / name
+            marker.symlink_to(existing)
+            self.assertEqual(self.install_fixture_hooks().returncode, 1)
+            marker.unlink()
+        self.write(".git/privacy-hooks/installed-v1", b"unexpected")
+        self.assertEqual(self.install_fixture_hooks().returncode, 1)
+        self.assertEqual(existing.read_bytes(), b"public fixture\n")
+
     def test_installer_preserves_an_existing_hook_configuration(self) -> None:
         git(self.root, "config", "--local", "core.hooksPath", "existing-hooks")
         self.assertEqual(self.install_fixture_hooks().returncode, 1)
