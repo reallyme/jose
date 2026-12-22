@@ -189,6 +189,7 @@ for (const workflow of ["crates", "swift", "npm", "kotlin-android"]) {
     "Check Gradle and plugin updates", "node scripts/check_gradle_plugin_updates.mjs");
 }
 if (!policyOnlyMode && !generatedFreshnessMode) {
+  run(process.execPath, ["--test", "scripts/generate-descriptor-reader.test.mjs"]);
   runNodeCheck("scripts/check_gradle_plugin_updates.mjs");
 }
 

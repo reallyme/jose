@@ -3,6 +3,7 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+import { readDescriptor } from "./generate-descriptor-reader.mjs";
 import { sdkModels } from "./generate-sdk-models.mjs";
 import { protocolReaders } from "./generate-protocol-readers.mjs";
 import { publicationBindings, publicationSchema } from "./generate-publication-contract.mjs";
@@ -354,8 +355,8 @@ use reallyme_jose_proto::generated::proto::reallyme::jose::v1::JoseErrorReason;
   if (protocol.status !== 0) throw new TypeError("cannot compile JOSE JSON schemas");
   const transport = spawnSync("buf", ["build", "--exclude-source-info", "--as-file-descriptor-set", "-o", "-#format=json"], {cwd: root, encoding: "utf8"});
   if (transport.status !== 0) throw new TypeError("cannot compile JOSE operation schema");
-  const document = JSON.parse(protocol.stdout);
-  const operations = JSON.parse(transport.stdout);
+  const document = readDescriptor(protocol.stdout);
+  const operations = readDescriptor(transport.stdout);
   const files = new Map([
     ...adapterProofs(schema, header),
     ...jwsOwners(schema),

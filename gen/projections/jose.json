@@ -47,7 +47,15 @@
     ],
     [
       "scripts/generate-contract-values.mjs",
-      "05e892b70c722f1ee067ab2d95feb29135ada2b536bf976489c7713a7bff90c5"
+      "f8671bd08184f312a3912a2caee027fa88f742c4908013b71fb9028a3886d055"
+    ],
+    [
+      "scripts/generate-descriptor-input.mjs",
+      "e4b2383bdbb67f5d144aad124cc2a82783ddc0000189ae1bca428907a84b6334"
+    ],
+    [
+      "scripts/generate-descriptor-reader.mjs",
+      "fd0ff50df8b7f65f4e5457fce9ccf3fcee4b9f3d02bb90c32b1b9710e14fa3b2"
     ],
     [
       "scripts/generate-jose-proto.mjs",
