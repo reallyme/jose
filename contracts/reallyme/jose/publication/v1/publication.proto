@@ -6,6 +6,8 @@ syntax = "proto3";
 package reallyme.jose.publication.v1;
 
 import "google/protobuf/descriptor.proto";
+import "google/protobuf/empty.proto";
+import "google/protobuf/struct.proto";
 
 extend google.protobuf.EnumValueOptions {
   repeated string npm_file = 51201;
@@ -15,6 +17,9 @@ extend google.protobuf.EnumValueOptions {
 extend google.protobuf.FieldOptions {
   optional bool flatten_paths = 51203;
   optional bool nullable_json = 51204;
+  optional string cargo_member = 51205;
+  optional bool prepared = 51206;
+  optional bool string_lists = 51207;
 }
 
 // Only exact paths in the reviewed package may pass the npm release check.
@@ -312,4 +317,52 @@ message RegistryWarnings {
   repeated string invalid_categories = 1 [json_name = "invalid_categories"];
   repeated string invalid_badges = 2 [json_name = "invalid_badges"];
   repeated string other = 3;
+}
+
+// The archive records are closed. The crate upload request carries a
+// little-endian length followed by the compact registry metadata document.
+message CrateInventory {
+  uint32 schema = 1;
+  string version = 2;
+  string source_sha = 3;
+  repeated CrateArchive entries = 4;
+}
+
+message CrateArchive {
+  string file = 1;
+  string sha256 = 2;
+  RegistryMetadata metadata = 3;
+}
+
+message RegistryMetadata {
+  string name = 1;
+  string vers = 2 [(cargo_member) = "version"];
+  repeated RegistryDependency deps = 3 [(prepared) = true];
+  google.protobuf.Struct features = 4 [(string_lists) = true];
+  repeated string authors = 5;
+  string description = 6 [(nullable_json) = true];
+  string documentation = 7 [(nullable_json) = true];
+  string homepage = 8 [(nullable_json) = true];
+  string readme = 9 [(prepared) = true];
+  string readme_file = 10 [json_name = "readme_file", (cargo_member) = "readme"];
+  repeated string keywords = 11;
+  repeated string categories = 12;
+  string license = 13 [(nullable_json) = true];
+  google.protobuf.NullValue license_file = 14 [json_name = "license_file"];
+  string repository = 15 [(nullable_json) = true];
+  google.protobuf.Empty badges = 16;
+  google.protobuf.NullValue links = 17;
+  string rust_version = 18 [json_name = "rust_version", (nullable_json) = true];
+}
+
+message RegistryDependency {
+  string name = 1;
+  string version_req = 2 [json_name = "version_req", (cargo_member) = "req"];
+  repeated string features = 3;
+  bool optional = 4;
+  bool default_features = 5 [json_name = "default_features", (cargo_member) = "uses_default_features"];
+  string target = 6 [(nullable_json) = true];
+  string kind = 7 [(prepared) = true];
+  google.protobuf.NullValue registry = 8;
+  string explicit_name_in_toml = 9 [json_name = "explicit_name_in_toml", (cargo_member) = "rename", (nullable_json) = true];
 }

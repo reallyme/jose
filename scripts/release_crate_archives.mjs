@@ -4,7 +4,8 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 import {
-  decodeCargoMetadata, decodeCrateSource, decodeRegistryIndexEntry, decodeRegistryReply,
+  decodeCargoMetadata, decodeCrateInventory, decodeCrateSource, decodeRegistryIndexEntry, decodeRegistryReply,
+  encodeCrateInventory, encodeRegistryMetadata, projectRegistryDependency, projectRegistryMetadata,
 } from "./publication_contract/records.mjs";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -58,46 +59,17 @@ export function registryMetadata(pkg, version, readme) {
       pkg.readme !== "README.md" || pkg.license_file !== null || pkg.links !== null) {
     fail("unsupported-crate-publication-config");
   }
-  return {
-    name: pkg.name,
-    vers: version,
-    deps: pkg.dependencies.map((dep) => {
-      // Cargo omits path for registry dependencies and reports an absolute
-      // path for the workspace dependency that packaging normalizes.
-      const registryDependency = dep.path === undefined && dep.source === registrySource;
-      const workspaceProto = typeof dep.path === "string" && dep.source === null &&
-        pkg.name === "reallyme-jose" && dep.name === "reallyme-jose-proto" && dep.req !== "*";
-      if (dep.registry !== null || (!workspaceProto && !registryDependency)) {
-        fail("unsupported-crate-dependency-source");
-      }
-      return {
-        name: dep.name,
-        version_req: dep.req,
-        features: dep.features,
-        optional: dep.optional,
-        default_features: dep.uses_default_features,
-        target: dep.target,
-        kind: dep.kind ?? "normal",
-        registry: null,
-        explicit_name_in_toml: dep.rename,
-      };
-    }),
-    features: pkg.features,
-    authors: pkg.authors,
-    description: pkg.description,
-    documentation: pkg.documentation,
-    homepage: pkg.homepage,
-    readme,
-    readme_file: pkg.readme,
-    keywords: pkg.keywords,
-    categories: pkg.categories,
-    license: pkg.license,
-    license_file: null,
-    repository: pkg.repository,
-    badges: {},
-    links: null,
-    rust_version: pkg.rust_version,
-  };
+  const deps = pkg.dependencies.map((dep) => {
+    // Packaging normalizes the one versioned workspace edge to crates.io.
+    const registryDependency = dep.path === undefined && dep.source === registrySource;
+    const workspaceProto = typeof dep.path === "string" && dep.source === null &&
+      pkg.name === "reallyme-jose" && dep.name === "reallyme-jose-proto" && dep.req !== "*";
+    if (dep.registry !== null || (!workspaceProto && !registryDependency)) {
+      fail("unsupported-crate-dependency-source");
+    }
+    return projectRegistryDependency(dep, { kind: dep.kind ?? "normal" });
+  });
+  return projectRegistryMetadata(pkg, { deps, readme });
 }
 
 export function assertPackagedDependencies(source, packaged) {
@@ -143,7 +115,7 @@ function seal(input, output, version, sourceSha) {
     copyFileSync(join(input, file), destination, constants.COPYFILE_EXCL);
     if (sha256(readRegular(destination, maxArchiveBytes)) !== digest) fail("archive-copy-mismatch");
   }
-  writeFileSync(join(output, manifestName), JSON.stringify({ schema: 1, version, sourceSha, entries }) + "\n", { flag: "wx" });
+  writeFileSync(join(output, manifestName), encodeCrateInventory({ schema: 1, version, sourceSha, entries }), { flag: "wx" });
 }
 
 export function verifiedArchives(directory, version, sourceSha) {
@@ -152,7 +124,7 @@ export function verifiedArchives(directory, version, sourceSha) {
   if (files.length !== expectedFiles.length || files.some((file) => !expectedFiles.includes(file))) {
     fail("unexpected-artifact-inventory");
   }
-  const record = JSON.parse(readRegular(join(directory, manifestName), maxMetadataBytes));
+  const record = decodeCrateInventory(readRegular(join(directory, manifestName), maxMetadataBytes));
   if (record?.schema !== 1 || record.version !== version || record.sourceSha !== sourceSha ||
       !Array.isArray(record.entries) || record.entries.length !== packages.length) {
     fail("artifact-release-identity-mismatch");
@@ -172,7 +144,7 @@ export function verifiedArchives(directory, version, sourceSha) {
 }
 
 export function registryRequestBody(metadata, archive) {
-  const json = Buffer.from(JSON.stringify(metadata), "utf8");
+  const json = Buffer.from(encodeRegistryMetadata(metadata), "utf8");
   if (json.length > maxMetadataBytes || archive.length === 0 || archive.length > maxArchiveBytes) {
     fail("registry-request-size");
   }

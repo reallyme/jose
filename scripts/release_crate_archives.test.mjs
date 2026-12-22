@@ -11,7 +11,8 @@ import { join } from "node:path";
 import { test } from "node:test";
 
 import {
-  decodeCargoMetadata, decodeCrateSource, decodeRegistryIndexEntry, decodeRegistryReply,
+  decodeCargoMetadata, decodeCrateInventory, decodeCrateSource, decodeRegistryIndexEntry, decodeRegistryReply,
+  encodeCrateInventory, encodeRegistryMetadata,
 } from "./publication_contract/records.mjs";
 import { assertPackagedDependencies, publishArchives, registryMetadata, registryRequestBody, validateUploadResponse, verifiedArchives } from "./release_crate_archives.mjs";
 
@@ -26,7 +27,11 @@ const archives = packages.map((name) => {
   const bytes = fixtureArchive(name);
   return {
     file: `${name}-${version}.crate`,
-    metadata: { name, vers: version },
+    metadata: {
+      name, vers: version, deps: [], features: { default: [] }, authors: [], description: "fixture",
+      documentation: null, homepage: null, readme: "fixture", readme_file: "README.md", keywords: [],
+      categories: [], license: "MIT", license_file: null, repository: null, badges: {}, links: null, rust_version: null,
+    },
     sha256: createHash("sha256").update(bytes).digest("hex"),
     bytes,
   };
@@ -209,4 +214,23 @@ test("registry replies, index entries and source revisions are checked before us
   assert.throws(() => decodeRegistryReply(JSON.stringify({ warnings: { other: [1] } })), TypeError);
   const rejected = decodeRegistryReply(JSON.stringify({ errors: [{}] }));
   assert.throws(() => validateUploadResponse(rejected), { message: "registry-upload-rejected" });
+});
+
+test("archive and upload records require the exact registry shape", () => {
+  const entries = archives.map(({ file, sha256, metadata }) => ({ file, sha256, metadata }));
+  const inventory = { schema: 1, version, sourceSha: source, entries };
+  const encoded = encodeCrateInventory(inventory);
+  assert.equal(encoded, JSON.stringify(inventory) + "\n");
+  assert.deepEqual(decodeCrateInventory(Buffer.from(encoded)), inventory);
+  assert.throws(() => decodeCrateInventory(Buffer.from(encoded.replace("{", '{"schema":1,'))), TypeError);
+  const { metadata } = entries[0];
+  assert.equal(encodeRegistryMetadata(metadata), JSON.stringify(metadata));
+  for (const changed of [
+    { ...metadata, extra: true }, { ...metadata, links: "native" }, { ...metadata, name: undefined },
+    { ...metadata, features: { default: [1] } }, { ...metadata, badges: { unreviewed: true } },
+    { ...metadata, deps: [{ name: "incomplete" }] }, { ...metadata, authors: Array(1) },
+  ]) {
+    assert.throws(() => encodeRegistryMetadata(changed), TypeError);
+    assert.throws(() => encodeCrateInventory({ ...inventory, entries: [{ ...entries[0], metadata: changed }] }), TypeError);
+  }
 });

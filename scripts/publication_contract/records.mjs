@@ -5,7 +5,10 @@
 // Derived from the protobuf contract. Change the schema and regenerate.
 
 const object = value => value !== null && typeof value === "object" && !Array.isArray(value);
+const isNull = value => value === null;
+const emptyObject = value => object(value) && Object.keys(value).length === 0;
 const text = value => typeof value === "string";
+const stringLists = value => object(value) && Object.values(value).every(list => Array.isArray(list) && list.every(text));
 const boolean = value => typeof value === "boolean";
 const safeId = value => Number.isSafeInteger(value) && value >= 0;
 const uint32 = value => Number.isInteger(value) && value >= 0 && value <= 0xffffffff;
@@ -29,6 +32,52 @@ const isGradleUpdate = value => object(value) &&
   Object.hasOwn(value, "plugin") && text(value["plugin"]) &&
   Object.hasOwn(value, "current") && text(value["current"]) &&
   Object.hasOwn(value, "latest") && text(value["latest"]);
+
+const isRegistryDependency = value => object(value) &&
+  Object.keys(value).length === 9 &&
+  Object.hasOwn(value, "name") && text(value["name"]) &&
+  Object.hasOwn(value, "version_req") && text(value["version_req"]) &&
+  Object.hasOwn(value, "features") && (Array.isArray(value["features"]) && value["features"].every(text)) &&
+  Object.hasOwn(value, "optional") && boolean(value["optional"]) &&
+  Object.hasOwn(value, "default_features") && boolean(value["default_features"]) &&
+  Object.hasOwn(value, "target") && (value["target"] === null || text(value["target"])) &&
+  Object.hasOwn(value, "kind") && text(value["kind"]) &&
+  Object.hasOwn(value, "registry") && isNull(value["registry"]) &&
+  Object.hasOwn(value, "explicit_name_in_toml") && (value["explicit_name_in_toml"] === null || text(value["explicit_name_in_toml"]));
+
+const isRegistryMetadata = value => object(value) &&
+  Object.keys(value).length === 18 &&
+  Object.hasOwn(value, "name") && text(value["name"]) &&
+  Object.hasOwn(value, "vers") && text(value["vers"]) &&
+  Object.hasOwn(value, "deps") && (Array.isArray(value["deps"]) && value["deps"].every(isRegistryDependency)) &&
+  Object.hasOwn(value, "features") && stringLists(value["features"]) &&
+  Object.hasOwn(value, "authors") && (Array.isArray(value["authors"]) && value["authors"].every(text)) &&
+  Object.hasOwn(value, "description") && (value["description"] === null || text(value["description"])) &&
+  Object.hasOwn(value, "documentation") && (value["documentation"] === null || text(value["documentation"])) &&
+  Object.hasOwn(value, "homepage") && (value["homepage"] === null || text(value["homepage"])) &&
+  Object.hasOwn(value, "readme") && text(value["readme"]) &&
+  Object.hasOwn(value, "readme_file") && text(value["readme_file"]) &&
+  Object.hasOwn(value, "keywords") && (Array.isArray(value["keywords"]) && value["keywords"].every(text)) &&
+  Object.hasOwn(value, "categories") && (Array.isArray(value["categories"]) && value["categories"].every(text)) &&
+  Object.hasOwn(value, "license") && (value["license"] === null || text(value["license"])) &&
+  Object.hasOwn(value, "license_file") && isNull(value["license_file"]) &&
+  Object.hasOwn(value, "repository") && (value["repository"] === null || text(value["repository"])) &&
+  Object.hasOwn(value, "badges") && emptyObject(value["badges"]) &&
+  Object.hasOwn(value, "links") && isNull(value["links"]) &&
+  Object.hasOwn(value, "rust_version") && (value["rust_version"] === null || text(value["rust_version"]));
+
+const isCrateArchive = value => object(value) &&
+  Object.keys(value).length === 3 &&
+  Object.hasOwn(value, "file") && text(value["file"]) &&
+  Object.hasOwn(value, "sha256") && text(value["sha256"]) &&
+  Object.hasOwn(value, "metadata") && isRegistryMetadata(value["metadata"]);
+
+const isCrateInventory = value => object(value) &&
+  Object.keys(value).length === 4 &&
+  Object.hasOwn(value, "schema") && uint32(value["schema"]) &&
+  Object.hasOwn(value, "version") && text(value["version"]) &&
+  Object.hasOwn(value, "sourceSha") && text(value["sourceSha"]) &&
+  Object.hasOwn(value, "entries") && (Array.isArray(value["entries"]) && value["entries"].every(isCrateArchive));
 
 const isGradleRelease = value => object(value) &&
   Object.hasOwn(value, "version") && text(value["version"]) &&
@@ -153,10 +202,16 @@ function checked(value, validate) {
   return value;
 }
 
+// Sparse arrays and custom serializers can change shape during encoding.
+// Check the document that actually crosses the publication boundary.
+function encode(value, validate, indentation) {
+  const encoded = JSON.stringify(checked(value, validate), null, indentation);
+  checked(JSON.parse(encoded), validate);
+  return encoded;
+}
+
 export function encodeNativeManifest(value) {
-  const encoded = JSON.stringify(checked(value, isNativeManifest), null, 2);
-  checked(JSON.parse(encoded), isNativeManifest);
-  return encoded + "\n";
+  return encode(value, isNativeManifest, 2) + "\n";
 }
 
 export function decodeNativeManifest(bytes) {
@@ -168,7 +223,7 @@ export function decodeNativeManifest(bytes) {
 }
 
 export function encodeGradleUpdate(value) {
-  return JSON.stringify(checked(value, isGradleUpdate));
+  return encode(value, isGradleUpdate);
 }
 
 export function decodeGradleRelease(source) {
@@ -189,6 +244,59 @@ export function decodeCiRunPages(source) {
   if (!Array.isArray(pages) || !pages.length) throw new TypeError("missing CI pages");
   for (const page of pages) checked(page, isCiRunsPage);
   return pages;
+}
+
+export function projectRegistryMetadata(cargo, prepared) {
+  return {
+    name: cargo.name,
+    vers: cargo.version,
+    deps: prepared.deps,
+    features: cargo.features,
+    authors: cargo.authors,
+    description: cargo.description,
+    documentation: cargo.documentation,
+    homepage: cargo.homepage,
+    readme: prepared.readme,
+    readme_file: cargo.readme,
+    keywords: cargo.keywords,
+    categories: cargo.categories,
+    license: cargo.license,
+    license_file: null,
+    repository: cargo.repository,
+    badges: {},
+    links: null,
+    rust_version: cargo.rust_version,
+  };
+}
+
+export function projectRegistryDependency(cargo, prepared) {
+  return {
+    name: cargo.name,
+    version_req: cargo.req,
+    features: cargo.features,
+    optional: cargo.optional,
+    default_features: cargo.uses_default_features,
+    target: cargo.target,
+    kind: prepared.kind,
+    registry: null,
+    explicit_name_in_toml: cargo.rename,
+  };
+}
+
+export function encodeRegistryMetadata(value) {
+  return encode(value, isRegistryMetadata);
+}
+
+export function encodeCrateInventory(value) {
+  return encode(value, isCrateInventory) + "\n";
+}
+
+export function decodeCrateInventory(bytes) {
+  const source = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bytes);
+  const value = JSON.parse(source);
+  const encoded = encodeCrateInventory(value);
+  if (source !== encoded && source !== encoded.slice(0, -1)) throw new TypeError("noncanonical crate inventory");
+  return value;
 }
 
 export function decodeCargoMetadata(source) {

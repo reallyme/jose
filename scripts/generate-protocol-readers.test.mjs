@@ -213,3 +213,19 @@ test("JVM bindings reject unknown records, unsafe keys and cyclic layouts", () =
     assert.throws(() => publicationBindings(document, source, ""), /unreachable publication|invalid publication/u);
   }
 });
+
+test("Cargo projections reject unbound accessors and incompatible JSON representations", () => {
+  const source = readFileSync(new URL(publicationSchema, root));
+  for (const [name, key, option, value] of [
+    ["RegistryMetadata", "vers", "cargo_member", "version.extra"],
+    ["RegistryMetadata", "deps", "cargo_member", "dependencies"],
+    ["RegistryMetadata", "name", "string_lists", true],
+    ["RegistryDependency", "optional", "nullable_json", true],
+  ]) {
+    const document = structuredClone(protocol);
+    const file = document.file.find(item => "contracts/" + item.name === publicationSchema);
+    const field = file.messageType.find(item => item.name === name).field.find(item => item.name === key);
+    field.options = { ...field.options, [`[${file.package}.${option}]`]: value };
+    assert.throws(() => publicationBindings(document, source, ""), /invalid Cargo|invalid nullable|invalid string list/u);
+  }
+});

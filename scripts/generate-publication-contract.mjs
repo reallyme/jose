@@ -218,6 +218,29 @@ def decode_batch(raw: bytes) -> object:
 `;
 }
 
+// Cargo metadata and registry requests use different field names. Project
+// only schema-declared members. Prepared values come from release checks.
+function cargoProjection(message) {
+  const rows = message.field.map(field => {
+    const member = field.options?.[`[${namespace}.cargo_member]`];
+    const prepared = field.options?.[`[${namespace}.prepared]`];
+    const source = member ?? field.name;
+    if (typeof source !== "string" || !/^[a-z][a-z0-9_]*$/u.test(source) ||
+        !/^[a-z][a-z0-9_]*$/u.test(field.jsonName) || (prepared && member !== undefined)) {
+      throw new TypeError("invalid Cargo projection");
+    }
+    let value = (prepared ? "prepared." : "cargo.") + source;
+    if (field.typeName === ".google.protobuf.NullValue") value = "null";
+    if (field.typeName === ".google.protobuf.Empty") value = "{}";
+    return `    ${field.jsonName}: ${value},`;
+  });
+  return `export function project${message.name}(cargo, prepared) {
+  return {
+${rows.join("\n")}
+  };
+}`;
+}
+
 // Emit validators only for the records reachable from publication roots.
 // External records may include other fields. Locally produced records are closed.
 function publicationRecords(file, header) {
@@ -239,6 +262,14 @@ function publicationRecords(file, header) {
       if (field.type === "TYPE_MESSAGE" && field.typeName?.startsWith("." + namespace + ".")) {
         check = record(field.typeName.slice(namespace.length + 2), closed, [...stack, name]);
       }
+      if (field.type === "TYPE_ENUM" && field.typeName === ".google.protobuf.NullValue") check = "isNull";
+      if (field.type === "TYPE_MESSAGE" && field.typeName === ".google.protobuf.Empty") check = "emptyObject";
+      if (field.options?.[`[${namespace}.string_lists]`]) {
+        if (field.type !== "TYPE_MESSAGE" || field.typeName !== ".google.protobuf.Struct") {
+          throw new TypeError("invalid string list table");
+        }
+        check = "stringLists";
+      }
       if (!check) throw new TypeError("unsupported publication field");
       const repeated = field.label === "LABEL_REPEATED";
       if (closed && field.proto3Optional) throw new TypeError("optional field in closed publication record");
@@ -258,7 +289,7 @@ function publicationRecords(file, header) {
     validators.set(fn, definition);
     return fn;
   }
-  for (const name of ["NativeManifest", "GradleUpdate"]) record(name, true);
+  for (const name of ["NativeManifest", "GradleUpdate", "CrateInventory"]) record(name, true);
   for (const name of ["GradleRelease", "GradleModule", "CiEvent", "CiJobsPage", "CiRunsPage"]) record(name, false);
   for (const name of ["CargoMetadata", "CrateSource", "RegistryIndexEntry", "RegistryReply"]) record(name, false);
   for (const name of messages.keys()) {
@@ -267,7 +298,10 @@ function publicationRecords(file, header) {
     }
   }
   return header + `const object = value => value !== null && typeof value === "object" && !Array.isArray(value);
+const isNull = value => value === null;
+const emptyObject = value => object(value) && Object.keys(value).length === 0;
 const text = value => typeof value === "string";
+const stringLists = value => object(value) && Object.values(value).every(list => Array.isArray(list) && list.every(text));
 const boolean = value => typeof value === "boolean";
 const safeId = value => Number.isSafeInteger(value) && value >= 0;
 const uint32 = value => Number.isInteger(value) && value >= 0 && value <= 0xffffffff;
@@ -279,10 +313,16 @@ function checked(value, validate) {
   return value;
 }
 
+// Sparse arrays and custom serializers can change shape during encoding.
+// Check the document that actually crosses the publication boundary.
+function encode(value, validate, indentation) {
+  const encoded = JSON.stringify(checked(value, validate), null, indentation);
+  checked(JSON.parse(encoded), validate);
+  return encoded;
+}
+
 export function encodeNativeManifest(value) {
-  const encoded = JSON.stringify(checked(value, isNativeManifest), null, 2);
-  checked(JSON.parse(encoded), isNativeManifest);
-  return encoded + "\\n";
+  return encode(value, isNativeManifest, 2) + "\\n";
 }
 
 export function decodeNativeManifest(bytes) {
@@ -294,7 +334,7 @@ export function decodeNativeManifest(bytes) {
 }
 
 export function encodeGradleUpdate(value) {
-  return JSON.stringify(checked(value, isGradleUpdate));
+  return encode(value, isGradleUpdate);
 }
 
 export function decodeGradleRelease(source) {
@@ -315,6 +355,26 @@ export function decodeCiRunPages(source) {
   if (!Array.isArray(pages) || !pages.length) throw new TypeError("missing CI pages");
   for (const page of pages) checked(page, isCiRunsPage);
   return pages;
+}
+
+${cargoProjection(messages.get("RegistryMetadata"))}
+
+${cargoProjection(messages.get("RegistryDependency"))}
+
+export function encodeRegistryMetadata(value) {
+  return encode(value, isRegistryMetadata);
+}
+
+export function encodeCrateInventory(value) {
+  return encode(value, isCrateInventory) + "\\n";
+}
+
+export function decodeCrateInventory(bytes) {
+  const source = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bytes);
+  const value = JSON.parse(source);
+  const encoded = encodeCrateInventory(value);
+  if (source !== encoded && source !== encoded.slice(0, -1)) throw new TypeError("noncanonical crate inventory");
+  return value;
 }
 
 export function decodeCargoMetadata(source) {
