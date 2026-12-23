@@ -142,7 +142,7 @@ function checkGradleLock(directory, coordinate, floor) {
 
 const npmPackageVersion = crateVersion;
 run(process.execPath, ["scripts/verify_sdk_release_version.mjs", crateVersion]);
-const releaseReadinessCommit = "fe35fcabd9fa5ac41cd65588bc1dff71e8be2c74";
+const releaseReadinessCommit = "c493a43b743d8a6439a7eb5a2776cab0fafb6410";
 const releaseReadinessCommand = "node .release-readiness/scripts/run-consumer-check.mjs";
 const releaseRust = "1.100.1";
 const minimumRust = "1.100.0";

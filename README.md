@@ -117,7 +117,7 @@ contract, which defines public operations, policies, algorithms, errors, and
 limits. Native and generated APIs share semantic implementations.
 
 CI pins the release-readiness v0.10.0 checkout at
-`fe35fcabd9fa5ac41cd65588bc1dff71e8be2c74`. The separately pinned
+`c493a43b743d8a6439a7eb5a2776cab0fafb6410`. The separately pinned
 `prepare-readiness` action verifies the generator inputs and installs the
 approved tools outside the checkout. The checker regenerates the bindings
 and compares the complete output inventory and bytes. Missing evidence or
@@ -137,7 +137,7 @@ tools="$(mktemp -d)"
 GITHUB_REPOSITORY=reallyme/jose RUNNER_TEMP="$tools" GITHUB_ENV="$tools/environment" \
   bash ../release-readiness/.github/actions/prepare-readiness/prepare.sh
 while IFS= read -r setting; do export "$setting"; done < "$tools/environment"
-node .release-readiness/scripts/run-consumer-check.mjs
+RELEASE_READINESS_PUBLIC_REPO=true node .release-readiness/scripts/run-consumer-check.mjs
 ```
 
 Package preflight checks dependency ranges in the staged publication, along
