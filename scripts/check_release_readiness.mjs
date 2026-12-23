@@ -60,7 +60,7 @@ const assertRawContains = (path, needle, description) => {
   }
 };
 
-assertReallyMeReleasePackagePolicy({ version: "0.9.24" });
+assertReallyMeReleasePackagePolicy({ version: "0.10.0" });
 assertWorkflowActionsPinned();
 const sdkDependencyPreflights = ".github/workflows/sdk-dependency-preflights.yml";
 assertWorkflowPermissionsPolicy({
@@ -142,7 +142,7 @@ function checkGradleLock(directory, coordinate, floor) {
 
 const npmPackageVersion = crateVersion;
 run(process.execPath, ["scripts/verify_sdk_release_version.mjs", crateVersion]);
-const releaseReadinessCommit = "bbc691f2c24b5356796f7f6dde605376b3c783ce";
+const releaseReadinessCommit = "63277c04fdd26e291052ab21604d0adc7dec1160";
 const releaseReadinessCommand = "node .release-readiness/scripts/run-consumer-check.mjs";
 const releaseRust = "1.100.1";
 const minimumRust = "1.100.0";
