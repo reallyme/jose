@@ -116,15 +116,30 @@ exist in the registry. Both supported runtime lanes include the generated
 contract, which defines public operations, policies, algorithms, errors, and
 limits. Native and generated APIs share semantic implementations.
 
-Release and CI validation use the immutable upstream-pinned readiness core and
-audit the published dependency graph with:
+CI pins the release-readiness v0.10.0 checkout at
+`fe35fcabd9fa5ac41cd65588bc1dff71e8be2c74`. The separately pinned
+`prepare-readiness` action verifies the generator inputs and installs the
+approved tools outside the checkout. The checker regenerates the bindings
+and compares the complete output inventory and bytes. Missing evidence or
+a mismatch blocks release.
 
-```sh
+For local checks, use Node 26 and the same checker revision in
+`.release-readiness`. Check out the action revision pinned in
+`.github/workflows/readiness.yml` separately at `../release-readiness`.
+Run the following from the JOSE root in Bash on macOS arm64 or Linux x86-64
+with Swift 6.2 or later and rustup installed. Keep the temporary directory
+until the checks finish.
+
+```bash
+set -euo pipefail
+npm ci --prefix .release-readiness --include=dev --ignore-scripts --no-audit --no-fund
+tools="$(mktemp -d)"
+GITHUB_REPOSITORY=reallyme/jose RUNNER_TEMP="$tools" GITHUB_ENV="$tools/environment" \
+  bash ../release-readiness/.github/actions/prepare-readiness/prepare.sh
+while IFS= read -r setting; do export "$setting"; done < "$tools/environment"
 node .release-readiness/scripts/run-consumer-check.mjs
 ```
 
-The `.release-readiness` checkout is pinned to commit
-`bbc691f2c24b5356796f7f6dde605376b3c783ce` (release v0.9.24) before execution.
 Package preflight checks dependency ranges in the staged publication, along
 with dependency freshness, security advisories, and CI action and tool pins.
 With cargo-audit 0.23.0 and cargo-outdated 0.20.0 installed, run the freshness
@@ -134,13 +149,12 @@ check locally before preparing a candidate:
 node .release-readiness/scripts/run-consumer-check.mjs --check-dependencies
 ```
 
-With that revision checked out alongside JOSE, check the public CI wiring and
-generated bindings locally:
+In the same shell, check the public CI wiring and generated bindings locally.
 
 ```sh
-RELEASE_READINESS_PUBLIC_REPO=true node ../release-readiness/scripts/run-consumer-check.mjs --check-workflows
+RELEASE_READINESS_PUBLIC_REPO=true node .release-readiness/scripts/run-consumer-check.mjs --check-workflows
 RELEASE_READINESS_PUBLIC_REPO=true RELEASE_VERSION=0.10.0 \
-  node ../release-readiness/scripts/run-consumer-check.mjs \
+  node .release-readiness/scripts/run-consumer-check.mjs \
   --generated-freshness --release-packages --policy-only
 ```
 
