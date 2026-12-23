@@ -47,26 +47,11 @@ jobs:
         with:
           toolchain: ${{ env.NIGHTLY_TOOLCHAIN }}
 
-      - name: Cache Cargo
-        # Ignored files remain local; remote build caches are disabled.
-        if: false
-        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-
       - name: Install cargo-fuzz
         run: cargo install cargo-fuzz --version "$CARGO_FUZZ_VERSION" --locked
 
       - name: Verify fuzz lockfile is current
         run: cargo metadata --manifest-path fuzz/Cargo.toml --locked --format-version 1 > /dev/null
-
-      - name: Restore and persist fuzz corpus
-        # Ignored files remain local; remote build caches are disabled.
-        if: false
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: fuzz/corpus/${{ matrix.target }}
-          key: fuzz-corpus-v1-${{ runner.os }}-${{ matrix.target }}-${{ github.run_id }}
-          restore-keys: |
-            fuzz-corpus-v1-${{ runner.os }}-${{ matrix.target }}-
 
       - name: Run time-boxed fuzz target
         run: >-

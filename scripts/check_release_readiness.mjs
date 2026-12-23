@@ -213,6 +213,9 @@ assertNodeWorkflowJobsPinNode({ nodeVersion: "26" });
 for (const path of listFiles(".github/workflows").filter((file) => /\.ya?ml$/u.test(file))) {
   // The pinned setup must precede each command on the same execution path.
   const steps = extractWorkflowSteps(path);
+  if (steps.some(({ uses }) => /^(?:actions\/cache|swatinem\/rust-cache)(?:@|\/)/iu.test(uses ?? ""))) {
+    fail(`${path} must not use shared remote caches`);
+  }
   const lines = readText(path).split(/\r?\n/u);
   for (const tool of steps.filter(({ run: command }) => /\b(?:node|npm|npx|pnpm|yarn|corepack|bun)\b/u.test(command ?? ""))) {
     const setup = steps.find((step) => step.job === tool.job && step.index < tool.index &&
@@ -2160,8 +2163,14 @@ for (const path of [".github/workflows/fuzz-ci.yml", ".github/workflows/fuzz.yml
   assertContains(path, "cargo metadata --manifest-path fuzz/Cargo.toml --locked --format-version 1");
 }
 assertContains(".github/workflows/fuzz-ci.yml", "git diff --exit-code -- fuzz/Cargo.lock");
-assertContains(".github/workflows/fuzz.yml", "Restore and persist fuzz corpus");
-assertContains(".github/workflows/fuzz.yml", "actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9");
+// Each scheduled target starts from its reviewed corpus in the checkout.
+assertWorkflowRunStep(
+  ".github/workflows/fuzz.yml",
+  "Run time-boxed fuzz target",
+  'cargo +nightly-2026-09-15 fuzz run ${{ matrix.target }} -- ' +
+    '-dict=fuzz/dictionaries/jose.dict -max_total_time="$FUZZ_MAX_TOTAL_TIME_SECONDS" -rss_limit_mb=4096',
+  "scheduled",
+);
 assertContains(
   ".github/workflows/fuzz.yml",
   "actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9",
@@ -2206,8 +2215,8 @@ for (const seed of [
   "fuzz/corpus/operation_response/valid-jws-verify-v1-hex",
   "fuzz/corpus/ffi_operation/json-missing-operation",
 ]) {
-  if (!listFiles("fuzz/corpus").includes(seed)) {
-    fail(`${seed} is missing from the fuzz seed corpus`);
+  if (!loadTrackedFiles().has(seed) || readText(seed).length === 0) {
+    fail(`${seed} must be a tracked, nonempty fuzz seed`);
   }
 }
 assertContains("tools/vector-audit/src/cases.rs", "decrypt_jwe_with_cek(case, compact, &derived_cek)");
