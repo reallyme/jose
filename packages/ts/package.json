@@ -57,7 +57,7 @@
     "@reallyme/crypto": "^0.6.0"
   },
   "devDependencies": {
-    "@reallyme/codec": "^0.5.1",
+    "@reallyme/codec": "^0.5.2",
     "typescript": "7.1.2"
   },
   "engines": {

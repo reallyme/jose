@@ -2723,15 +2723,15 @@
             <sha256 value="ac8f53d9a785b95e35e2197b21528565a1400ace871a08d7ff217db07fbb68dd" origin="Maven Central SHA-256"/>
          </artifact>
       </component>
-      <component group="me.really" name="codec-android" version="0.5.1">
-         <artifact name="codec-android-0.5.1.aar">
-            <sha256 value="2f168059f020a8b3ab3a56f6c3316670f200aa141223db47d3fa93ecc9dae963" origin="Verified against Codec 0.5.1 package preflight"/>
+      <component group="me.really" name="codec-android" version="0.5.2">
+         <artifact name="codec-android-0.5.2.aar">
+            <sha256 value="cfc0c5e71682602b34c00e1b6f394b3f3f3cad3dbee07aa706779e94a08eb065" origin="Maven Central SHA-256"/>
          </artifact>
-         <artifact name="codec-android-0.5.1.module">
-            <sha256 value="a219a5f73504baa3e698adbb4a7052a533a53e3e8c3813349bb98956268989a0" origin="Verified against Codec 0.5.1 package preflight"/>
+         <artifact name="codec-android-0.5.2.module">
+            <sha256 value="700125283c8633cfa23a9b82a9712338c64ad5a55bd561bcf106664e088efb31" origin="Maven Central SHA-256"/>
          </artifact>
-         <artifact name="codec-android-0.5.1.pom">
-            <sha256 value="9d07a3cbb3613323a4d67c2d4f4f21f9add1c6b85b5a3c5da4116fda07d00f76" origin="Verified against Codec 0.5.1 package preflight"/>
+         <artifact name="codec-android-0.5.2.pom">
+            <sha256 value="b372baf5a10eecfc589ac46a8a6d34018a1ccfc99939bf4a430f2484da40b878" origin="Maven Central SHA-256"/>
          </artifact>
       </component>
       <component group="me.really" name="crypto-android" version="0.5.1">

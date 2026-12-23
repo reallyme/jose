@@ -107,7 +107,7 @@ const crateVersion = "0.10.0";
 const protoCrateVersion = crateVersion;
 const buffaVersion = "0.1.5";
 const cryptoVersion = "0.6.0";
-const codecVersion = "0.5.1";
+const codecVersion = "0.5.2";
 const protobufEsVersion = "2.17.0";
 const protobufJvmVersion = "4.37.0";
 const protobufSwiftVersion = "1.44.0";
@@ -423,7 +423,8 @@ for (const [name, section, baseline] of [
 for (const [directory, suffix] of [["packages/kotlin", ""], ["packages/kotlin-android", "-android"]]) {
   const crypto = `me.really:crypto${suffix}`;
   checkGradleLock(directory, crypto, gradleFloor(directory, crypto, "implementation", cryptoVersion));
-  checkGradleLock(directory, `me.really:codec${suffix}`, codecVersion);
+  const codec = `me.really:codec${suffix}`;
+  checkGradleLock(directory, codec, gradleFloor(directory, codec, "implementation", codecVersion));
   for (const artifact of ["protobuf-javalite", "protobuf-kotlin-lite"]) {
     const coordinate = `com.google.protobuf:${artifact}`;
     checkGradleLock(directory, coordinate, gradleFloor(directory, coordinate, "api", protobufJvmVersion));

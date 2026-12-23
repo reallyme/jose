@@ -385,6 +385,9 @@ tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach 
 
 dependencies {
     // Strict bounds survive Gradle conflict resolution and publish as Maven ranges.
+    constraints {
+        implementation("me.really:codec-android") { version { strictly("[0.5.2,0.6.0)") } }
+    }
     implementation("me.really:crypto-android") { version { strictly("[0.6.0,0.7.0)") } }
     api("com.google.protobuf:protobuf-javalite") { version { strictly("[4.37.0,5.0.0)") } }
     api("com.google.protobuf:protobuf-kotlin-lite") { version { strictly("[4.37.0,5.0.0)") } }

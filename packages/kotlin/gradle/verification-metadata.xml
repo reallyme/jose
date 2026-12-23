@@ -924,15 +924,15 @@
             <sha256 value="d16829596dbb452549492195b59130bf462b663ee6ca9d603055266786fd4fd3" origin="Maven Central SHA-256"/>
          </artifact>
       </component>
-      <component group="me.really" name="codec" version="0.5.1">
-         <artifact name="codec-0.5.1.jar">
-            <sha256 value="852d3c1baf0ea557b82c0f4476420de83e71f1a68959b67de993b6def3615182" origin="Verified against Codec 0.5.1 package preflight"/>
+      <component group="me.really" name="codec" version="0.5.2">
+         <artifact name="codec-0.5.2.jar">
+            <sha256 value="4221faf32ad9686e7a86305819b308f4d92ea98d8ae0f655431fbc0cb54c0323" origin="Maven Central SHA-256"/>
          </artifact>
-         <artifact name="codec-0.5.1.module">
-            <sha256 value="f01d5a83dde6e538cf8d4cdaeebdddccc273d5ae3c250e2e952fe0603aed09f1" origin="Verified against Codec 0.5.1 package preflight"/>
+         <artifact name="codec-0.5.2.module">
+            <sha256 value="e66e59ad4089b7358d3767a4eeaa753bd8fb7fcd03b021054f5c2a75dc76eca0" origin="Maven Central SHA-256"/>
          </artifact>
-         <artifact name="codec-0.5.1.pom">
-            <sha256 value="e02067230c0dffd0d1229c043d9e916123f567e599f98b78e1e50769ea381032" origin="Verified against Codec 0.5.1 package preflight"/>
+         <artifact name="codec-0.5.2.pom">
+            <sha256 value="1b6222018e32bddbdf56128bb28a12c21026a93987dd0a3fc964cc70d9fe150d" origin="Maven Central SHA-256"/>
          </artifact>
       </component>
       <component group="me.really" name="crypto" version="0.5.1">
