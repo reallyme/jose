@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
@@ -30,4 +30,18 @@ test("publication boundary rejects malformed arguments", () => {
     assert.throws(() => assertPublicationPaths(value), { code: "publication-privacy-rejected" });
   }
   assert.throws(() => assertPublicationPrivacy(""), { code: "publication-privacy-rejected" });
+});
+
+test("publication checks leave generated Python modules free of bytecode", (t) => {
+  const cache = mkdtempSync(join(tmpdir(), "publication-bytecode-"));
+  const previous = process.env.PYTHONPYCACHEPREFIX;
+  t.after(() => {
+    if (previous === undefined) delete process.env.PYTHONPYCACHEPREFIX;
+    else process.env.PYTHONPYCACHEPREFIX = previous;
+    rmSync(cache, { recursive: true, force: true });
+  });
+  process.env.PYTHONPYCACHEPREFIX = cache;
+  assertPublicationPaths(["src/lib.rs"], { prefix: "crates/jose" });
+  assert.throws(() => assertPublicationPaths(["AGENTS.md"]), { code: "publication-privacy-rejected" });
+  assert.deepEqual(readdirSync(cache), []);
 });

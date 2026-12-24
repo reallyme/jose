@@ -27,7 +27,8 @@ export class PublicationPrivacyError extends Error {
 function check(script, args, input) {
   const temporary = mkdtempSync(join(tmpdir(), "publication-policy-"));
   try {
-    execFileSync(python, [resolve(root, "scripts", script), ...args], {
+    // Privacy checks import generated modules whose directories must contain only tracked files.
+    execFileSync(python, ["-B", resolve(root, "scripts", script), ...args], {
       cwd: root,
       input,
       stdio: ["pipe", "pipe", "pipe"],
