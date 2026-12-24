@@ -117,7 +117,7 @@ contract, which defines public operations, policies, algorithms, errors, and
 limits. Native and generated APIs share semantic implementations.
 
 CI pins the release-readiness v0.10.0 checkout at
-`c493a43b743d8a6439a7eb5a2776cab0fafb6410`. The separately pinned
+`b7bc41f74617317ea398a028d59b75fcbf16932d`. The separately pinned
 `prepare-readiness` action verifies the generator inputs and installs the
 approved tools outside the checkout. The checker regenerates the bindings
 and compares the complete output inventory and bytes. Missing evidence or
@@ -564,7 +564,7 @@ allocation. Callers
 must release the unique live owner after all borrowed views end. Platform
 tests exercise the C exports and the Swift and JNI copy paths.
 
-With [Kani 0.68.0](https://github.com/model-checking/kani/releases/tag/kani-0.68.0)
+With [Kani 0.69.0](https://github.com/model-checking/kani/releases/tag/kani-0.69.0)
 installed and set up, run the harnesses with:
 
 ```sh
