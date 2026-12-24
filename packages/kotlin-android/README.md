@@ -9,7 +9,7 @@ libraries and supports the Android 16 KiB page-size requirement on 64-bit ABIs.
 ```kotlin
 repositories { mavenCentral() }
 dependencies {
-    implementation("me.really:jose-android") { version { strictly("[0.10.0,0.11.0)") } }
+    implementation("me.really:jose-android") { version { strictly("[0.10.1,0.11.0)") } }
 }
 ```
 

@@ -2800,15 +2800,15 @@
             <sha256 value="49d8e138028cdd9939c2c78039d8f96b89fae937f32573f1fe91004f3e500211" origin="Maven Central SHA-256"/>
          </artifact>
       </component>
-      <component group="me.really" name="crypto-android" version="0.6.0">
-         <artifact name="crypto-android-0.6.0.aar">
-            <sha256 value="252b17ce4dc80871a3da513d57677be0915ffb5ba4252ced9cbfa46cff78459c" origin="Verified against Maven Central"/>
+      <component group="me.really" name="crypto-android" version="0.6.1">
+         <artifact name="crypto-android-0.6.1.aar">
+            <sha256 value="88e9e828deaa941a85b6962da99db6612920602bf5b335d0ac1fc1585cb9b707" origin="Verified against Maven Central"/>
          </artifact>
-         <artifact name="crypto-android-0.6.0.module">
-            <sha256 value="30720b5d1fb7d54d06878be76eda2504e0de8d6538fe257b0ed1122864232a1b" origin="Verified against Maven Central"/>
+         <artifact name="crypto-android-0.6.1.module">
+            <sha256 value="b2917a4e46e2b72c40d6e4cfbf828b4d3172782315efcf09736158ddcc9868f2" origin="Verified against Maven Central"/>
          </artifact>
-         <artifact name="crypto-android-0.6.0.pom">
-            <sha256 value="1ccc8a57b300ce8358663895d33fd1514a75e80e21e22c743e82d70642c30c0d" origin="Verified against Maven Central"/>
+         <artifact name="crypto-android-0.6.1.pom">
+            <sha256 value="715e708768736c04e67ba970e6a7357a8964f868634a925a5cc9e2497637f656" origin="Verified against Maven Central"/>
          </artifact>
       </component>
       <component group="net.java.dev.jna" name="jna" version="5.19.1">

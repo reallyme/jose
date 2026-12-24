@@ -9,7 +9,7 @@ Windows x86-64.
 ```kotlin
 repositories { mavenCentral() }
 dependencies {
-    implementation("me.really:jose") { version { strictly("[0.10.0,0.11.0)") } }
+    implementation("me.really:jose") { version { strictly("[0.10.1,0.11.0)") } }
 }
 ```
 

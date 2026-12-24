@@ -265,5 +265,5 @@ jobs:
             git push origin "refs/tags/v${RELEASE_VERSION}"
           fi
           gh release create "v${RELEASE_VERSION}" build/swift/ReallyMeJOSEFFI.xcframework.zip --verify-tag --title "ReallyMe JOSE v${RELEASE_VERSION}" --notes-file - <<'RELEASE_NOTES'
-          - Require Crypto 0.6.0 and Codec 0.5.2 or compatible patch releases.
+          - Require Crypto 0.6.1 and Codec 0.5.2 or compatible patch releases.
           RELEASE_NOTES

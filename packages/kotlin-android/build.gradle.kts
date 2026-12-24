@@ -67,7 +67,7 @@ ktlint {
 }
 
 group = "me.really"
-version = "0.10.0"
+version = "0.10.1"
 
 dependencyLocking {
     lockAllConfigurations()
@@ -388,7 +388,7 @@ dependencies {
     constraints {
         implementation("me.really:codec-android") { version { strictly("[0.5.2,0.6.0)") } }
     }
-    implementation("me.really:crypto-android") { version { strictly("[0.6.0,0.7.0)") } }
+    implementation("me.really:crypto-android") { version { strictly("[0.6.1,0.7.0)") } }
     api("com.google.protobuf:protobuf-javalite") { version { strictly("[4.37.0,5.0.0)") } }
     api("com.google.protobuf:protobuf-kotlin-lite") { version { strictly("[4.37.0,5.0.0)") } }
     // The compiler's runtime floor also applies to consumers of our Kotlin API.

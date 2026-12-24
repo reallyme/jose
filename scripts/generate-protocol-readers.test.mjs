@@ -183,7 +183,7 @@ test("Gradle metadata retains external fields and validates the consumed project
   const release = { version: "9.9.3", current: true, snapshot: false, other: "detail" };
   assert.deepEqual(decodeGradleRelease(JSON.stringify(release)), release);
   assert.throws(() => decodeGradleRelease(JSON.stringify({ ...release, current: 1 })), TypeError);
-  const component = { group: "me.really", module: "jose", version: "0.10.0" };
+  const component = { group: "me.really", module: "jose", version: "0.10.1" };
   const version = { strictly: "[1,2)", requires: "[1,2)" };
   const variant = { attributes: { "org.gradle.usage": "java-api" }, dependencies: [{ ...component, version }] };
   const bytes = value => Buffer.from(JSON.stringify(value));

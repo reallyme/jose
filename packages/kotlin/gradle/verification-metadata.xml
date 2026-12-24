@@ -1001,15 +1001,15 @@
             <sha256 value="b25ded5116ae0c69e8d7950bf79dea3df0cfb826e0d7c2e9a1a3567a1b66bcea" origin="Maven Central SHA-256"/>
          </artifact>
       </component>
-      <component group="me.really" name="crypto" version="0.6.0">
-         <artifact name="crypto-0.6.0.jar">
-            <sha256 value="ccca071d20b23ff459b5c8c320c105b6363b7684f21a8e4d4e1b2e1d01bea676" origin="Verified against Maven Central"/>
+      <component group="me.really" name="crypto" version="0.6.1">
+         <artifact name="crypto-0.6.1.jar">
+            <sha256 value="02a4d6aa677c6ccbcabb73dc1360f8cbd8a5d8fc0fadf8768cd597043a4f8243" origin="Verified against Maven Central"/>
          </artifact>
-         <artifact name="crypto-0.6.0.module">
-            <sha256 value="7749251daf1e33db4ae2f9dfa51ec71b6c0b92fe48a04ed2ab7c5d97aa34a5b7" origin="Verified against Maven Central"/>
+         <artifact name="crypto-0.6.1.module">
+            <sha256 value="e751b2457cad0e074e25505b3f25a9d0d7c2f836ba194b2f43ffb53686db3673" origin="Verified against Maven Central"/>
          </artifact>
-         <artifact name="crypto-0.6.0.pom">
-            <sha256 value="71f1e0c4824ca8f4f0a5a11053b4d14e98024d5b5d5a8a9949bd222eea085a0c" origin="Verified against Maven Central"/>
+         <artifact name="crypto-0.6.1.pom">
+            <sha256 value="be2ee66a62ee6736527ab8caa4561ad68c81f78e53cdc2ad28e8015c49156dc3" origin="Verified against Maven Central"/>
          </artifact>
       </component>
       <component group="net.java.dev.jna" name="jna" version="5.19.1">

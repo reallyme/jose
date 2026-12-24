@@ -37,7 +37,7 @@ export function checkMavenDependencies(pom, metadata, artifact, gradleBuild) {
     return "missing Gradle API or runtime variant";
   }
   for (const [group, name, scope, baseline] of [
-    ["me.really", crypto, "runtime", "0.6.0"],
+    ["me.really", crypto, "runtime", "0.6.1"],
     ["com.google.protobuf", "protobuf-javalite", "compile", "4.37.0"],
     ["com.google.protobuf", "protobuf-kotlin-lite", "compile", "4.37.0"],
   ]) {

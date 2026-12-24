@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { checkMavenDependencies } from "./check-maven-dependencies.mjs";
 
-function fixture(crypto, range = "[0.6.0,0.7.0)") {
+function fixture(crypto, range = "[0.6.1,0.7.0)") {
   const declarations = [
     ["me.really", crypto, range, "runtime"],
     ["com.google.protobuf", "protobuf-javalite", "[4.37.0,5.0.0)", "compile"],
@@ -39,7 +39,7 @@ test("published metadata rejects lost ranges, scope changes, and relaxed Gradle 
   }
   const { pom, metadata, build } = fixture("crypto-android");
   assert.match(checkMavenDependencies(pom.replace("<scope>runtime", "<scope>compile"), metadata, "jose-android", build), /scope/u);
-  assert.match(checkMavenDependencies(pom, metadata, "jose-android", build.replace("0.6.0", "0.6.1")), /differs from the build/u);
+  assert.match(checkMavenDependencies(pom, metadata, "jose-android", build.replace("0.6.1", "0.6.2")), /differs from the build/u);
   delete metadata.variants[1].dependencies[0].version.strictly;
   assert.match(checkMavenDependencies(pom, metadata, "jose-android", build), /Gradle dependency range differs/u);
 });
