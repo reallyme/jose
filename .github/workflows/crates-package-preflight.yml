@@ -91,7 +91,7 @@ jobs:
         run: npm ci --prefix .release-readiness --include=dev --ignore-scripts --no-audit --no-fund
 
       - name: Prepare trusted release verification
-        uses: reallyme/release-readiness/.github/actions/prepare-readiness@b7bc41f74617317ea398a028d59b75fcbf16932d
+        uses: reallyme/release-readiness/.github/actions/prepare-readiness@63dc059cc1ec5bc2d4e70b89762aeb1ba9f1fedd
 
       - name: Verify coordinated release version
         env:
@@ -297,7 +297,7 @@ jobs:
         run: npm ci --prefix .release-readiness --include=dev --ignore-scripts --no-audit --no-fund
 
       - name: Prepare trusted release verification
-        uses: reallyme/release-readiness/.github/actions/prepare-readiness@b7bc41f74617317ea398a028d59b75fcbf16932d
+        uses: reallyme/release-readiness/.github/actions/prepare-readiness@63dc059cc1ec5bc2d4e70b89762aeb1ba9f1fedd
 
       - name: Check release readiness contract
         run: node .release-readiness/scripts/run-consumer-check.mjs --policy-only
